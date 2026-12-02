@@ -14,6 +14,14 @@ public readonly record struct Hotkey(HotkeyModifiers Modifiers, int VirtualKey)
     public const string InkDefault = "Ctrl+Alt+D";
     public static readonly string[] InkPresets = { "Ctrl+Alt+D", "Ctrl+Alt+P", "Ctrl+Shift+F9" };
 
+    /// <summary>
+    /// The shortcuts to try, in order, when <paramref name="wanted"/> may be taken by another app: the wanted one, then
+    /// the other presets. Empty when the user turned the shortcut off.
+    /// </summary>
+    public static IReadOnlyList<string> Candidates(string wanted) =>
+        wanted.Trim().Length == 0 ? Array.Empty<string>()
+        : new[] { Normalize(wanted, InkDefault) }.Concat(InkPresets).Distinct().ToList();
+
     private static readonly (string Name, int Vk)[] Named = { ("Space", 0x20), ("Left", 0x25), ("Up", 0x26), ("Right", 0x27), ("Down", 0x28) };
 
     /// <summary>A stored shortcut in canonical form: empty stays off, null or junk becomes <paramref name="fallback"/>.</summary>

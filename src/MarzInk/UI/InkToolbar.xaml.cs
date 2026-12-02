@@ -141,6 +141,43 @@ public partial class InkToolbar : Window
         else DragMove();
     }
 
+    // ---------- Right-click menu: every tool with its key, so the menu also teaches the keys ----------
+
+    private void Bar_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        var menu = new ContextMenu { Style = (Style)Resources["BarMenu"], PlacementTarget = Bar };
+        MenuItem Item(string header, string key, Action run, bool on = false)
+        {
+            var item = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = header, InputGestureText = key, IsChecked = on };
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+            return item;
+        }
+        void Line() => menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
+
+        Item("Frame", "1", () => ink.SetTool(InkTool.Frame), ink.Tool == InkTool.Frame);
+        Item("Speech bubble", "2", () => ink.SetTool(InkTool.Balloon), ink.Tool == InkTool.Balloon);
+        Item("Arrow", "3", () => ink.SetTool(InkTool.Arrow), ink.Tool == InkTool.Arrow);
+        Item("Sticky note", "4", () => ink.SetTool(InkTool.Note), ink.Tool == InkTool.Note);
+        Line();
+        Item("Copy an area", "S", () => ink.SetTool(InkTool.Select), ink.Tool == InkTool.Select);
+        Item("Pick a color", "I", () => ink.SetTool(InkTool.Pick), ink.Tool == InkTool.Pick);
+        Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", "F", () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
+        Item("Use apps", "U", () => ink.SetPassThrough(true)).IsEnabled = !ink.IsFrozen;
+        Line();
+        Item("Highlighter", "H", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
+        Item("Pen", "P", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
+        Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", "W", () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
+        Item("Next pen color", "Shift+1 to 5", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
+        Line();
+        Item(Vertical ? "Bar at the top" : "Bar on the left", "V", ink.ToggleVertical);
+        Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
+        Item("Copy all and close", "Ctrl+C", () => ink.CopyAndClose(null));
+        Line();
+        Item("How it works", "", () => HelpWindow.ShowOnce(this));
+        Bar.ContextMenu = menu;
+    }
+
     public bool Vertical { get; private set; }
 
     /// <summary>Lays the tools out in a row or a column. The status pill stays under the tools either way.</summary>

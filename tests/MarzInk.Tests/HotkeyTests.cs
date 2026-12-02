@@ -73,4 +73,12 @@ public class HotkeyTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void A_taken_shortcut_falls_back_to_the_other_presets_in_order()
+    {
+        Assert.Equal(new[] { "Ctrl+Alt+D", "Ctrl+Alt+P", "Ctrl+Shift+F9" }, Hotkey.Candidates("ctrl+alt+d"));
+        Assert.Equal(new[] { "Ctrl+Alt+K", "Ctrl+Alt+D", "Ctrl+Alt+P", "Ctrl+Shift+F9" }, Hotkey.Candidates("Ctrl+Alt+K"));
+        Assert.Empty(Hotkey.Candidates(""));
+    }
 }

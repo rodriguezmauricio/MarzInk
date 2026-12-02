@@ -145,6 +145,7 @@ public partial class InkWindow : Window
     public void ToggleVertical()
     {
         bool vertical = !toolbar.Vertical;
+        Log.Info($"Draw on screen: toolbar {(vertical ? "vertical" : "horizontal")}");
         toolbar.SetVertical(vertical);
         if (RememberChoices)
         {
@@ -549,7 +550,7 @@ public partial class InkWindow : Window
 
     /// <summary>
     /// Copies the area (null: the whole screen) with the ink to the clipboard, says so, and closes. With
-    /// <paramref name="save"/>, also saves it as a PNG in the save folder (Pictures\MarzInk by default).
+    /// <paramref name="save"/>, also saves it as a PNG in the save folder (Pictures\MarzInk by default) and stays open.
     /// </summary>
     public void CopyAndClose(RectI? area, bool save = false)
     {
@@ -586,8 +587,16 @@ public partial class InkWindow : Window
             RememberInHistory(shot, image);
             int frames = board.Balloons.OfType<InkFrame>().Count(), stickies = board.Balloons.OfType<InkSticky>().Count();
             Log.Info($"Draw on screen: copied {r.Width}x{r.Height} px with {Ink.Strokes.Count} stroke(s), {board.Balloons.Count - frames - stickies} balloon(s), {frames} frame(s) and {stickies} sticky note(s)");
+            if (saved != null)
+            {
+                // Saving is a checkpoint: the drawing stays open to keep working on.
+                done = false;
+                Reappear();
+                toolbar.SetStatus($"Saved in {System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(saved))} and copied");
+                return;
+            }
             toolbar.ShowOn(screen, scale);
-            toolbar.SetStatus(saved != null ? $"Saved to {System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(saved))} and copied" : "Copied to the clipboard");
+            toolbar.SetStatus("Copied. Open it again from Recent (right-click)");
         }
         catch (Exception ex)
         {
@@ -596,7 +605,7 @@ public partial class InkWindow : Window
             toolbar.SetStatus("The clipboard is busy. Nothing was copied.");
         }
         // Leave the confirmation up for a moment.
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1400) };
         timer.Tick += (_, _) => { timer.Stop(); Close(); };
         timer.Start();
     }

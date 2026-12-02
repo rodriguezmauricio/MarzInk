@@ -40,7 +40,7 @@ internal sealed class TrayIcon : IDisposable
             vertical.Checked = host.Settings.InkToolbarVertical;
             FillRecent(recent, host);
             var key = host.Settings.InkHotkey;
-            draw.ShortcutKeyDisplayString = host.HotkeyProblem == null && key.Length > 0 ? key : null;
+            draw.ShortcutKeyDisplayString = host.ActiveHotkey.Length > 0 ? host.ActiveHotkey : null;
             shortcut.Text = host.HotkeyProblem != null ? $"Shortcut (not working: {host.HotkeyProblem})" : "Shortcut";
             foreach (WinForms.ToolStripMenuItem item in shortcut.DropDownItems)
                 item.Checked = (string)item.Tag! == key;
@@ -101,6 +101,9 @@ internal sealed class TrayIcon : IDisposable
         }
         catch (Exception ex) { Log.Warn($"Could not open {path}: {ex.Message}"); }
     }
+
+    /// <summary>A Windows notification from the tray icon.</summary>
+    public void Notify(string title, string text) => icon.ShowBalloonTip(6000, title, text, WinForms.ToolTipIcon.Info);
 
     public void Dispose()
     {

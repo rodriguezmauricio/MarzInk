@@ -14,7 +14,7 @@ public sealed class InkHost : IDisposable
     private readonly SettingsStore store;
     private readonly DispatcherTimer saveTimer;
     private readonly GlobalHotkey hotkey;
-    private readonly TrayIcon tray;
+    private readonly TrayIcon? tray;
     private InkWindow? ink;
 
     public InkHost(SettingsStore store, Action exit)
@@ -27,6 +27,11 @@ public sealed class InkHost : IDisposable
         hotkey.Pressed += ShowInk;
         ApplyHotkey();
         tray = new TrayIcon(this, exit);
+        if (pendingNotice is { } notice)
+        {
+            var parts = notice.Split('\n', 2);
+            tray.Notify(parts[0], parts[1]);
+        }
     }
 
     public InkSettings Settings { get; }
@@ -37,7 +42,7 @@ public sealed class InkHost : IDisposable
         if (Settings.Welcomed) return;
         Settings.Welcomed = true;
         SaveSoon();
-        new WelcomeWindow(HotkeyProblem == null ? Settings.InkHotkey : "", ShowInk).Show();
+        new WelcomeWindow(ActiveHotkey, ShowInk).Show();
     }
 
     /// <summary>Where Save puts pictures: the chosen folder, or Pictures\MarzInk.</summary>
@@ -68,16 +73,43 @@ public sealed class InkHost : IDisposable
         SaveSoon();
     }
 
+    /// <summary>The shortcut that works right now: the chosen one, or the next free preset when another app owns it. Empty: none.</summary>
+    public string ActiveHotkey { get; private set; } = "";
+
+    /// <summary>
+    /// Registers the chosen shortcut. When another app already owns it (FenceCraft's own Draw on screen, for one), the
+    /// next free preset is used for this run and the tray says so, so the shortcut never silently does nothing.
+    /// </summary>
     private void ApplyHotkey()
     {
         HotkeyProblem = null;
-        if (Settings.InkHotkey.Length == 0) { hotkey.Set(null, out _); return; }
-        if (!Hotkey.TryParse(Settings.InkHotkey, out var key)) { HotkeyProblem = "not a valid shortcut"; hotkey.Set(null, out _); return; }
-        if (!hotkey.Set(key, out var error))
+        ActiveHotkey = "";
+        var candidates = Hotkey.Candidates(Settings.InkHotkey);
+        if (candidates.Count == 0) { hotkey.Set(null, out _); return; }
+        string? firstError = null;
+        foreach (var text in candidates)
         {
-            HotkeyProblem = error;
-            Log.Warn($"Shortcut {Settings.InkHotkey} not registered: {error}");
+            if (!Hotkey.TryParse(text, out var key)) continue;
+            if (hotkey.Set(key, out var error)) { ActiveHotkey = text; break; }
+            firstError ??= error;
+            Log.Warn($"Shortcut {text} not registered: {error}");
         }
+        if (ActiveHotkey.Length == 0)
+        {
+            HotkeyProblem = firstError ?? "not a valid shortcut";
+            Notify("The shortcut isn't working", $"Every shortcut MarzInk offers is taken. Click this icon to draw.");
+        }
+        else if (ActiveHotkey != candidates[0])
+            Notify($"{candidates[0]} is taken by another app", $"MarzInk opens with {ActiveHotkey} for now. Right-click this icon to change it.");
+    }
+
+    private string? pendingNotice;
+
+    private void Notify(string title, string text)
+    {
+        Log.Info($"Notice: {title}. {text}");
+        if (tray != null) tray.Notify(title, text);
+        else pendingNotice = title + "\n" + text;
     }
 
     /// <summary>Opens Draw on screen on the monitor with the pointer; pressed again while open, it goes to the window.</summary>
@@ -120,6 +152,6 @@ public sealed class InkHost : IDisposable
         if (saveTimer.IsEnabled) { saveTimer.Stop(); SaveNow(); }
         ink?.Close();
         hotkey.Dispose();
-        tray.Dispose();
+        tray?.Dispose();
     }
 }

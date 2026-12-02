@@ -28,6 +28,11 @@ public partial class App : Application
             return;
         }
 
+        // Errors outside the UI thread, and in the tray menu (WinForms), go to the log too instead of ending the app unseen.
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Error("Fatal error", args.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) => { Log.Error("Background task error", args.Exception); args.SetObserved(); };
+        System.Windows.Forms.Application.SetUnhandledExceptionMode(System.Windows.Forms.UnhandledExceptionMode.CatchException);
+        System.Windows.Forms.Application.ThreadException += (_, args) => Log.Error("Tray menu error", args.Exception);
         DispatcherUnhandledException += (_, args) =>
         {
             Log.Error("Unhandled error", args.Exception);
@@ -43,7 +48,8 @@ public partial class App : Application
         }) { IsBackground = true, Name = "MarzInk wake" };
         listener.Start();
 
-        Log.Info($"MarzInk started, shortcut {(host.Settings.InkHotkey.Length > 0 ? host.Settings.InkHotkey : "none")}");
+        Log.Info($"MarzInk started, shortcut {(host.ActiveHotkey.Length > 0 ? host.ActiveHotkey : "none")}");
+        Exit += (_, _) => Log.Info("MarzInk quit");
         if (e.Args.Contains("--draw")) host.ShowInk();
         else host.WelcomeOnce();
     }

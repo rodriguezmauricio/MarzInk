@@ -45,6 +45,7 @@ public partial class App : Application
 
         Log.Info($"MarzInk started, shortcut {(host.Settings.InkHotkey.Length > 0 ? host.Settings.InkHotkey : "none")}");
         if (e.Args.Contains("--draw")) host.ShowInk();
+        else host.WelcomeOnce();
     }
 
     protected override void OnExit(ExitEventArgs e)

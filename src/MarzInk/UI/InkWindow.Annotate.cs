@@ -84,7 +84,7 @@ public partial class InkWindow
     private DrawingAttributes ArrowAttributes()
     {
         var c = (Color)ColorConverter.ConvertFromString(ScreenInk.Colors[color]);
-        return new DrawingAttributes { Color = c, Width = ScreenInk.PenWidth, Height = ScreenInk.PenWidth, FitToCurve = false };
+        return new DrawingAttributes { Color = c, Width = ScreenInk.PenWidthAt(penSize), Height = ScreenInk.PenWidthAt(penSize), FitToCurve = false };
     }
 
     /// <summary>The button went down with the arrow tool: an arrow starts at <paramref name="at"/> (it shows once dragged).</summary>

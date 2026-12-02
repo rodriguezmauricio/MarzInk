@@ -26,7 +26,8 @@ internal sealed class TrayIcon : IDisposable
         }
         menu.Items.Add(shortcut);
         menu.Items.Add(new WinForms.ToolStripSeparator());
-        menu.Items.Add("Open settings folder", null, (_, _) => OpenFolder(SettingsStore.DefaultDirectory));
+        menu.Items.Add("Saved pictures", null, (_, _) => OpenFolder(host.SaveFolder));
+        menu.Items.Add("Settings folder", null, (_, _) => OpenFolder(SettingsStore.DefaultDirectory));
         menu.Items.Add("Quit MarzInk", null, (_, _) => exit());
 
         menu.Opening += (_, _) =>

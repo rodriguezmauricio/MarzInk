@@ -34,6 +34,12 @@ internal static class InkIcons
         ["Copy"] = (G("M 7.5,7 H 15.5 C 16.1,7 16.5,7.4 16.5,8 V 16 C 16.5,16.6 16.1,17 15.5,17 H 7.5 C 6.9,17 6.5,16.6 6.5,16 V 8 C 6.5,7.4 6.9,7 7.5,7 Z M 3.5,13 V 4.5 C 3.5,3.9 3.9,3.5 4.5,3.5 H 13"), null),
         ["Freeze"] = (Snowflake(), null),
         ["Apps"] = (G("M 5.5,3 V 15.5 L 8.6,12.6 L 10.9,17.5 L 13,16.5 L 10.7,11.7 L 14.8,11.4 Z"), null),
+        // A tray with an arrow dropping into it: save to a file.
+        ["Save"] = (G("M 10,3.5 V 12 M 6.5,8.8 L 10,12.3 L 13.5,8.8 M 3.5,12.5 V 15.5 C 3.5,16.1 3.9,16.5 4.5,16.5 H 15.5 C 16.1,16.5 16.5,16.1 16.5,15.5 V 12.5"), null),
+        // Line sizes: one stroke, thin to thick.
+        ["Size0"] = (null, G("M 4,9.25 H 16 V 10.75 H 4 Z")),
+        ["Size1"] = (null, G("M 4,8.5 H 16 V 11.5 H 4 Z")),
+        ["Size2"] = (null, G("M 4,7 H 16 V 13 H 4 Z")),
         ["Close"] = (G("M 5,5 L 15,15 M 15,5 L 5,15"), null),
         // Caption places: the frame is the outline (drawn orange, like a frame), the caption the solid bar.
         [nameof(TextPlace.Bottom)] = (G("M 4,3 H 16 V 11.5 H 4 Z"), G("M 4,13.5 H 16 V 17 H 4 Z")),

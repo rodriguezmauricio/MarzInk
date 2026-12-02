@@ -12,7 +12,8 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
 - **Live or frozen**: draw over moving apps, or freeze a still of the screen first.
 - **Use apps** without closing: clicks go through to the apps, your drawing stays.
-- **Copy area** or **copy all** to the clipboard as an image. MarzInk's own toolbar never shows up in the copy.
+- **Copy area** or **copy all** to the clipboard as an image, or **save** it as a PNG in Pictures\MarzInk. MarzInk's own toolbar never shows up in the picture.
+- **Three line sizes** for the pen, highlighter and arrows.
 - **Color picker** with a loupe, to grab any color on the screen.
 - Undo, clear all, and it remembers your last choices.
 
@@ -22,6 +23,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 |-----|------|
 | Ctrl+Alt+D | Open (press again: back to drawing, or close) |
 | P / H | Pen / highlighter |
+| W | Line size: thin, medium, thick |
 | 1 / 2 / 3 / 4 | Frame / balloon / arrow / note |
 | Shift+1 to Shift+5 | Red, yellow, green, blue, white |
 | S | Copy an area |
@@ -33,6 +35,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 | Ctrl+Z | Undo |
 | Delete | Clear all |
 | Ctrl+C | Copy everything and close |
+| Ctrl+S | Save as PNG, copy, and close |
 | Esc | Close |
 
 The shortcut can be changed from the tray icon (right-click), or by editing `%AppData%\MarzInk\settings.json`.
@@ -64,4 +67,4 @@ stand on its own.
 
 ## License
 
-[MIT](LICENSE). Inter font: SIL Open Font License (`src/MarzInk/Assets/Fonts/OFL-inter.txt`).
+[MIT](LICENSE). Inter and Fraunces fonts: SIL Open Font License (texts in `src/MarzInk/Assets/Fonts/`).

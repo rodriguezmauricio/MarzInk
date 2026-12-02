@@ -6,10 +6,37 @@ public enum InkTool { Pen, Highlighter, Select, Balloon, Frame, Pick, Arrow, Not
 /// <summary>The pure parts of Draw on screen: colors, widths, and turning a drag into a pixel rectangle.</summary>
 public static class ScreenInk
 {
-    /// <summary>Pen colors on the toolbar, Shift+1 to Shift+5: red, yellow, green, blue, white.</summary>
-    public static readonly string[] Colors = { "#E81123", "#FFB900", "#16C60C", "#0078D4", "#FFFFFF" };
+    /// <summary>Pen colors on the toolbar, Shift+1 to Shift+5: red, amber, green, blue, cream. Bright enough to read on any app,
+    /// soft enough to sit with the graphite toolbar.</summary>
+    public static readonly string[] Colors = { "#E5484D", "#E2A93B", "#46C97E", "#4C8DF6", "#F5EFE1" };
 
     public const double PenWidth = 3.5, HighlighterWidth = 18;
+
+    /// <summary>Line sizes on the toolbar (W cycles them): thin, medium (the old pen), thick.</summary>
+    public static readonly string[] SizeNames = { "Thin", "Medium", "Thick" };
+    private static readonly double[] SizeScale = { 0.6, 1.0, 1.8 };
+    public const int DefaultSize = 1;
+
+    public static int ClampSize(int size) => Math.Clamp(size, 0, SizeScale.Length - 1);
+    public static int NextSize(int size) => (ClampSize(size) + 1) % SizeScale.Length;
+
+    /// <summary>The pen's (and arrow's) line width at a size.</summary>
+    public static double PenWidthAt(int size) => PenWidth * SizeScale[ClampSize(size)];
+
+    /// <summary>The highlighter's band height at a size.</summary>
+    public static double HighlighterWidthAt(int size) => HighlighterWidth * SizeScale[ClampSize(size)];
+
+    /// <summary>
+    /// Where a saved picture goes: "MarzInk 2026-12-02 13.05.22.png" in <paramref name="folder"/>, with " (2)", " (3)"...
+    /// when that name is taken (<paramref name="exists"/> says whether a path is taken).
+    /// </summary>
+    public static string SavePath(string folder, DateTime when, Func<string, bool> exists)
+    {
+        var stem = $"MarzInk {when:yyyy-MM-dd HH.mm.ss}";
+        var path = Path.Combine(folder, stem + ".png");
+        for (int n = 2; exists(path); n++) path = Path.Combine(folder, $"{stem} ({n}).png");
+        return path;
+    }
 
     /// <summary>Drags smaller than this (in pixels, either side) are treated as a click, not a selection.</summary>
     public const int MinSelection = 4;

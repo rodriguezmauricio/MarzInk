@@ -16,8 +16,6 @@ namespace MarzInk.UI;
 /// </summary>
 public partial class InkToolbar : Window
 {
-    private static readonly Brush Active = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
-    private static readonly Brush Quiet = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
     private readonly InkWindow ink;
     private readonly List<Ellipse> swatches = new();
     private readonly DispatcherTimer statusTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
@@ -31,7 +29,7 @@ public partial class InkToolbar : Window
         {
             int index = i;
             var dot = new Ellipse { Width = 16, Height = 16, StrokeThickness = 2, Fill = (Brush)new BrushConverter().ConvertFromString(ScreenInk.Colors[i])! };
-            var button = new Button { Style = (Style)Resources["InkButton"], Content = dot, Width = 26, ToolTip = $"{InkText.ToneName(i + 1)} (Shift+{i + 1})" };
+            var button = new Button { Style = (Style)Resources["InkButton"], Content = dot, Width = 28, ToolTip = $"{InkText.ToneName(i + 1)} (Shift+{i + 1})" };
             button.Click += (_, _) => ink.SetColor(index);
             swatches.Add(dot);
             Swatches.Children.Add(button);
@@ -40,7 +38,7 @@ public partial class InkToolbar : Window
         statusTimer.Tick += (_, _) =>
         {
             statusTimer.Stop();
-            StatusText.Visibility = Visibility.Collapsed;
+            StatusPill.Visibility = Visibility.Collapsed;
         };
         SourceInitialized += (_, _) =>
         {
@@ -63,32 +61,40 @@ public partial class InkToolbar : Window
             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
-    /// <summary>Redraws which tool, color and mode are on.</summary>
+    /// <summary>Redraws which tool, color, size and mode are on: an orange tint behind, the icon in ember.</summary>
     public void Refresh()
     {
-        PenButton.Background = ink.Tool == InkTool.Pen ? Active : Brushes.Transparent;
-        HighlighterButton.Background = ink.Tool == InkTool.Highlighter ? Active : Brushes.Transparent;
-        SelectButton.Background = ink.Tool == InkTool.Select ? Active : Brushes.Transparent;
-        BalloonButton.Background = ink.Tool == InkTool.Balloon ? Active : Brushes.Transparent;
-        FrameButton.Background = ink.Tool == InkTool.Frame ? Active : Brushes.Transparent;
-        PickButton.Background = ink.Tool == InkTool.Pick ? Active : Brushes.Transparent;
-        ArrowButton.Background = ink.Tool == InkTool.Arrow ? Active : Brushes.Transparent;
-        NoteButton.Background = ink.Tool == InkTool.Note ? Active : Brushes.Transparent;
+        On(PenButton, ink.Tool == InkTool.Pen);
+        On(HighlighterButton, ink.Tool == InkTool.Highlighter);
+        On(SelectButton, ink.Tool == InkTool.Select);
+        On(BalloonButton, ink.Tool == InkTool.Balloon);
+        On(FrameButton, ink.Tool == InkTool.Frame);
+        On(PickButton, ink.Tool == InkTool.Pick);
+        On(ArrowButton, ink.Tool == InkTool.Arrow);
+        On(NoteButton, ink.Tool == InkTool.Note);
         for (int i = 0; i < swatches.Count; i++)
-            swatches[i].Stroke = i == ink.ColorIndex && ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Note ? Brushes.White : Quiet;
-        ModeButton.Background = ink.IsFrozen ? Active : Brushes.Transparent;
+            swatches[i].Stroke = i == ink.ColorIndex && ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Note ? Theme.Cream : Theme.Quiet;
+        SizeGlyph.Icon = $"Size{ink.PenSize}";
+        SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} (W)";
+        On(ModeButton, ink.IsFrozen);
         ModeButton.ToolTip = ink.IsFrozen ? "Back to live (F)" : "Freeze (F)";
-        AppsButton.Background = ink.PassThrough ? Active : Brushes.Transparent;
+        On(AppsButton, ink.PassThrough);
         AppsButton.IsEnabled = !ink.IsFrozen;
         // Drawing again has no key of its own: the layer is hidden then, and the way back is the global shortcut.
         AppsButton.ToolTip = ink.IsFrozen ? "Use apps (U): only while live" : ink.PassThrough ? "Draw again (the shortcut)" : "Use apps (U)";
+    }
+
+    private static void On(Button button, bool on)
+    {
+        button.Background = on ? Theme.ActiveFill : Brushes.Transparent;
+        button.Foreground = on ? Theme.Ember : Theme.Cream;
     }
 
     /// <summary>A short message under the tools, gone after a moment.</summary>
     public void SetStatus(string text)
     {
         StatusText.Text = text;
-        StatusText.Visibility = Visibility.Visible;
+        StatusPill.Visibility = Visibility.Visible;
         statusTimer.Stop();
         statusTimer.Start();
     }
@@ -96,7 +102,7 @@ public partial class InkToolbar : Window
     /// <summary>For the self-test: the tools row's width and height (WPF units), and every word that shows on the toolbar.</summary>
     internal Size ToolsSize => new(Tools.ActualWidth, Tools.ActualHeight);
 
-    internal Size PanelSize => new(ActualWidth - 32, ActualHeight - 32);
+    internal Size PanelSize => new(Tools.ActualWidth + 14, Tools.ActualHeight + 14);
 
     internal List<string> VisibleWords()
     {
@@ -138,5 +144,7 @@ public partial class InkToolbar : Window
     private void Clear_Click(object sender, RoutedEventArgs e) => ink.ClearInk();
     private void Mode_Click(object sender, RoutedEventArgs e) => ink.SetFrozen(!ink.IsFrozen);
     private void Apps_Click(object sender, RoutedEventArgs e) => ink.SetPassThrough(!ink.PassThrough);
+    private void Size_Click(object sender, RoutedEventArgs e) => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize));
+    private void Save_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null, save: true);
     private void Close_Click(object sender, RoutedEventArgs e) => ink.Close();
 }

@@ -31,6 +31,20 @@ public sealed class InkHost : IDisposable
 
     public InkSettings Settings { get; }
 
+    /// <summary>The first time MarzInk runs: one small card with the shortcut. Never again on its own.</summary>
+    public void WelcomeOnce()
+    {
+        if (Settings.Welcomed) return;
+        Settings.Welcomed = true;
+        SaveSoon();
+        new WelcomeWindow(HotkeyProblem == null ? Settings.InkHotkey : "", ShowInk).Show();
+    }
+
+    /// <summary>Where Save puts pictures: the chosen folder, or Pictures\MarzInk.</summary>
+    public string SaveFolder => Settings.SaveFolder.Length > 0
+        ? Settings.SaveFolder
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "MarzInk");
+
     /// <summary>Why the shortcut isn't working (another app owns it), or null.</summary>
     public string? HotkeyProblem { get; private set; }
 

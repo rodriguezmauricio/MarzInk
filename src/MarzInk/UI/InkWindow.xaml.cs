@@ -29,6 +29,7 @@ public partial class InkWindow : Window
     private BitmapSource? frozen;
     private InkTool tool = InkTool.Pen;
     private int color;
+    private int penSize;
     private Point? dragStart;
     private bool done, interactive;
     private Window? ghost; // the ink, click-through, while Use apps is on
@@ -50,6 +51,7 @@ public partial class InkWindow : Window
         StripLayer.Children.Add(strip);
         textPlace = InkText.ValidPlace(manager.Settings.InkTextPlace);
         textTone = InkText.ClampTone(manager.Settings.InkTextTone);
+        penSize = ScreenInk.ClampSize(manager.Settings.InkPenSize);
         Closed += (_, _) => { toolbar.Close(); ghost?.Close(); };
         SetTool(InkTool.Pen);
     }
@@ -134,13 +136,29 @@ public partial class InkWindow : Window
         else SetTool(tool);
     }
 
+    public int PenSize => penSize;
+
+    /// <summary>Line size for the pen, highlighter and arrows; a size picked from the toolbar is kept for next time.</summary>
+    public void SetPenSize(int size, bool remember = true)
+    {
+        penSize = ScreenInk.ClampSize(size);
+        if (remember)
+        {
+            manager.Settings.InkPenSize = penSize;
+            manager.SaveSoon();
+        }
+        if (tool is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
+        toolbar.Refresh();
+        toolbar.SetStatus($"{ScreenInk.SizeNames[penSize]} line");
+    }
+
     private DrawingAttributes Attributes()
     {
         var c = (Color)ColorConverter.ConvertFromString(ScreenInk.Colors[color]);
         return tool == InkTool.Highlighter
             ? new DrawingAttributes { Color = c, IsHighlighter = true, StylusTip = StylusTip.Rectangle, IgnorePressure = true, FitToCurve = true,
-                                      Width = ScreenInk.HighlighterWidth / 2.5, Height = ScreenInk.HighlighterWidth }
-            : new DrawingAttributes { Color = c, Width = ScreenInk.PenWidth, Height = ScreenInk.PenWidth, FitToCurve = true };
+                                      Width = ScreenInk.HighlighterWidthAt(penSize) / 2.5, Height = ScreenInk.HighlighterWidthAt(penSize) }
+            : new DrawingAttributes { Color = c, Width = ScreenInk.PenWidthAt(penSize), Height = ScreenInk.PenWidthAt(penSize), FitToCurve = true };
     }
 
     // ---------- Drawing ----------
@@ -492,8 +510,32 @@ public partial class InkWindow : Window
     /// <summary>The area as it would be copied: frozen, from the still copy; live, from a fresh capture under the ink.</summary>
     internal BitmapSource Snapshot(RectI area) => Compose(frozen ?? CaptureUnderneath(), area);
 
-    /// <summary>Copies the area (null: the whole screen) with the ink to the clipboard, says so, and closes.</summary>
-    public void CopyAndClose(RectI? area)
+    /// <summary>Writes the picture as a PNG with a time-stamped name; returns its path, or null when it could not.</summary>
+    private string? SavePng(BitmapSource image)
+    {
+        try
+        {
+            var folder = manager.SaveFolder;
+            System.IO.Directory.CreateDirectory(folder);
+            var path = ScreenInk.SavePath(folder, DateTime.Now, System.IO.File.Exists);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(image));
+            using (var file = System.IO.File.Create(path)) encoder.Save(file);
+            Log.Info($"Draw on screen: saved {path}");
+            return path;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Draw on screen: save failed", ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Copies the area (null: the whole screen) with the ink to the clipboard, says so, and closes. With
+    /// <paramref name="save"/>, also saves it as a PNG in the save folder (Pictures\MarzInk by default).
+    /// </summary>
+    public void CopyAndClose(RectI? area, bool save = false)
     {
         if (done) return;
         FinishNotes();
@@ -512,11 +554,19 @@ public partial class InkWindow : Window
         Hide();
         try
         {
+            string? saved = save ? SavePng(image) : null;
+            if (save && saved == null)
+            {
+                done = false;
+                Reappear();
+                toolbar.SetStatus("Couldn't save the picture. Details are in the log.");
+                return;
+            }
             Clipboard.SetImage(image);
             int frames = board.Balloons.OfType<InkFrame>().Count(), stickies = board.Balloons.OfType<InkSticky>().Count();
             Log.Info($"Draw on screen: copied {r.Width}x{r.Height} px with {Ink.Strokes.Count} stroke(s), {board.Balloons.Count - frames - stickies} balloon(s), {frames} frame(s) and {stickies} sticky note(s)");
             toolbar.ShowOn(screen, scale);
-            toolbar.SetStatus("Copied to the clipboard");
+            toolbar.SetStatus(saved != null ? $"Saved to {System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(saved))} and copied" : "Copied to the clipboard");
         }
         catch (Exception ex)
         {
@@ -599,6 +649,8 @@ public partial class InkWindow : Window
             case Key.Escape: Close(); break;
             case Key.Z when ctrl: Undo(); break;
             case Key.C when ctrl: CopyAndClose(null); break;
+            case Key.S when ctrl: CopyAndClose(null, save: true); break;
+            case Key.W when !ctrl: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;
             case Key.Delete: ClearInk(); break;
             case Key.P: SetTool(InkTool.Pen); break;
             case Key.H: SetTool(InkTool.Highlighter); break;

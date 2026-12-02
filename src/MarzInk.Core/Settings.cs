@@ -18,12 +18,23 @@ public sealed class InkSettings
     /// <summary>Which of <see cref="InkText.Tones"/> the words use (C cycles it). The last choice.</summary>
     public int InkTextTone { get; set; }
 
+    /// <summary>Line size for the pen, highlighter and arrows (index into <see cref="ScreenInk.SizeNames"/>). The last choice.</summary>
+    public int InkPenSize { get; set; } = ScreenInk.DefaultSize;
+
+    /// <summary>Where Save puts pictures. Empty: Pictures\MarzInk.</summary>
+    public string SaveFolder { get; set; } = "";
+
+    /// <summary>The welcome card was shown once; it never shows again on its own.</summary>
+    public bool Welcomed { get; set; }
+
     /// <summary>Settings that are safe to use: a valid shortcut, a known text place, a tone in range.</summary>
     public static InkSettings Sanitize(InkSettings s)
     {
         s.InkHotkey = Hotkey.Normalize(s.InkHotkey, Hotkey.InkDefault);
         s.InkTextPlace = InkText.ValidPlace(s.InkTextPlace);
         s.InkTextTone = InkText.ClampTone(s.InkTextTone);
+        s.InkPenSize = ScreenInk.ClampSize(s.InkPenSize);
+        s.SaveFolder = (s.SaveFolder ?? "").Trim();
         return s;
     }
 }

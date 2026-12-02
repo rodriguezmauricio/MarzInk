@@ -15,9 +15,9 @@ namespace MarzInk.UI;
 /// </summary>
 internal sealed class InkTextStrip : Border
 {
-    private static readonly Brush Active = Frozen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
-    private static readonly Brush Quiet = Frozen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
-    private static readonly Brush FrameOrange = Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x5B, 0x1F)));
+    private static readonly Brush Active = Theme.ActiveFill;
+    private static readonly Brush Quiet = Theme.Quiet;
+    private static readonly Brush FrameOrange = Theme.Accent;
     private readonly List<Button> places = new();
     private readonly List<Ellipse> tones = new();
     private readonly StackPanel placeRow;
@@ -25,14 +25,14 @@ internal sealed class InkTextStrip : Border
 
     public InkTextStrip(Style buttonStyle, Action<TextPlace> choosePlace, Action<int> chooseTone)
     {
-        Background = Frozen(new SolidColorBrush(Color.FromArgb(0xF2, 0x20, 0x20, 0x20)));
-        BorderBrush = Frozen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)));
+        Background = Theme.Glass;
+        BorderBrush = Theme.Rim;
         BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(8);
-        Padding = new Thickness(3);
+        CornerRadius = new CornerRadius(14);
+        Padding = new Thickness(4);
         Cursor = Cursors.Arrow;
         UseLayoutRounding = true;
-        TextElement.SetForeground(this, Brushes.White);
+        TextElement.SetForeground(this, Theme.Cream);
         Visibility = Visibility.Collapsed;
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -50,7 +50,7 @@ internal sealed class InkTextStrip : Border
             placeRow.Children.Add(button);
         }
         row.Children.Add(placeRow);
-        divider = new Rectangle { Width = 1, Fill = Quiet, Margin = new Thickness(4, 6, 4, 6) };
+        divider = new Rectangle { Width = 1, Fill = Theme.Line, Margin = new Thickness(4, 6, 4, 6) };
         row.Children.Add(divider);
         for (int i = 0; i < InkText.Tones.Length; i++)
         {
@@ -74,7 +74,7 @@ internal sealed class InkTextStrip : Border
     {
         placeRow.Visibility = divider.Visibility = withPlaces ? Visibility.Visible : Visibility.Collapsed;
         for (int i = 0; i < places.Count; i++) places[i].Background = (int)place == i ? Active : Brushes.Transparent;
-        for (int i = 0; i < tones.Count; i++) tones[i].Stroke = i == tone ? Brushes.White : Quiet;
+        for (int i = 0; i < tones.Count; i++) tones[i].Stroke = i == tone ? Theme.Cream : Quiet;
         Visibility = Visibility.Visible;
     }
 

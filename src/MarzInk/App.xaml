@@ -4,6 +4,7 @@
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+        <FontFamily x:Key="TitleFont">pack://application:,,,/Assets/Fonts/#Fraunces Light, Georgia</FontFamily>
         <FontFamily x:Key="MenuFont">pack://application:,,,/Assets/Fonts/#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
     </Application.Resources>
 </Application>

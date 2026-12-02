@@ -70,11 +70,12 @@ public partial class InkWindow : Window
         OpenOn(WinForms.Screen.FromPoint(new System.Drawing.Point(c.X, c.Y)).Bounds, manager.Settings.InkFrozen, takeForeground: true);
     }
 
-    internal void OpenOn(System.Drawing.Rectangle bounds, bool startFrozen, bool takeForeground)
+    internal void OpenOn(System.Drawing.Rectangle bounds, bool startFrozen, bool takeForeground, BitmapSource? startWith = null)
     {
         screen = bounds;
         interactive = takeForeground;
-        if (startFrozen) ShowFrozen(CaptureScreen()); // before showing anything, so the copy is of the apps alone
+        if (startWith != null) ShowFrozen(startWith); // a copy from the history: its screen, not today's
+        else if (startFrozen) ShowFrozen(CaptureScreen()); // before showing anything, so the copy is of the apps alone
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
         SetWindowPos(hwnd, IntPtr.Zero, screen.X, screen.Y, screen.Width, screen.Height, SWP_NOZORDER | SWP_NOACTIVATE);
         ShowActivated = takeForeground;
@@ -556,8 +557,12 @@ public partial class InkWindow : Window
         FinishNotes();
         if (PassThrough) SetPassThrough(false); // or the see-through copy of the ink would be in the capture, under the ink
         var r = area ?? new RectI(0, 0, screen.Width, screen.Height);
-        BitmapSource image;
-        try { image = Snapshot(r); }
+        BitmapSource image, shot;
+        try
+        {
+            shot = frozen ?? CaptureUnderneath();
+            image = Compose(shot, r);
+        }
         catch (Exception ex)
         {
             Log.Error("Draw on screen: capture failed", ex);
@@ -578,6 +583,7 @@ public partial class InkWindow : Window
                 return;
             }
             Clipboard.SetImage(image);
+            RememberInHistory(shot, image);
             int frames = board.Balloons.OfType<InkFrame>().Count(), stickies = board.Balloons.OfType<InkSticky>().Count();
             Log.Info($"Draw on screen: copied {r.Width}x{r.Height} px with {Ink.Strokes.Count} stroke(s), {board.Balloons.Count - frames - stickies} balloon(s), {frames} frame(s) and {stickies} sticky note(s)");
             toolbar.ShowOn(screen, scale);

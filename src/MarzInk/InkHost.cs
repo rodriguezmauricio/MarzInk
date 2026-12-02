@@ -96,6 +96,25 @@ public sealed class InkHost : IDisposable
         }
     }
 
+    /// <summary>Opens a copy from the history, editable. Whatever is open now closes first (nothing on it is lost: it was not copied).</summary>
+    public void OpenRecent(HistoryEntry entry)
+    {
+        ink?.Close();
+        var w = new InkWindow(this);
+        ink = w;
+        w.Closed += (_, _) => { if (ink == w) ink = null; };
+        try
+        {
+            if (!w.OpenFrom(entry)) { ink = null; w.Close(); Log.Warn($"History: {entry.Folder} could not be opened"); }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("History: open failed", ex);
+            ink = null;
+            w.Close();
+        }
+    }
+
     public void Dispose()
     {
         if (saveTimer.IsEnabled) { saveTimer.Stop(); SaveNow(); }

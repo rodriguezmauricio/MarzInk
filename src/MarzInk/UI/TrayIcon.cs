@@ -25,6 +25,8 @@ internal sealed class TrayIcon : IDisposable
             shortcut.DropDownItems.Add(item);
         }
         menu.Items.Add(shortcut);
+        var recent = new WinForms.ToolStripMenuItem("Recent");
+        menu.Items.Add(recent);
         var vertical = new WinForms.ToolStripMenuItem("Toolbar on the left (V)");
         vertical.Click += (_, _) => { host.Settings.InkToolbarVertical = !host.Settings.InkToolbarVertical; host.SaveSoon(); };
         menu.Items.Add(vertical);
@@ -36,6 +38,7 @@ internal sealed class TrayIcon : IDisposable
         menu.Opening += (_, _) =>
         {
             vertical.Checked = host.Settings.InkToolbarVertical;
+            FillRecent(recent, host);
             var key = host.Settings.InkHotkey;
             draw.ShortcutKeyDisplayString = host.HotkeyProblem == null && key.Length > 0 ? key : null;
             shortcut.Text = host.HotkeyProblem != null ? $"Shortcut (not working: {host.HotkeyProblem})" : "Shortcut";
@@ -57,6 +60,36 @@ internal sealed class TrayIcon : IDisposable
             Visible = true,
         };
         icon.MouseClick += (_, e) => { if (e.Button == WinForms.MouseButtons.Left) host.ShowInk(); };
+    }
+
+    /// <summary>The last copies, newest first, each with its picture: one click opens it again, editable.</summary>
+    private void FillRecent(WinForms.ToolStripMenuItem menu, InkHost host)
+    {
+        foreach (WinForms.ToolStripItem old in menu.DropDownItems) old.Image?.Dispose();
+        menu.DropDownItems.Clear();
+        var entries = new HistoryStore().List();
+        if (entries.Count == 0)
+        {
+            menu.DropDownItems.Add(new WinForms.ToolStripMenuItem("Nothing copied yet") { Enabled = false });
+            return;
+        }
+        var now = DateTime.Now;
+        foreach (var entry in entries.Take(HistoryStore.Keep))
+        {
+            var item = new WinForms.ToolStripMenuItem(HistoryStore.Label(entry.When, now)) { ImageScaling = WinForms.ToolStripItemImageScaling.None };
+            try
+            {
+                if (File.Exists(entry.Thumbnail))
+                    using (var full = System.Drawing.Image.FromFile(entry.Thumbnail))
+                        item.Image = new System.Drawing.Bitmap(full, new System.Drawing.Size(96, Math.Max(1, full.Height * 96 / Math.Max(1, full.Width))));
+            }
+            catch (Exception ex) { Log.Warn($"History: no thumbnail for {entry.Folder}: {ex.Message}"); }
+            var chosen = entry;
+            item.Click += (_, _) => host.OpenRecent(chosen);
+            menu.DropDownItems.Add(item);
+        }
+        menu.DropDownItems.Add(new WinForms.ToolStripSeparator());
+        menu.DropDownItems.Add("Open history folder", null, (_, _) => OpenFolder(new HistoryStore().Directory));
     }
 
     private static void OpenFolder(string path)

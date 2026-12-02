@@ -12,6 +12,8 @@ public static class ScreenInk
 
     public const double PenWidth = 3.5, HighlighterWidth = 18;
 
+    public static int ClampColor(int index) => Math.Clamp(index, 0, Colors.Length - 1);
+
     /// <summary>Line sizes on the toolbar (W cycles them): thin, medium (the old pen), thick.</summary>
     public static readonly string[] SizeNames = { "Thin", "Medium", "Thick" };
     private static readonly double[] SizeScale = { 0.6, 1.0, 1.8 };

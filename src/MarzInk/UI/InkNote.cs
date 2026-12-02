@@ -74,11 +74,15 @@ internal abstract class InkNote : Canvas
     public void SetTextColor(string hex)
     {
         if (!TakesTextColor) return;
+        TextColorHex = hex;
         var (r, g, b) = InkText.Parse(InkText.Readable(hex));
         chosenBrush = Solid(0xFF, r, g, b);
         if (editor != null) editor.Foreground = editor.CaretBrush = chosenBrush;
         TextChanged();
     }
+
+    /// <summary>The color asked for the words (before it is made readable), for the history; null when none was.</summary>
+    public string? TextColorHex { get; private set; }
 
     /// <summary>What the words are drawn in when none was chosen.</summary>
     protected virtual Brush DefaultTextBrush => Cream;

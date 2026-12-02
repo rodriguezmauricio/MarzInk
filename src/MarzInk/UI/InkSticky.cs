@@ -23,6 +23,7 @@ internal sealed class InkSticky : InkNote
 
     public InkSticky(int color, Func<Size> screen, double pixelsPerDip) : base(screen, pixelsPerDip)
     {
+        Paper = color;
         PaperColor = Stickies.Paper(color);
         var (r, g, b) = InkText.Parse(PaperColor);
         var top = InkText.Parse(InkText.Mix(PaperColor, "#FFFFFF", 0.22));
@@ -39,6 +40,9 @@ internal sealed class InkSticky : InkNote
         Reposition();
         ShowChrome();
     }
+
+    /// <summary>The paper's color index (the pen color it was made with).</summary>
+    public int Paper { get; }
 
     /// <summary>The paper's color as "#RRGGBB".</summary>
     public string PaperColor { get; }

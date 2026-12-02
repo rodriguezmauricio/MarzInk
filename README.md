@@ -1,0 +1,67 @@
+# MarzInk
+
+Draw on your screen, over any app, with one shortcut.
+
+Press **Ctrl+Alt+D**, mark up what you see, press **Ctrl+C** to copy the result as an image, paste it anywhere.
+Made for screen sharing, teaching, bug reports and design reviews.
+
+## What it does
+
+- **Pen and highlighter** in five colors, smooth even on a busy PC.
+- **Frames** around an area, with a caption placed under, above, beside or inside it.
+- **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
+- **Live or frozen**: draw over moving apps, or freeze a still of the screen first.
+- **Use apps** without closing: clicks go through to the apps, your drawing stays.
+- **Copy area** or **copy all** to the clipboard as an image. MarzInk's own toolbar never shows up in the copy.
+- **Color picker** with a loupe, to grab any color on the screen.
+- Undo, clear all, and it remembers your last choices.
+
+## Keys
+
+| Key | Does |
+|-----|------|
+| Ctrl+Alt+D | Open (press again: back to drawing, or close) |
+| P / H | Pen / highlighter |
+| 1 / 2 / 3 / 4 | Frame / balloon / arrow / note |
+| Shift+1 to Shift+5 | Red, yellow, green, blue, white |
+| S | Copy an area |
+| I | Pick a color from the screen |
+| T | Where a frame's words go |
+| C | Color of the words |
+| F | Freeze or unfreeze the screen |
+| U | Use apps (clicks go through) |
+| Ctrl+Z | Undo |
+| Delete | Clear all |
+| Ctrl+C | Copy everything and close |
+| Esc | Close |
+
+The shortcut can be changed from the tray icon (right-click), or by editing `%AppData%\MarzInk\settings.json`.
+
+## Install
+
+Needs Windows 10 or 11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+1. Download `MarzInk-win-x64` from the latest build or release.
+2. Unzip it anywhere and run `MarzInk.exe`. It lives in the tray.
+3. To start it with Windows, put a shortcut to `MarzInk.exe` in `shell:startup`.
+
+## Build from source
+
+```
+dotnet test tests/MarzInk.Tests/MarzInk.Tests.csproj
+dotnet run --project src/MarzInk
+```
+
+`src/MarzInk.Core` holds the pure logic (geometry, undo, text placement, shortcuts, settings) and has no Windows
+dependency, so its tests run on Linux and macOS too. `src/MarzInk` is the WPF app.
+
+Logs go to `%AppData%\MarzInk\logs\marzink.log`. Nothing is sent anywhere: MarzInk has no network code.
+
+## Origin
+
+MarzInk started as the "Draw on screen" tool inside FenceCraft, a Windows desktop organizer, and was split out to
+stand on its own.
+
+## License
+
+[MIT](LICENSE). Inter font: SIL Open Font License (`src/MarzInk/Assets/Fonts/OFL-inter.txt`).

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- MarzInk's pure logic: geometry, undo, text placement, shortcuts, settings.
+       No Windows dependency on purpose: it builds and its tests run on Linux and macOS too. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MarzInk.Core</RootNamespace>
+    <AssemblyName>MarzInk.Core</AssemblyName>
+    <Version>0.1.0</Version>
+    <Product>MarzInk</Product>
+    <Copyright>Copyright (c) 2026 Mauricio Alves</Copyright>
+  </PropertyGroup>
+
+</Project>

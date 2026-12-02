@@ -1,0 +1,147 @@
+using System.Windows;
+using System.Windows.Documents;
+using System.Windows.Media;
+using MarzInk.Core;
+
+namespace MarzInk.UI;
+
+/// <summary>
+/// Draw on screen's line icons: one set, drawn in a 20 x 20 box with a 1.5 line and round ends, plus a filled part where
+/// a shape reads better solid (an arrow's head, a caption's bar). No icon font: every icon is geometry, so the set looks
+/// the same on every PC.
+/// </summary>
+internal static class InkIcons
+{
+    public const double Size = 20, Line = 1.5;
+
+    private static readonly Dictionary<string, (Geometry? Outline, Geometry? Solid)> All = new()
+    {
+        ["Grip"] = (null, Dots((7.5, 5), (12.5, 5), (7.5, 10), (12.5, 10), (7.5, 15), (12.5, 15))),
+        ["Pen"] = (G("M 4.5,15.5 L 5.3,12.2 L 13.2,4.3 C 13.8,3.7 14.7,3.7 15.3,4.3 L 15.7,4.7 C 16.3,5.3 16.3,6.2 15.7,6.8 L 7.8,14.7 Z M 5.3,12.2 L 7.8,14.7 M 11.8,5.7 L 14.3,8.2"), null),
+        // A marker with a flat tip over the wide band it leaves.
+        ["Highlighter"] = (G("M 6.8,10.4 L 12.6,3.2 C 13,2.7 13.7,2.6 14.2,3 L 16.2,4.7 C 16.7,5.1 16.8,5.8 16.4,6.3 L 10.4,13.3 Z M 6.8,10.4 L 5,13.4 L 7.8,14.7 L 10.4,13.3"),
+                              G("M 2.5,16.2 H 17.5 V 18.6 H 2.5 Z")),
+        // The marked area with its number badge on the corner, as a frame looks on screen.
+        ["Frame"] = (G("M 5,6 H 17 V 16.5 H 5 Z"), Circle(5, 6, 2.8)),
+        ["Balloon"] = (G("M 5,3.5 H 15 C 16.1,3.5 17,4.4 17,5.5 V 11 C 17,12.1 16.1,13 15,13 H 9.5 L 6,16.5 V 13 H 5 C 3.9,13 3,12.1 3,11 V 5.5 C 3,4.4 3.9,3.5 5,3.5 Z"), null),
+        ["Arrow"] = (G("M 4,16 L 13.2,6.8"), G("M 16.5,3.5 L 14.8,10.2 L 9.8,5.2 Z")),
+        ["Note"] = (G("M 4,3.5 H 16 V 12 L 12,16.5 H 4 Z M 16,12 H 12 V 16.5 M 6.8,7 H 13.2 M 6.8,10 H 10.5"), null),
+        ["Area"] = (G("M 3,7.5 V 3 H 7.5 M 12.5,3 H 17 V 7.5 M 17,12.5 V 17 H 12.5 M 7.5,17 H 3 V 12.5"), G("M 8.6,8.6 H 11.4 V 11.4 H 8.6 Z")),
+        // An eyedropper: round bulb, collar, thin tube.
+        ["Pick"] = (G("M 10.3,6.1 L 13.9,9.7 M 11.4,7.2 L 5.3,13.3 L 4,16 L 6.7,14.7 L 12.8,8.6"), Circle(14.6, 5.4, 3)),
+        ["Undo"] = (G("M 7,4.5 L 3.5,8 L 7,11.5 M 3.5,8 H 12 C 14.5,8 16.5,10 16.5,12.25 C 16.5,14.5 14.5,16.5 12,16.5 H 8"), null),
+        ["Clear"] = (G("M 3.5,5.5 H 16.5 M 8,5.5 V 3.5 H 12 V 5.5 M 5.2,5.5 L 6.2,16.8 H 13.8 L 14.8,5.5 M 8.6,8.6 V 13.8 M 11.4,8.6 V 13.8"), null),
+        ["Copy"] = (G("M 7.5,7 H 15.5 C 16.1,7 16.5,7.4 16.5,8 V 16 C 16.5,16.6 16.1,17 15.5,17 H 7.5 C 6.9,17 6.5,16.6 6.5,16 V 8 C 6.5,7.4 6.9,7 7.5,7 Z M 3.5,13 V 4.5 C 3.5,3.9 3.9,3.5 4.5,3.5 H 13"), null),
+        ["Freeze"] = (Snowflake(), null),
+        ["Apps"] = (G("M 5.5,3 V 15.5 L 8.6,12.6 L 10.9,17.5 L 13,16.5 L 10.7,11.7 L 14.8,11.4 Z"), null),
+        ["Close"] = (G("M 5,5 L 15,15 M 15,5 L 5,15"), null),
+        // Caption places: the frame is the outline (drawn orange, like a frame), the caption the solid bar.
+        [nameof(TextPlace.Bottom)] = (G("M 4,3 H 16 V 11.5 H 4 Z"), G("M 4,13.5 H 16 V 17 H 4 Z")),
+        [nameof(TextPlace.Top)] = (G("M 4,8.5 H 16 V 17 H 4 Z"), G("M 4,3 H 16 V 6.5 H 4 Z")),
+        [nameof(TextPlace.Outside)] = (G("M 2.5,5 H 11 V 15 H 2.5 Z"), G("M 12.8,5 H 17.5 V 8.5 H 12.8 Z")),
+        [nameof(TextPlace.Inside)] = (G("M 3,3 H 17 V 17 H 3 Z"), G("M 6,8.25 H 14 V 11.75 H 6 Z")),
+        // The screen's middle: a monitor (no frame, so not orange) with the bar in it.
+        [nameof(TextPlace.Center)] = (G("M 2.5,3.5 H 17.5 V 13.5 H 2.5 Z M 10,13.5 V 16.5 M 7,16.5 H 13"), G("M 6.5,7 H 13.5 V 10 H 6.5 Z")),
+    };
+
+    public static IEnumerable<string> Names => All.Keys;
+
+    public static (Geometry? Outline, Geometry? Solid) Get(string name) => All.TryGetValue(name, out var icon) ? icon : (null, null);
+
+    private static Geometry G(string data)
+    {
+        var g = Geometry.Parse(data);
+        g.Freeze();
+        return g;
+    }
+
+    private static Geometry Circle(double x, double y, double r)
+    {
+        var g = new EllipseGeometry(new Point(x, y), r, r);
+        g.Freeze();
+        return g;
+    }
+
+    private static Geometry Dots(params (double X, double Y)[] at)
+    {
+        var group = new GeometryGroup();
+        foreach (var (x, y) in at) group.Children.Add(new EllipseGeometry(new Point(x, y), 1.4, 1.4));
+        group.Freeze();
+        return group;
+    }
+
+    /// <summary>Six arms with a small V near each end: "freeze the screen".</summary>
+    private static Geometry Snowflake()
+    {
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            var mid = new Point(10, 10);
+            for (int i = 0; i < 6; i++)
+            {
+                double a = Math.PI / 2 + i * Math.PI / 3;
+                var dir = new Vector(Math.Cos(a), -Math.Sin(a));
+                var side = new Vector(-dir.Y, dir.X);
+                if (i < 3)
+                {
+                    c.BeginFigure(mid - dir * 7.5, false, false);
+                    c.LineTo(mid + dir * 7.5, true, true);
+                }
+                var at = mid + dir * 4.6;
+                c.BeginFigure(at + dir * 2.2 + side * 2.2, false, false);
+                c.LineTo(at, true, true);
+                c.LineTo(at + dir * 2.2 - side * 2.2, true, true);
+            }
+        }
+        g.Freeze();
+        return g;
+    }
+}
+
+/// <summary>One of <see cref="InkIcons"/>, in the color of the text around it (a button's Foreground).</summary>
+public sealed class InkGlyph : FrameworkElement
+{
+    public static readonly DependencyProperty ForegroundProperty = TextElement.ForegroundProperty.AddOwner(typeof(InkGlyph),
+        new FrameworkPropertyMetadata(Brushes.White, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IconProperty = DependencyProperty.Register(nameof(Icon), typeof(string), typeof(InkGlyph),
+        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>The outline's own color, when it differs from the solid part (a caption place's orange frame). Null: Foreground.</summary>
+    public static readonly DependencyProperty OutlineBrushProperty = DependencyProperty.Register(nameof(OutlineBrush), typeof(Brush), typeof(InkGlyph),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public Brush? OutlineBrush
+    {
+        get => (Brush?)GetValue(OutlineBrushProperty);
+        set => SetValue(OutlineBrushProperty, value);
+    }
+
+    public InkGlyph()
+    {
+        IsHitTestVisible = false;
+        SnapsToDevicePixels = true;
+    }
+
+    public Brush Foreground
+    {
+        get => (Brush)GetValue(ForegroundProperty);
+        set => SetValue(ForegroundProperty, value);
+    }
+
+    public string Icon
+    {
+        get => (string)GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
+    }
+
+    protected override Size MeasureOverride(Size available) => new(InkIcons.Size, InkIcons.Size);
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var (outline, solid) = InkIcons.Get(Icon);
+        if (outline != null)
+            dc.DrawGeometry(null, new Pen(OutlineBrush ?? Foreground, InkIcons.Line) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, outline);
+        if (solid != null) dc.DrawGeometry(Foreground, null, solid);
+    }
+}

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- WinForms only for the tray icon and screen bounds. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Lets the project build (not run) on Linux and macOS, e.g. in CI. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>MarzInk</RootNamespace>
+    <AssemblyName>MarzInk</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\MarzInk.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>MarzInk</Product>
+    <Description>Draw on your screen: pen, highlighter, frames, balloons, arrows and notes over any app.</Description>
+    <Copyright>Copyright (c) 2026 Mauricio Alves</Copyright>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- WPF owns DPI awareness through app.manifest; the WinForms analyzer suggestion does not apply. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF and WinForms are both referenced; keep WPF types unambiguous. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\MarzInk.ico" LogicalName="MarzInk.ico" />
+    <!-- Inter (SIL Open Font License, text beside it). -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MarzInk.Core\MarzInk.Core.csproj" />
+  </ItemGroup>
+
+</Project>

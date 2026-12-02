@@ -1,0 +1,746 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Ink;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using MarzInk.Core;
+using MarzInk.Shell;
+using static MarzInk.Shell.NativeMethods;
+using WinForms = System.Windows.Forms;
+
+namespace MarzInk.UI;
+
+/// <summary>
+/// Draw on screen: a pen layer over one monitor, opened by its global shortcut. Live, it's see-through over the
+/// running screen; frozen, it shows a still copy taken when it froze. "Copy area" (or Ctrl+C for the whole screen)
+/// puts the pixels plus the ink, speech balloons and frames on the clipboard and closes. "Pick color" copies the code of
+/// a clicked pixel, without the ink, and stays open. Every open starts with nothing drawn.
+/// </summary>
+public partial class InkWindow : Window
+{
+    private readonly InkHost manager;
+    private readonly InkToolbar toolbar;
+    private readonly InkTextStrip strip;
+    private System.Drawing.Rectangle screen; // the monitor, in physical pixels
+    private double scale = 1;
+    private BitmapSource? frozen;
+    private InkTool tool = InkTool.Pen;
+    private int color;
+    private Point? dragStart;
+    private bool done, interactive;
+    private Window? ghost; // the ink, click-through, while Use apps is on
+
+    /// <summary>
+    /// Not a WPF layered window (AllowsTransparency) on purpose: WPF copies every pixel of a layered window to the
+    /// screen on each frame. This is a normal window whose client area DWM shows with WPF's alpha
+    /// (<see cref="MakeSeeThrough"/>); on a 3440x1440 screen new ink showed up in about 11 ms instead of 19 (--ink-bench).
+    /// It catches clicks everywhere, transparent or not.
+    /// </summary>
+    public InkWindow(InkHost manager)
+    {
+        this.manager = manager;
+        InitializeComponent();
+        Background = Brushes.Transparent;
+        SourceInitialized += (_, _) => MakeSeeThrough();
+        toolbar = new InkToolbar(this);
+        strip = new InkTextStrip((Style)toolbar.Resources["InkButton"], place => SetTextPlace(place, RememberChoices), tone => SetTextTone(tone, RememberChoices));
+        StripLayer.Children.Add(strip);
+        textPlace = InkText.ValidPlace(manager.Settings.InkTextPlace);
+        textTone = InkText.ClampTone(manager.Settings.InkTextTone);
+        Closed += (_, _) => { toolbar.Close(); ghost?.Close(); };
+        SetTool(InkTool.Pen);
+    }
+
+    public bool IsFrozen => frozen != null;
+    public bool PassThrough { get; private set; }
+    public InkTool Tool => tool;
+    public int ColorIndex => color;
+    private IntPtr Handle => new WindowInteropHelper(this).Handle;
+
+    /// <summary>Opens on the monitor with the pointer, frozen or live as last used.</summary>
+    public void Open()
+    {
+        GetCursorPos(out var c);
+        OpenOn(WinForms.Screen.FromPoint(new System.Drawing.Point(c.X, c.Y)).Bounds, manager.Settings.InkFrozen, takeForeground: true);
+    }
+
+    internal void OpenOn(System.Drawing.Rectangle bounds, bool startFrozen, bool takeForeground)
+    {
+        screen = bounds;
+        interactive = takeForeground;
+        if (startFrozen) ShowFrozen(CaptureScreen()); // before showing anything, so the copy is of the apps alone
+        var hwnd = new WindowInteropHelper(this).EnsureHandle();
+        SetWindowPos(hwnd, IntPtr.Zero, screen.X, screen.Y, screen.Width, screen.Height, SWP_NOZORDER | SWP_NOACTIVATE);
+        ShowActivated = takeForeground;
+        Show();
+        // Moving onto a monitor with another DPI makes WPF rescale the window; put it back on the exact pixels.
+        SetWindowPos(hwnd, IntPtr.Zero, screen.X, screen.Y, screen.Width, screen.Height, SWP_NOZORDER | SWP_NOACTIVATE);
+        scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        toolbar.ShowOn(screen, scale);
+        if (takeForeground) TakeForeground();
+        StartStallWatch();
+        Log.Info($"Draw on screen opened {(IsFrozen ? "frozen" : "live")} on a {screen.Width}x{screen.Height} screen");
+    }
+
+    /// <summary>The whole client area becomes "glass": DWM shows it with the alpha WPF draws. No corners, no border.</summary>
+    private void MakeSeeThrough()
+    {
+        if (HwndSource.FromHwnd(Handle)?.CompositionTarget is { } target) target.BackgroundColor = Colors.Transparent;
+        var all = new MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+        DwmExtendFrameIntoClientArea(Handle, ref all);
+        int square = DWMWCP_DONOTROUND, none = DWMWA_COLOR_NONE;
+        DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref square, sizeof(int));
+        DwmSetWindowAttribute(Handle, DWMWA_BORDER_COLOR, ref none, sizeof(int));
+    }
+
+    private void TakeForeground()
+    {
+        Activate();
+        if (GetForegroundWindow() != Handle && !DesktopHost.ForceForeground(Handle)) Log.Warn("Draw on screen could not take keyboard focus");
+        Ink.Focus();
+    }
+
+    /// <summary>The shortcut pressed while open: back to drawing when clicks were going to the apps, otherwise close.</summary>
+    public void ShortcutPressedAgain()
+    {
+        if (PassThrough) SetPassThrough(false);
+        else if (!EndTyping()) Close(); // while typing, finish first: closing would lose the words
+    }
+
+    // ---------- Tools ----------
+
+    public void SetTool(InkTool t)
+    {
+        FinishNotes();
+        if (PassThrough) SetPassThrough(false);
+        if (t != InkTool.Select) CancelDrag();
+        tool = t;
+        SelectLayer.Visibility = t == InkTool.Select ? Visibility.Visible : Visibility.Collapsed;
+        PickLayer.Visibility = t == InkTool.Pick ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePicking();
+        Ink.Cursor = t is InkTool.Balloon or InkTool.Frame or InkTool.Arrow or InkTool.Note ? Cursors.Cross : Cursors.Pen;
+        if (t is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
+        toolbar.Refresh();
+    }
+
+    /// <summary>Colors belong to the pen, highlighter, arrow and sticky notes: picking one from another tool goes to the pen.</summary>
+    public void SetColor(int index)
+    {
+        color = Math.Clamp(index, 0, ScreenInk.Colors.Length - 1);
+        if (tool is InkTool.Select or InkTool.Balloon or InkTool.Frame or InkTool.Pick) SetTool(InkTool.Pen);
+        else SetTool(tool);
+    }
+
+    private DrawingAttributes Attributes()
+    {
+        var c = (Color)ColorConverter.ConvertFromString(ScreenInk.Colors[color]);
+        return tool == InkTool.Highlighter
+            ? new DrawingAttributes { Color = c, IsHighlighter = true, StylusTip = StylusTip.Rectangle, IgnorePressure = true, FitToCurve = true,
+                                      Width = ScreenInk.HighlighterWidth / 2.5, Height = ScreenInk.HighlighterWidth }
+            : new DrawingAttributes { Color = c, Width = ScreenInk.PenWidth, Height = ScreenInk.PenWidth, FitToCurve = true };
+    }
+
+    // ---------- Drawing ----------
+
+    // InkCanvas's own drawing (EditingMode Ink) paused at the start of every stroke with a mouse: it starts a real-time
+    // renderer on each button press. Here each mouse move just adds a point to the stroke, which shows up in one frame.
+    private Stroke? stroke;
+
+    private void Ink_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (tool == InkTool.Select) return;
+        if (EndTyping()) { e.Handled = true; return; } // a click away only finishes the typing: no stray dot, balloon or frame
+        if (tool is InkTool.Balloon or InkTool.Frame or InkTool.Note)
+        {
+            BeginPlacing(e.GetPosition(Ink));
+            Ink.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+        if (tool == InkTool.Arrow)
+        {
+            BeginArrow(e.GetPosition(Ink));
+            Ink.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+        NoteInputWait(e);
+        BeginStroke(e.GetPosition(Ink));
+        Ink.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void Ink_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (placing != null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            PlaceTo(e.GetPosition(Ink));
+            return;
+        }
+        if (arrow != null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            ArrowTo(e.GetPosition(Ink), snap: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            return;
+        }
+        if (stroke == null || e.LeftButton != MouseButtonState.Pressed) return;
+        NoteInputWait(e);
+        ExtendStroke(e.GetPosition(Ink));
+    }
+
+    // ---------- Lag diagnostics (summary in the log when the layer closes) ----------
+
+    private readonly List<int> inputWaits = new();
+    private int stalls, machinePauses, strokesDrawn;
+    private volatile int captures; // screen grabs so far; a ping that waited through one isn't counted
+    private double worstStall, worstPause;
+    private System.Threading.Timer? stallWatch;
+
+    /// <summary>How long a mouse message waited before the pen handled it: its Windows timestamp vs now.</summary>
+    private void NoteInputWait(MouseEventArgs e)
+    {
+        int wait = Environment.TickCount - e.Timestamp;
+        if (wait is >= 0 and < 10_000 && inputWaits.Count < 100_000) inputWaits.Add(wait);
+    }
+
+    /// <summary>
+    /// Every 25 ms a background timer pings the pen's thread. A ping handled 50 ms+ late means MarzInk's UI thread
+    /// was busy (logged with garbage collections); the timer itself firing 100 ms+ late means the whole PC was busy.
+    /// </summary>
+    private void StartStallWatch()
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var gate = new object();
+        TimeSpan lastTick = TimeSpan.Zero, reportedUntil = TimeSpan.Zero;
+        int gcs = GC.CollectionCount(0);
+        stallWatch = new System.Threading.Timer(_ =>
+        {
+            var now = clock.Elapsed;
+            lock (gate)
+            {
+                double gap = lastTick == TimeSpan.Zero ? 0 : (now - lastTick).TotalMilliseconds - 25;
+                lastTick = now;
+                if (gap >= 100)
+                {
+                    machinePauses++;
+                    worstPause = Math.Max(worstPause, gap);
+                    Log.Info($"Draw on screen: Windows ran MarzInk's timer {gap:F0} ms late (the PC was busy)");
+                }
+            }
+            int capturesBefore = captures;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                double late = (clock.Elapsed - now).TotalMilliseconds;
+                // A freeze or copy grabs the whole screen on this thread on purpose; that isn't lag.
+                if (late < 50 || now < reportedUntil || captures != capturesBefore) return;
+                reportedUntil = clock.Elapsed;
+                stalls++;
+                worstStall = Math.Max(worstStall, late);
+                int g = GC.CollectionCount(0);
+                Log.Info($"Draw on screen: pen thread blocked {late:F0} ms (drawing: {(stroke != null && current != null ? $"yes, {current.Sum(s => s.StylusPoints.Count)} points" : "no")}, " +
+                         $"{Ink.Strokes.Count} strokes, garbage collections since last report: {g - gcs})");
+                gcs = g;
+            });
+        }, null, 100, 25);
+    }
+
+    private string LagSummary()
+    {
+        if (inputWaits.Count == 0) return $"no strokes; pen thread blocked {stalls}x (worst {worstStall:F0} ms), PC busy {machinePauses}x (worst {worstPause:F0} ms)";
+        var sorted = inputWaits.OrderBy(w => w).ToList();
+        return $"{strokesDrawn} strokes, {sorted.Count} mouse moves; mouse waited median {sorted[sorted.Count / 2]} ms, 95% under {sorted[(int)(sorted.Count * 0.95)]} ms, worst {sorted[^1]} ms; " +
+               $"pen thread blocked 50 ms+ {stalls}x (worst {worstStall:F0} ms); PC busy 100 ms+ {machinePauses}x (worst {worstPause:F0} ms)";
+    }
+
+    private void Ink_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (placing != null) PlaceTo(e.GetPosition(Ink));
+        else if (arrow != null) ArrowTo(e.GetPosition(Ink), snap: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        else if (stroke != null) ExtendStroke(e.GetPosition(Ink));
+        else return;
+        Ink.ReleaseMouseCapture(); // ends the stroke or the placing through LostMouseCapture
+        e.Handled = true;
+    }
+
+    private void Ink_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        stroke = null;
+        EndArrow();
+        FinishPlacing();
+    }
+
+    internal void EndStroke() => stroke = null;
+    internal int StrokeCount => Ink.Strokes.Count;
+
+    /// <summary>
+    /// Points per piece of a long stroke. WPF re-smooths and redraws a whole stroke on every added point, and a
+    /// scribble that crosses itself gets slower the longer it is: past ~5,000 points one point took seconds. A long
+    /// stroke is therefore drawn as pieces of this many points, each starting where the last ended.
+    /// </summary>
+    private const int PiecePoints = 120;
+
+    /// <summary>The last stroke's pieces. The history keeps each stroke as such a list, so Undo takes back all of it.</summary>
+    private List<Stroke>? current;
+
+    /// <summary>Starts a stroke with the current tool at <paramref name="p"/> (WPF units in this window). A click is a dot.</summary>
+    internal void BeginStroke(Point p)
+    {
+        strokesDrawn++;
+        stroke = new Stroke(new StylusPointCollection(new[] { new StylusPoint(p.X, p.Y) }), Ink.DefaultDrawingAttributes.Clone());
+        current = new List<Stroke> { stroke };
+        board.Drew(current);
+        Ink.Strokes.Add(stroke);
+    }
+
+    internal void ExtendStroke(Point p)
+    {
+        if (stroke == null) return;
+        var last = stroke.StylusPoints[^1];
+        // Closer than 1.5 units adds nothing visible, only cost.
+        if (Math.Abs(last.X - p.X) + Math.Abs(last.Y - p.Y) < 1.5) return;
+        if (stroke.StylusPoints.Count >= PiecePoints)
+        {
+            stroke = new Stroke(new StylusPointCollection(new[] { last }), stroke.DrawingAttributes.Clone());
+            current!.Add(stroke);
+            Ink.Strokes.Add(stroke);
+        }
+        stroke.StylusPoints.Add(new StylusPoint(p.X, p.Y));
+    }
+
+    /// <summary>Takes back the newest stroke, balloon or frame, or brings back one removed with its cross.</summary>
+    public void Undo()
+    {
+        // An empty balloon that's open, or anything still being dragged out, is the newest thing: undoing it is all this
+        // press does.
+        bool onlyThat = placing != null || typing?.IsNothing == true;
+        FinishNotes();
+        if (onlyThat) return;
+        if (board.Undo(pieces => pieces.Any(Ink.Strokes.Contains)) is not { } undone)
+        {
+            if (Ink.Strokes.Count > 0) Ink.Strokes.RemoveAt(Ink.Strokes.Count - 1); // strokes added another way (self-test)
+            return;
+        }
+        if (undone.Stroke is { } pieces)
+        {
+            if (pieces.Contains(stroke!)) stroke = null;
+            foreach (var s in pieces.Where(Ink.Strokes.Contains).ToList()) Ink.Strokes.Remove(s);
+        }
+        else if (undone.Balloon is { } note)
+        {
+            if (undone.Restored) NoteLayer.Children.Insert(board.NumberOf(note) - 1, note);
+            else NoteLayer.Children.Remove(note);
+            Renumber();
+        }
+    }
+
+    /// <summary>Removes all ink, balloons and frames.</summary>
+    public void ClearInk()
+    {
+        FinishNotes();
+        stroke = null;
+        board.Clear();
+        Ink.Strokes.Clear();
+        NoteLayer.Children.Clear();
+        Renumber();
+    }
+
+    /// <summary>
+    /// Clicks go to the apps under the ink (live only); the toolbar and the shortcut bring drawing back. Windows only
+    /// lets clicks through a layered window, and WPF strips WS_EX_LAYERED from this one, so the pen layer hides and a
+    /// click-through layered "ghost" shows the same strokes instead. Nothing is drawn meanwhile, so the ghost costs
+    /// one redraw, not one per frame.
+    /// </summary>
+    public void SetPassThrough(bool on)
+    {
+        if (on == PassThrough || (on && IsFrozen)) return;
+        FinishNotes();
+        HideLoupe();
+        PassThrough = on;
+        if (on)
+        {
+            CancelDrag();
+            ShowGhost();
+            Hide();
+        }
+        else
+        {
+            Show();
+            ghost?.Close();
+            ghost = null;
+            ghostNotes = null;
+            if (interactive) TakeForeground();
+        }
+        toolbar.Refresh();
+    }
+
+    private void ShowGhost()
+    {
+        ghostNotes = new NotePicture(board.Balloons);
+        var content = new Grid();
+        content.Children.Add(new InkPresenter { Strokes = Ink.Strokes }); // the same strokes: undo and clear show up here too
+        content.Children.Add(ghostNotes);
+        ghost = new Window
+        {
+            WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true, Background = Brushes.Transparent,
+            Topmost = true, ShowInTaskbar = false, ShowActivated = false, Title = "Draw on screen ink",
+            Content = content,
+        };
+        var hwnd = new WindowInteropHelper(ghost).EnsureHandle();
+        long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW));
+        SetWindowPos(hwnd, IntPtr.Zero, screen.X, screen.Y, screen.Width, screen.Height, SWP_NOZORDER | SWP_NOACTIVATE);
+        ghost.Show();
+        SetWindowPos(hwnd, IntPtr.Zero, screen.X, screen.Y, screen.Width, screen.Height, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    // ---------- Frozen or live ----------
+
+    /// <summary>Freezes on a copy of what's under the ink right now, or goes back to the live screen. The ink stays.</summary>
+    public void SetFrozen(bool on, bool remember = true)
+    {
+        if (on == IsFrozen) return;
+        FinishNotes();
+        if (on)
+        {
+            if (PassThrough) SetPassThrough(false);
+            var shot = CaptureUnderneath();
+            ShowFrozen(shot);
+            Reappear();
+        }
+        else ShowFrozen(null);
+        if (remember)
+        {
+            manager.Settings.InkFrozen = on;
+            manager.SaveSoon();
+        }
+        toolbar.Refresh();
+    }
+
+    private void ShowFrozen(BitmapSource? shot)
+    {
+        frozen = shot;
+        FrozenImage.Source = shot;
+        FrozenImage.Visibility = shot == null ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePicking();
+    }
+
+    /// <summary>The monitor's pixels, whatever is on it (including this window if it's showing).</summary>
+    private BitmapSource CaptureScreen()
+    {
+        captures++;
+        using var bmp = new System.Drawing.Bitmap(screen.Width, screen.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(screen.X, screen.Y, 0, 0, screen.Size);
+        var data = bmp.LockBits(new System.Drawing.Rectangle(0, 0, bmp.Width, bmp.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly, bmp.PixelFormat);
+        try
+        {
+            var src = BitmapSource.Create(bmp.Width, bmp.Height, 96, 96, PixelFormats.Bgra32, null, data.Scan0, data.Stride * bmp.Height, data.Stride);
+            src.Freeze();
+            return src;
+        }
+        finally
+        {
+            bmp.UnlockBits(data);
+            captures++; // pings posted during the grab are excused too
+        }
+    }
+
+    /// <summary>The monitor without this window or its toolbar: both are hidden until DWM has drawn a frame without them.</summary>
+    private BitmapSource CaptureUnderneath()
+    {
+        toolbar.Hide();
+        Hide();
+        DwmFlush();
+        DwmFlush();
+        return CaptureScreen();
+    }
+
+    private void Reappear()
+    {
+        Show();
+        toolbar.ShowOn(screen, scale);
+        if (interactive) TakeForeground();
+    }
+
+    // ---------- Copying ----------
+
+    /// <summary>The pixels of <paramref name="area"/> (screen pixels from the monitor's top left) with the ink on top.</summary>
+    internal BitmapSource Compose(BitmapSource shot, RectI area)
+    {
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.PushTransform(new TranslateTransform(-area.X / scale, -area.Y / scale));
+            dc.DrawImage(shot, new Rect(0, 0, screen.Width / scale, screen.Height / scale));
+            Ink.Strokes.Draw(dc);
+            foreach (var note in board.Balloons) note.Draw(dc); // above the ink, as on screen; never a text box, cross or handle
+            dc.Pop();
+        }
+        var bmp = new RenderTargetBitmap(area.Width, area.Height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        bmp.Render(visual);
+        bmp.Freeze();
+        return bmp;
+    }
+
+    /// <summary>For the self-test: a live <see cref="Snapshot"/> leaves the layer hidden (a real copy closes it); show it again.</summary>
+    internal void ShowAgain()
+    {
+        if (!IsVisible && !PassThrough && !done) Reappear();
+    }
+
+    /// <summary>The area as it would be copied: frozen, from the still copy; live, from a fresh capture under the ink.</summary>
+    internal BitmapSource Snapshot(RectI area) => Compose(frozen ?? CaptureUnderneath(), area);
+
+    /// <summary>Copies the area (null: the whole screen) with the ink to the clipboard, says so, and closes.</summary>
+    public void CopyAndClose(RectI? area)
+    {
+        if (done) return;
+        FinishNotes();
+        if (PassThrough) SetPassThrough(false); // or the see-through copy of the ink would be in the capture, under the ink
+        var r = area ?? new RectI(0, 0, screen.Width, screen.Height);
+        BitmapSource image;
+        try { image = Snapshot(r); }
+        catch (Exception ex)
+        {
+            Log.Error("Draw on screen: capture failed", ex);
+            if (!IsVisible) Reappear();
+            toolbar.SetStatus("Couldn't capture the screen. Details are in the log.");
+            return;
+        }
+        done = true;
+        Hide();
+        try
+        {
+            Clipboard.SetImage(image);
+            int frames = board.Balloons.OfType<InkFrame>().Count(), stickies = board.Balloons.OfType<InkSticky>().Count();
+            Log.Info($"Draw on screen: copied {r.Width}x{r.Height} px with {Ink.Strokes.Count} stroke(s), {board.Balloons.Count - frames - stickies} balloon(s), {frames} frame(s) and {stickies} sticky note(s)");
+            toolbar.ShowOn(screen, scale);
+            toolbar.SetStatus("Copied to the clipboard");
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Draw on screen: clipboard busy ({ex.Message})");
+            toolbar.ShowOn(screen, scale);
+            toolbar.SetStatus("The clipboard is busy. Nothing was copied.");
+        }
+        // Leave the confirmation up for a moment.
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+        timer.Tick += (_, _) => { timer.Stop(); Close(); };
+        timer.Start();
+    }
+
+    // ---------- Selecting ----------
+
+    private void SelectLayer_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        dragStart = e.GetPosition(SelectLayer);
+        SelectLayer.CaptureMouse();
+        UpdateBox(dragStart.Value);
+        SelectBox.Visibility = Visibility.Visible;
+        e.Handled = true;
+    }
+
+    private void SelectLayer_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (dragStart != null) UpdateBox(e.GetPosition(SelectLayer));
+    }
+
+    private void SelectLayer_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (dragStart is not { } a) return;
+        var b = e.GetPosition(SelectLayer);
+        CancelDrag();
+        e.Handled = true;
+        if (ScreenInk.Selection(a.X, a.Y, b.X, b.Y, scale, screen.Width, screen.Height) is { } area) CopyAndClose(area);
+    }
+
+    private void UpdateBox(Point p)
+    {
+        var a = dragStart!.Value;
+        Canvas.SetLeft(SelectBox, Math.Min(a.X, p.X));
+        Canvas.SetTop(SelectBox, Math.Min(a.Y, p.Y));
+        SelectBox.Width = Math.Abs(p.X - a.X);
+        SelectBox.Height = Math.Abs(p.Y - a.Y);
+    }
+
+    private void CancelDrag()
+    {
+        dragStart = null;
+        SelectBox.Visibility = Visibility.Collapsed;
+        if (SelectLayer.IsMouseCaptured) SelectLayer.ReleaseMouseCapture();
+    }
+
+    // ---------- Keys ----------
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (PressKey(e.Key, Keyboard.Modifiers, e.IsRepeat)) e.Handled = true;
+    }
+
+    /// <summary>What a key does on the pen layer. True when the key is used up here. (The self-test calls it too.)</summary>
+    internal bool PressKey(Key key, ModifierKeys modifiers, bool isRepeat = false)
+    {
+        // While typing in a balloon or a caption every key belongs to the text box, so no shortcut fires. Esc leaves the box
+        // (while an input method is composing, Windows reports Esc as ImeProcessed and it stays the input method's).
+        if (typing != null)
+        {
+            if (key == Key.Escape) EndTyping();
+            // Tab would move the keyboard off the box with the typing still open.
+            return key is Key.Escape or Key.Tab;
+        }
+        bool ctrl = modifiers.HasFlag(ModifierKeys.Control), shift = modifiers.HasFlag(ModifierKeys.Shift);
+        switch (key)
+        {
+            case Key.Escape when isRepeat: break; // a held Esc that left a text box mustn't go on to close
+            case Key.Escape when placing != null: CancelPlacing(); break;
+            case Key.Escape when arrow != null: CancelArrow(); break;
+            case Key.Escape when dragStart != null: CancelDrag(); break;
+            case Key.Escape: Close(); break;
+            case Key.Z when ctrl: Undo(); break;
+            case Key.C when ctrl: CopyAndClose(null); break;
+            case Key.Delete: ClearInk(); break;
+            case Key.P: SetTool(InkTool.Pen); break;
+            case Key.H: SetTool(InkTool.Highlighter); break;
+            case Key.S: SetTool(InkTool.Select); break;
+            case Key.B: SetTool(InkTool.Balloon); break;
+            case Key.I: SetTool(InkTool.Pick); break;
+            case Key.A when !ctrl: SetTool(InkTool.Arrow); break;
+            case Key.N when !ctrl: SetTool(InkTool.Note); break;
+            case Key.T when !ctrl: SetTextPlace(InkText.NextPlace(textPlace), RememberChoices); break;
+            case Key.C when !ctrl: SetTextTone(InkText.NextTone(textTone), RememberChoices); break;
+            case Key.F: SetFrozen(!IsFrozen); break;
+            case Key.U: SetPassThrough(true); break;
+            // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
+            case >= Key.D1 and <= Key.D5 when shift: SetColor(key - Key.D1); break;
+            case Key.D1 or Key.NumPad1: SetTool(InkTool.Frame); break;
+            case Key.D2 or Key.NumPad2: SetTool(InkTool.Balloon); break;
+            case Key.D3 or Key.NumPad3: SetTool(InkTool.Arrow); break;
+            case Key.D4 or Key.NumPad4: SetTool(InkTool.Note); break;
+            default: return false;
+        }
+        return true;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        stallWatch?.Dispose();
+        HideLoupe();
+        Log.Info($"Draw on screen closed: {LagSummary()}");
+    }
+
+    internal IntPtr ToolbarHandle => new WindowInteropHelper(toolbar).Handle;
+    internal InkToolbar Toolbar => toolbar;
+
+    /// <summary>
+    /// For the ink self-test: a red zigzag (straight segments, so the middle of one is a known red pixel, e.g.
+    /// (260, 230)) and a yellow highlighter line at y = 330. In WPF units from the screen's top left.
+    /// </summary>
+    internal void AddTestStrokes()
+    {
+        Point P(double x, double y) => new(x, y);
+        SetColor(0);
+        SetTool(InkTool.Pen);
+        var pen = new Stroke(new StylusPointCollection(new[] { P(140, 260), P(220, 200), P(300, 260), P(380, 200), P(460, 260), P(540, 200) }))
+            { DrawingAttributes = Ink.DefaultDrawingAttributes.Clone() };
+        pen.DrawingAttributes.FitToCurve = false;
+        SetColor(1);
+        SetTool(InkTool.Highlighter);
+        var marker = new Stroke(new StylusPointCollection(new[] { P(140, 330), P(560, 330) })) { DrawingAttributes = Ink.DefaultDrawingAttributes.Clone() };
+        Ink.Strokes.Add(pen);
+        Ink.Strokes.Add(marker);
+        SetColor(0);
+        SetTool(InkTool.Pen);
+    }
+
+    /// <summary>
+    /// For `--ink-bench`: draws one long stroke through the same code a mouse uses (<see cref="BeginStroke"/>,
+    /// <see cref="ExtendStroke"/>), several points per tick like a fast mouse, and reports per second how late the
+    /// points were handled (the pen's thread being busy) as the stroke grows, plus CPU.
+    /// </summary>
+    internal async Task<string> BenchmarkAsync(TimeSpan length)
+    {
+        SetColor(0);
+        SetTool(InkTool.Pen);
+        BeginStroke(new Point(100, 300));
+        int gc0 = GC.CollectionCount(0);
+        var seconds = new List<(int Points, double Worst, double Sum, int N)>();
+        var proc = System.Diagnostics.Process.GetCurrentProcess();
+        var cpu0 = proc.TotalProcessorTime;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        double width = Math.Max(400, ActualWidth - 200);
+        using (new System.Threading.Timer(_ =>
+        {
+            var posted = clock.Elapsed;
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                var late = (clock.Elapsed - posted).TotalMilliseconds;
+                int s = (int)posted.TotalSeconds;
+                while (seconds.Count <= s) seconds.Add((0, 0, 0, 0));
+                // About 500 points a second, like a real scribble (the user's long stroke reached 3,550 points).
+                for (int i = 0; i < 8; i++)
+                {
+                    double t = clock.Elapsed.TotalSeconds + i * 0.0005;
+                    // A scribble: crosses itself over and over in one area, like the user's slow stroke.
+                    ExtendStroke(new Point(400 + 250 * Math.Sin(t * 23), 400 + 180 * Math.Sin(t * 17)));
+                }
+                var b = seconds[s];
+                seconds[s] = (Ink.Strokes.Sum(x => x.StylusPoints.Count), Math.Max(b.Worst, late), b.Sum + late, b.N + 1);
+            });
+        }, null, 0, 4))
+        {
+            await Task.Delay(length);
+        }
+        stroke = null;
+        proc.Refresh();
+        double cpu = (proc.TotalProcessorTime - cpu0).TotalMilliseconds / clock.Elapsed.TotalMilliseconds * 100;
+        return string.Join(" | ", seconds.Select((b, i) => $"{i + 1}s: {b.Points} pts, late avg {b.Sum / Math.Max(1, b.N):F1} worst {b.Worst:F0} ms")) +
+               $" | CPU {cpu:F0}% of a core, {GC.CollectionCount(0) - gc0} garbage collections";
+    }
+
+    /// <summary>
+    /// For `--ink-bench`: how long the start of a stroke takes to show up on the real screen. Starts a red pen stroke
+    /// the way a mouse press does (<see cref="BeginStroke"/>), then reads that screen pixel (GDI, which sees what DWM
+    /// composed) until it turns red.
+    /// </summary>
+    internal async Task<string> ScreenLatencyAsync(int trials)
+    {
+        SetColor(0);
+        SetTool(InkTool.Pen);
+        var times = new List<double>();
+        int missed = 0;
+        for (int i = 0; i < trials; i++)
+        {
+            double x = 150 + i * 25, y = 450;
+            int sx = screen.X + (int)Math.Round(x * scale), sy = screen.Y + (int)Math.Round(y * scale);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            BeginStroke(new Point(x, y));
+            double ms = await Task.Run(() =>
+            {
+                while (clock.ElapsedMilliseconds < 1000)
+                {
+                    var hdc = GetDC(IntPtr.Zero);
+                    uint c;
+                    try { c = GetPixel(hdc, sx, sy); }
+                    finally { ReleaseDC(IntPtr.Zero, hdc); }
+                    if ((c & 0xFF) > 170 && ((c >> 8) & 0xFF) < 90) return clock.Elapsed.TotalMilliseconds;
+                }
+                return double.NaN;
+            });
+            stroke = null;
+            if (double.IsNaN(ms)) missed++; else times.Add(ms);
+            await Task.Delay(60);
+        }
+        if (times.Count == 0) return $"ink never reached the screen ({missed} tries)";
+        times.Sort();
+        return $"ink on screen after median {times[times.Count / 2]:F0} ms, worst {times[^1]:F0} ms{(missed > 0 ? $", {missed} never showed" : "")}";
+    }
+
+    /// <summary>For the ink self-test: whether a screen point lands on this window (it catches clicks there).</summary>
+    internal bool Catches(int x, int y)
+    {
+        var hit = GetAncestor(WindowFromPoint(new POINT { X = x, Y = y }), GA_ROOT);
+        return hit == Handle || (ghost != null && hit == new WindowInteropHelper(ghost).Handle);
+    }
+}

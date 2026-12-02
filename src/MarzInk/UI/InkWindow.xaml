@@ -1,0 +1,48 @@
+<Window x:Class="MarzInk.UI.InkWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Draw on screen" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <!-- Transparency is set up in code: see InkWindow's constructor. -->
+    <Grid>
+        <Image x:Name="FrozenImage" Stretch="Fill" Visibility="Collapsed" />
+        <!-- EditingMode None: InkCanvas only shows the strokes. Drawing is plain mouse handling in code (see BeginStroke). -->
+        <InkCanvas x:Name="Ink" Background="Transparent" EditingMode="None" UseCustomCursor="True" Cursor="Pen"
+                   PreviewMouseLeftButtonDown="Ink_PreviewMouseLeftButtonDown" PreviewMouseMove="Ink_PreviewMouseMove"
+                   PreviewMouseLeftButtonUp="Ink_PreviewMouseLeftButtonUp" LostMouseCapture="Ink_LostMouseCapture" />
+        <!-- Speech balloons (InkBalloon) and frames (InkFrame). No background: only what they draw catches the mouse. -->
+        <Canvas x:Name="NoteLayer" />
+        <!-- The small strip of caption places and text colors by the words being typed (InkTextStrip). -->
+        <Canvas x:Name="StripLayer" />
+        <Canvas x:Name="SelectLayer" Background="Transparent" Cursor="Cross" Visibility="Collapsed"
+                MouseLeftButtonDown="SelectLayer_MouseLeftButtonDown" MouseMove="SelectLayer_MouseMove"
+                MouseLeftButtonUp="SelectLayer_MouseLeftButtonUp">
+            <Rectangle x:Name="SelectBox" Stroke="White" StrokeThickness="1.5" StrokeDashArray="4 3" Fill="#1FFFFFFF"
+                       Visibility="Collapsed" />
+        </Canvas>
+        <!-- Pick color: on top of everything, so a click on a balloon or a frame picks what is under it. -->
+        <Canvas x:Name="PickLayer" Background="Transparent" Cursor="Cross" Visibility="Collapsed"
+                MouseLeftButtonDown="PickLayer_MouseLeftButtonDown" MouseLeftButtonUp="PickLayer_MouseLeftButtonUp"
+                MouseMove="PickLayer_MouseMove" MouseLeave="PickLayer_MouseLeave">
+            <!-- The zoom box beside the pointer: 15 x 15 screen pixels at 10 units each, the middle one outlined. -->
+            <Border x:Name="Loupe" Width="172" Padding="9" CornerRadius="10" Background="#FF191B1D" BorderBrush="#FFF5EFE1"
+                    BorderThickness="2" IsHitTestVisible="False" UseLayoutRounding="True" Visibility="Collapsed"
+                    TextElement.FontFamily="{StaticResource UiFont}">
+                <StackPanel>
+                    <Grid Width="150" Height="150">
+                        <Image x:Name="LoupeImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                        <Rectangle Width="14" Height="14" Stroke="Black" StrokeThickness="1" />
+                        <Rectangle Width="12" Height="12" Stroke="White" StrokeThickness="1" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                        <Border x:Name="LoupeSwatch" Width="38" Height="38" CornerRadius="6" BorderBrush="#66FFFFFF" BorderThickness="1" />
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="LoupeHex" FontFamily="Consolas" FontSize="17" FontWeight="Bold" Foreground="#FFF5EFE1" />
+                            <TextBlock x:Name="LoupeNote" FontSize="11.5" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>

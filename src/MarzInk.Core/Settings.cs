@@ -1,0 +1,69 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace MarzInk.Core;
+
+/// <summary>Everything MarzInk remembers between runs. Saved as %AppData%\MarzInk\settings.json.</summary>
+public sealed class InkSettings
+{
+    /// <summary>The global shortcut that opens Draw on screen. Empty: no shortcut (the tray icon still works).</summary>
+    public string InkHotkey { get; set; } = Hotkey.InkDefault;
+
+    /// <summary>Open frozen (a still of the screen) instead of live. The last choice.</summary>
+    public bool InkFrozen { get; set; }
+
+    /// <summary>Where a frame's words go. The last choice.</summary>
+    public TextPlace InkTextPlace { get; set; } = TextPlace.Bottom;
+
+    /// <summary>Which of <see cref="InkText.Tones"/> the words use (C cycles it). The last choice.</summary>
+    public int InkTextTone { get; set; }
+
+    /// <summary>Settings that are safe to use: a valid shortcut, a known text place, a tone in range.</summary>
+    public static InkSettings Sanitize(InkSettings s)
+    {
+        s.InkHotkey = Hotkey.Normalize(s.InkHotkey, Hotkey.InkDefault);
+        s.InkTextPlace = InkText.ValidPlace(s.InkTextPlace);
+        s.InkTextTone = InkText.ClampTone(s.InkTextTone);
+        return s;
+    }
+}
+
+/// <summary>Reads and writes <see cref="InkSettings"/> as JSON. A missing or broken file gives the defaults.</summary>
+public sealed class SettingsStore
+{
+    public static string DefaultDirectory =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MarzInk");
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public SettingsStore(string? directory = null) => Directory = directory ?? DefaultDirectory;
+
+    public string Directory { get; }
+    public string FilePath => Path.Combine(Directory, "settings.json");
+
+    public InkSettings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath) && JsonSerializer.Deserialize<InkSettings>(File.ReadAllText(FilePath), Json) is { } s)
+                return InkSettings.Sanitize(s);
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            Log.Warn($"Settings unreadable, using defaults: {ex.Message}");
+        }
+        return new InkSettings();
+    }
+
+    public void Save(InkSettings settings)
+    {
+        System.IO.Directory.CreateDirectory(Directory);
+        var tmp = FilePath + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(settings, Json));
+        File.Move(tmp, FilePath, overwrite: true);
+    }
+}

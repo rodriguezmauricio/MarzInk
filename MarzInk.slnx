@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MarzInk.Core/MarzInk.Core.csproj" />
+    <Project Path="src/MarzInk/MarzInk.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MarzInk.Tests/MarzInk.Tests.csproj" />
+  </Folder>
+</Solution>

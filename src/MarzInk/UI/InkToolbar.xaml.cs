@@ -55,10 +55,13 @@ public partial class InkToolbar : Window
         Show();
         if (placed) return;
         placed = true;
+        UpdateLayout();
         var hwnd = new WindowInteropHelper(this).Handle;
         GetWindowRect(hwnd, out var r);
-        SetWindowPos(hwnd, IntPtr.Zero, screen.X + (screen.Width - (r.Right - r.Left)) / 2, screen.Y + (int)(4 * scale), 0, 0,
-            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        int w = r.Right - r.Left, h = r.Bottom - r.Top;
+        int x = Vertical ? screen.X + (int)(4 * scale) : screen.X + (screen.Width - w) / 2;
+        int y = Vertical ? screen.Y + (screen.Height - h) / 2 : screen.Y + (int)(4 * scale);
+        SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
 
     /// <summary>Redraws which tool, color, size and mode are on: an orange tint behind, the icon in ember.</summary>
@@ -74,6 +77,8 @@ public partial class InkToolbar : Window
         On(NoteButton, ink.Tool == InkTool.Note);
         for (int i = 0; i < swatches.Count; i++)
             swatches[i].Stroke = i == ink.ColorIndex && ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Note ? Theme.Cream : Theme.Quiet;
+        // Colors and size belong to the free-hand tools: only those show them, so the bar stays short.
+        PenOptions.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter ? Visibility.Visible : Visibility.Collapsed;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} (W)";
         On(ModeButton, ink.IsFrozen);
@@ -130,7 +135,38 @@ public partial class InkToolbar : Window
         return tips;
     }
 
-    private void Grip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
+    private void Grip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2) ink.ToggleVertical();
+        else DragMove();
+    }
+
+    public bool Vertical { get; private set; }
+
+    /// <summary>Lays the tools out in a row or a column. The status pill stays under the tools either way.</summary>
+    public void SetVertical(bool vertical)
+    {
+        Vertical = vertical;
+        var o = vertical ? Orientation.Vertical : Orientation.Horizontal;
+        Tools.Orientation = PenOptions.Orientation = Swatches.Orientation = o;
+        Grip.Width = vertical ? double.NaN : 22;
+        Grip.Height = vertical ? 22 : double.NaN;
+        Grip.LayoutTransform = vertical ? new RotateTransform(90) : Transform.Identity;
+        foreach (var child in Tools.Children.OfType<FrameworkElement>().Concat(PenOptions.Children.OfType<FrameworkElement>()))
+        {
+            if (child is Rectangle r)
+            {
+                r.Width = vertical ? double.NaN : 1;
+                r.Height = vertical ? 1 : double.NaN;
+                r.Margin = vertical ? new Thickness(11, 10, 11, 10) : new Thickness(10, 11, 10, 11);
+            }
+            else if (child is Button b) b.Margin = vertical && b.Margin.Left > 0 ? new Thickness(0, 2, 0, 0) : !vertical && b.Margin.Top > 0 ? new Thickness(2, 0, 0, 0) : b.Margin;
+        }
+        foreach (Button sw in Swatches.Children) sw.Height = vertical ? 28 : 36;
+        foreach (Button sw in Swatches.Children) sw.Width = vertical ? 36 : 28;
+        Swatches.Margin = vertical ? new Thickness(0, 2, 0, 0) : new Thickness(2, 0, 0, 0);
+        placed = false; // place it again: top middle for a row, left middle for a column
+    }
     private void Pen_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pen);
     private void Highlighter_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Highlighter);
     private void Select_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Select);

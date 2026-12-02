@@ -17,7 +17,7 @@
             <Setter Property="Width" Value="36" />
             <Setter Property="Height" Value="36" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="ToolTipService.InitialShowDelay" Value="350" />
+            <Setter Property="ToolTipService.InitialShowDelay" Value="200" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -64,47 +64,31 @@
                 <!-- The glass's top highlight. -->
                 <Border CornerRadius="17" BorderThickness="0,1,0,0" BorderBrush="#14FFFFFF" IsHitTestVisible="False" />
                 <StackPanel x:Name="Tools" Orientation="Horizontal" Margin="6">
-                <Border Width="22" Background="Transparent" Cursor="SizeAll" ToolTip="Move the toolbar (drag)"
-                        MouseLeftButtonDown="Grip_MouseLeftButtonDown">
+                <Border x:Name="Grip" Width="22" Background="Transparent" Cursor="SizeAll"
+                        ToolTip="Move (drag) · Double-click: turn the bar (V)" MouseLeftButtonDown="Grip_MouseLeftButtonDown">
                     <ui:InkGlyph Icon="Grip" Foreground="#FF7A7360" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 
-                <!-- Color and line size -->
-                <StackPanel x:Name="Swatches" Orientation="Horizontal" Margin="4,0,0,0" />
-                <Button x:Name="SizeButton" Style="{StaticResource InkButton}" Click="Size_Click">
-                    <ui:InkGlyph x:Name="SizeGlyph" Icon="Size1" />
-                </Button>
-                <Rectangle Style="{StaticResource Divider}" />
-
-                <!-- Draw -->
-                <Button x:Name="PenButton" Style="{StaticResource InkButton}" ToolTip="Pen (P)" Click="Pen_Click">
-                    <ui:InkGlyph Icon="Pen" />
-                </Button>
-                <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" ToolTip="Highlighter (H)" Click="Highlighter_Click">
-                    <ui:InkGlyph Icon="Highlighter" />
-                </Button>
-                <Rectangle Style="{StaticResource Divider}" />
-
-                <!-- Shapes -->
+                <!-- Mark up: what is used most, first. -->
                 <Button x:Name="FrameButton" Style="{StaticResource InkButton}" ToolTip="Frame (1)" Click="Frame_Click">
                     <ui:InkGlyph Icon="Frame" />
                 </Button>
-                <Button x:Name="BalloonButton" Style="{StaticResource InkButton}" ToolTip="Balloon (2)" Click="Balloon_Click">
+                <Button x:Name="BalloonButton" Style="{StaticResource InkButton}" ToolTip="Speech bubble (2)" Click="Balloon_Click">
                     <ui:InkGlyph Icon="Balloon" />
                 </Button>
                 <Button x:Name="ArrowButton" Style="{StaticResource InkButton}" ToolTip="Arrow (3)" Click="Arrow_Click">
                     <ui:InkGlyph Icon="Arrow" />
                 </Button>
-                <Button x:Name="NoteButton" Style="{StaticResource InkButton}" ToolTip="Note (4)" Click="Note_Click">
+                <Button x:Name="NoteButton" Style="{StaticResource InkButton}" ToolTip="Sticky note (4)" Click="Note_Click">
                     <ui:InkGlyph Icon="Note" />
                 </Button>
                 <Rectangle Style="{StaticResource Divider}" />
 
                 <!-- From the screen -->
-                <Button x:Name="SelectButton" Style="{StaticResource InkButton}" ToolTip="Copy area (S)" Click="Select_Click">
+                <Button x:Name="SelectButton" Style="{StaticResource InkButton}" ToolTip="Copy an area (S)" Click="Select_Click">
                     <ui:InkGlyph Icon="Area" />
                 </Button>
-                <Button x:Name="PickButton" Style="{StaticResource InkButton}" ToolTip="Pick color (I)" Click="Pick_Click">
+                <Button x:Name="PickButton" Style="{StaticResource InkButton}" ToolTip="Pick a color (I)" Click="Pick_Click">
                     <ui:InkGlyph Icon="Pick" />
                 </Button>
                 <Button x:Name="ModeButton" Style="{StaticResource InkButton}" Click="Mode_Click">
@@ -113,6 +97,21 @@
                 <Button x:Name="AppsButton" Style="{StaticResource InkButton}" Click="Apps_Click">
                     <ui:InkGlyph Icon="Apps" />
                 </Button>
+                <Rectangle Style="{StaticResource Divider}" />
+
+                <!-- Free hand: the marker, the pen, and their colors and size only while one of them is on. -->
+                <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" ToolTip="Highlighter (H)" Click="Highlighter_Click">
+                    <ui:InkGlyph Icon="Highlighter" />
+                </Button>
+                <Button x:Name="PenButton" Style="{StaticResource InkButton}" ToolTip="Pen (P)" Click="Pen_Click">
+                    <ui:InkGlyph Icon="Pen" />
+                </Button>
+                <StackPanel x:Name="PenOptions" Orientation="Horizontal">
+                    <StackPanel x:Name="Swatches" Orientation="Horizontal" Margin="2,0,0,0" />
+                    <Button x:Name="SizeButton" Style="{StaticResource InkButton}" Click="Size_Click">
+                        <ui:InkGlyph x:Name="SizeGlyph" Icon="Size1" />
+                    </Button>
+                </StackPanel>
                 <Rectangle Style="{StaticResource Divider}" />
 
                 <!-- Fix -->
@@ -125,14 +124,14 @@
                 <Rectangle Style="{StaticResource Divider}" />
 
                 <!-- Finish: save is quiet, copy is the one orange button. -->
-                <Button x:Name="SaveButton" Style="{StaticResource InkButton}" ToolTip="Save as PNG and copy (Ctrl+S)" Click="Save_Click">
+                <Button x:Name="SaveButton" Style="{StaticResource InkButton}" ToolTip="Save as PNG (Ctrl+S)" Click="Save_Click">
                     <ui:InkGlyph Icon="Save" />
                 </Button>
                 <Button x:Name="CopyAllButton" Style="{StaticResource InkButton}" Width="44" Background="#FFFF5B1F" Foreground="#FF0A0907"
                         Margin="2,0,0,0" Click="CopyAll_Click" ToolTip="Copy all (Ctrl+C)">
                     <ui:InkGlyph Icon="Copy" />
                 </Button>
-                <Button Style="{StaticResource InkButton}" ToolTip="Close (Esc)" Margin="2,0,0,0" Click="Close_Click">
+                <Button x:Name="CloseButton" Style="{StaticResource InkButton}" ToolTip="Close (Esc)" Margin="2,0,0,0" Click="Close_Click">
                     <ui:InkGlyph Icon="Close" Foreground="#FFB5AD96" />
                 </Button>
                 </StackPanel>

@@ -21,6 +21,9 @@ public sealed class InkSettings
     /// <summary>Line size for the pen, highlighter and arrows (index into <see cref="ScreenInk.SizeNames"/>). The last choice.</summary>
     public int InkPenSize { get; set; } = ScreenInk.DefaultSize;
 
+    /// <summary>The toolbar as a column on the left instead of a row at the top (V, or double-click its grip).</summary>
+    public bool InkToolbarVertical { get; set; }
+
     /// <summary>Where Save puts pictures. Empty: Pictures\MarzInk.</summary>
     public string SaveFolder { get; set; } = "";
 

@@ -53,6 +53,7 @@ public partial class InkWindow : Window
         textTone = InkText.ClampTone(manager.Settings.InkTextTone);
         penSize = ScreenInk.ClampSize(manager.Settings.InkPenSize);
         Closed += (_, _) => { toolbar.Close(); ghost?.Close(); };
+        toolbar.SetVertical(manager.Settings.InkToolbarVertical);
         SetTool(InkTool.Pen);
     }
 
@@ -121,6 +122,7 @@ public partial class InkWindow : Window
         if (t != InkTool.Select) CancelDrag();
         tool = t;
         SelectLayer.Visibility = t == InkTool.Select ? Visibility.Visible : Visibility.Collapsed;
+        if (t == InkTool.Select) ShadeAround(null);
         PickLayer.Visibility = t == InkTool.Pick ? Visibility.Visible : Visibility.Collapsed;
         UpdatePicking();
         Ink.Cursor = t is InkTool.Balloon or InkTool.Frame or InkTool.Arrow or InkTool.Note ? Cursors.Cross : Cursors.Pen;
@@ -137,6 +139,19 @@ public partial class InkWindow : Window
     }
 
     public int PenSize => penSize;
+
+    /// <summary>Turns the toolbar between a row and a column, keeps the choice, and puts it back at its home spot.</summary>
+    public void ToggleVertical()
+    {
+        bool vertical = !toolbar.Vertical;
+        toolbar.SetVertical(vertical);
+        if (RememberChoices)
+        {
+            manager.Settings.InkToolbarVertical = vertical;
+            manager.SaveSoon();
+        }
+        toolbar.ShowOn(screen, scale);
+    }
 
     /// <summary>Line size for the pen, highlighter and arrows; a size picked from the toolbar is kept for next time.</summary>
     public void SetPenSize(int size, bool remember = true)
@@ -612,12 +627,21 @@ public partial class InkWindow : Window
         Canvas.SetTop(SelectBox, Math.Min(a.Y, p.Y));
         SelectBox.Width = Math.Abs(p.X - a.X);
         SelectBox.Height = Math.Abs(p.Y - a.Y);
+        ShadeAround(new Rect(Math.Min(a.X, p.X), Math.Min(a.Y, p.Y), SelectBox.Width, SelectBox.Height));
+    }
+
+    /// <summary>Darkens the whole layer except <paramref name="hole"/> (null: darkens all of it, before the drag starts).</summary>
+    private void ShadeAround(Rect? hole)
+    {
+        var all = new RectangleGeometry(new Rect(0, 0, screen.Width / scale, screen.Height / scale));
+        SelectShade.Data = hole is { } h ? new CombinedGeometry(GeometryCombineMode.Exclude, all, new RectangleGeometry(h)) : all;
     }
 
     private void CancelDrag()
     {
         dragStart = null;
         SelectBox.Visibility = Visibility.Collapsed;
+        if (tool == InkTool.Select) ShadeAround(null);
         if (SelectLayer.IsMouseCaptured) SelectLayer.ReleaseMouseCapture();
     }
 
@@ -650,6 +674,7 @@ public partial class InkWindow : Window
             case Key.Z when ctrl: Undo(); break;
             case Key.C when ctrl: CopyAndClose(null); break;
             case Key.S when ctrl: CopyAndClose(null, save: true); break;
+            case Key.V when !ctrl: ToggleVertical(); break;
             case Key.W when !ctrl: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;
             case Key.Delete: ClearInk(); break;
             case Key.P: SetTool(InkTool.Pen); break;

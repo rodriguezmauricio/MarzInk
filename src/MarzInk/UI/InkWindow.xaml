@@ -17,8 +17,11 @@
         <Canvas x:Name="SelectLayer" Background="Transparent" Cursor="Cross" Visibility="Collapsed"
                 MouseLeftButtonDown="SelectLayer_MouseLeftButtonDown" MouseMove="SelectLayer_MouseMove"
                 MouseLeftButtonUp="SelectLayer_MouseLeftButtonUp">
-            <Rectangle x:Name="SelectBox" Stroke="White" StrokeThickness="1.5" StrokeDashArray="4 3" Fill="#1FFFFFFF"
-                       Visibility="Collapsed" />
+            <!-- Everything outside the area being picked goes darker, so the area reads at once. Never in the copy:
+                 the layer is hidden before the screen is captured. -->
+            <Path x:Name="SelectShade" Fill="#99000000" IsHitTestVisible="False" />
+            <Rectangle x:Name="SelectBox" Stroke="#FFF5EFE1" StrokeThickness="1.5" StrokeDashArray="5 3" Fill="Transparent"
+                       Visibility="Collapsed" IsHitTestVisible="False" />
         </Canvas>
         <!-- Pick color: on top of everything, so a click on a balloon or a frame picks what is under it. -->
         <Canvas x:Name="PickLayer" Background="Transparent" Cursor="Cross" Visibility="Collapsed"

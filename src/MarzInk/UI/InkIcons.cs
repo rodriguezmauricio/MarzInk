@@ -26,14 +26,18 @@ internal static class InkIcons
         ["Balloon"] = (G("M 5,3.5 H 15 C 16.1,3.5 17,4.4 17,5.5 V 11 C 17,12.1 16.1,13 15,13 H 9.5 L 6,16.5 V 13 H 5 C 3.9,13 3,12.1 3,11 V 5.5 C 3,4.4 3.9,3.5 5,3.5 Z"), null),
         ["Arrow"] = (G("M 4,16 L 13.2,6.8"), G("M 16.5,3.5 L 14.8,10.2 L 9.8,5.2 Z")),
         ["Note"] = (G("M 4,3.5 H 16 V 12 L 12,16.5 H 4 Z M 16,12 H 12 V 16.5 M 6.8,7 H 13.2 M 6.8,10 H 10.5"), null),
-        ["Area"] = (G("M 3,7.5 V 3 H 7.5 M 12.5,3 H 17 V 7.5 M 17,12.5 V 17 H 12.5 M 7.5,17 H 3 V 12.5"), G("M 8.6,8.6 H 11.4 V 11.4 H 8.6 Z")),
+        // A dashed selection with the pointer that drags it out.
+        ["Area"] = (G("M 2.5,4.5 V 2.5 H 4.5 M 7,2.5 H 9 M 11.5,2.5 H 13.5 V 4.5 M 13.5,7 V 8.5 M 2.5,7 V 9 M 2.5,11.5 V 13.5 H 4.5 M 7,13.5 H 8.5"),
+                    G("M 10.5,9.5 V 18.2 L 12.6,16.2 L 14.1,19.2 L 15.7,18.4 L 14.2,15.5 H 17.2 Z")),
         // An eyedropper: round bulb, collar, thin tube.
         ["Pick"] = (G("M 10.3,6.1 L 13.9,9.7 M 11.4,7.2 L 5.3,13.3 L 4,16 L 6.7,14.7 L 12.8,8.6"), Circle(14.6, 5.4, 3)),
         ["Undo"] = (G("M 7,4.5 L 3.5,8 L 7,11.5 M 3.5,8 H 12 C 14.5,8 16.5,10 16.5,12.25 C 16.5,14.5 14.5,16.5 12,16.5 H 8"), null),
         ["Clear"] = (G("M 3.5,5.5 H 16.5 M 8,5.5 V 3.5 H 12 V 5.5 M 5.2,5.5 L 6.2,16.8 H 13.8 L 14.8,5.5 M 8.6,8.6 V 13.8 M 11.4,8.6 V 13.8"), null),
         ["Copy"] = (G("M 7.5,7 H 15.5 C 16.1,7 16.5,7.4 16.5,8 V 16 C 16.5,16.6 16.1,17 15.5,17 H 7.5 C 6.9,17 6.5,16.6 6.5,16 V 8 C 6.5,7.4 6.9,7 7.5,7 Z M 3.5,13 V 4.5 C 3.5,3.9 3.9,3.5 4.5,3.5 H 13"), null),
-        ["Freeze"] = (Snowflake(), null),
-        ["Apps"] = (G("M 5.5,3 V 15.5 L 8.6,12.6 L 10.9,17.5 L 13,16.5 L 10.7,11.7 L 14.8,11.4 Z"), null),
+        // A still of the screen: the monitor with a pause sign.
+        ["Freeze"] = (G("M 2.5,3.5 H 17.5 V 13.5 H 2.5 Z M 10,13.5 V 16.5 M 7,16.5 H 13"), G("M 7.6,6.2 H 9.2 V 10.8 H 7.6 Z M 10.8,6.2 H 12.4 V 10.8 H 10.8 Z")),
+        // Clicks go through to the app: a window with the pointer on it.
+        ["Apps"] = (G("M 2.5,3.5 H 15.5 V 12.5 H 2.5 Z M 2.5,6 H 15.5"), G("M 9.5,8.5 V 18.2 L 11.6,16.2 L 13.1,19.2 L 14.7,18.4 L 13.2,15.5 H 16.2 Z")),
         // A tray with an arrow dropping into it: save to a file.
         ["Save"] = (G("M 10,3.5 V 12 M 6.5,8.8 L 10,12.3 L 13.5,8.8 M 3.5,12.5 V 15.5 C 3.5,16.1 3.9,16.5 4.5,16.5 H 15.5 C 16.1,16.5 16.5,16.1 16.5,15.5 V 12.5"), null),
         // Line sizes: one stroke, thin to thick.
@@ -74,33 +78,6 @@ internal static class InkIcons
         foreach (var (x, y) in at) group.Children.Add(new EllipseGeometry(new Point(x, y), 1.4, 1.4));
         group.Freeze();
         return group;
-    }
-
-    /// <summary>Six arms with a small V near each end: "freeze the screen".</summary>
-    private static Geometry Snowflake()
-    {
-        var g = new StreamGeometry();
-        using (var c = g.Open())
-        {
-            var mid = new Point(10, 10);
-            for (int i = 0; i < 6; i++)
-            {
-                double a = Math.PI / 2 + i * Math.PI / 3;
-                var dir = new Vector(Math.Cos(a), -Math.Sin(a));
-                var side = new Vector(-dir.Y, dir.X);
-                if (i < 3)
-                {
-                    c.BeginFigure(mid - dir * 7.5, false, false);
-                    c.LineTo(mid + dir * 7.5, true, true);
-                }
-                var at = mid + dir * 4.6;
-                c.BeginFigure(at + dir * 2.2 + side * 2.2, false, false);
-                c.LineTo(at, true, true);
-                c.LineTo(at + dir * 2.2 - side * 2.2, true, true);
-            }
-        }
-        g.Freeze();
-        return g;
     }
 }
 

@@ -31,6 +31,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 | T | Where a frame's words go |
 | C | Color of the words |
 | F | Freeze or unfreeze the screen |
+| V | Toolbar as a row at the top or a column on the left |
 | U | Use apps (clicks go through) |
 | Ctrl+Z | Undo |
 | Delete | Clear all |

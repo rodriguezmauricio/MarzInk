@@ -14,7 +14,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test tests/MarzInk.Tests/MarzInk.Tests.csproj
-      - run: dotnet publish src/MarzInk/MarzInk.csproj -c Release -r win-x64 --self-contained false -o publish
+      - run: dotnet publish src/MarzInk/MarzInk.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
       - uses: actions/upload-artifact@v4
         with:
           name: MarzInk-win-x64

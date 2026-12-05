@@ -4,7 +4,7 @@
         xmlns:ui="clr-namespace:MarzInk.UI"
         Title="MarzInk tools" SizeToContent="WidthAndHeight" ResizeMode="NoResize" ShowActivated="False"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True" ShowInTaskbar="False"
-        FontFamily="{StaticResource MenuFont}" FontSize="12.5" Foreground="#FFE9E1CF" TextOptions.TextFormattingMode="Display"
+        FontFamily="{x:Static ui:InkFonts.Menu}" FontSize="12.5" Foreground="#FFE9E1CF" TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True">
     <Window.Resources>
         <!-- A button whose Background and Foreground show what is on (orange tint, ember icon); hover is a separate
@@ -50,7 +50,7 @@
         <Style x:Key="BarMenu" TargetType="ContextMenu">
             <Setter Property="OverridesDefaultStyle" Value="True" />
             <Setter Property="HasDropShadow" Value="False" />
-            <Setter Property="FontFamily" Value="{StaticResource MenuFont}" />
+            <Setter Property="FontFamily" Value="{x:Static ui:InkFonts.Menu}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Template">
                 <Setter.Value>

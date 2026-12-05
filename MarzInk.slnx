@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/MarzInk.Core/MarzInk.Core.csproj" />
+    <Project Path="src/MarzInk.Wpf/MarzInk.Wpf.csproj" />
     <Project Path="src/MarzInk/MarzInk.csproj" />
   </Folder>
   <Folder Name="/tests/">

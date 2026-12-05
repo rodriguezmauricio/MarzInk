@@ -167,19 +167,13 @@
                 </Button>
                 <Rectangle Style="{StaticResource Divider}" />
 
-                <!-- Free hand: the marker, the pen, and their colors and size only while one of them is on. -->
+                <!-- Free hand: the marker and the pen. Their colors and size open in a small panel under the bar while one is on. -->
                 <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" ToolTip="Highlighter (H)" Click="Highlighter_Click">
                     <ui:InkGlyph Icon="Highlighter" />
                 </Button>
                 <Button x:Name="PenButton" Style="{StaticResource InkButton}" ToolTip="Pen (P)" Click="Pen_Click">
                     <ui:InkGlyph Icon="Pen" />
                 </Button>
-                <StackPanel x:Name="PenOptions" Orientation="Horizontal">
-                    <StackPanel x:Name="Swatches" Orientation="Horizontal" Margin="2,0,0,0" />
-                    <Button x:Name="SizeButton" Style="{StaticResource InkButton}" Click="Size_Click">
-                        <ui:InkGlyph x:Name="SizeGlyph" Icon="Size1" />
-                    </Button>
-                </StackPanel>
                 <Rectangle Style="{StaticResource Divider}" />
 
                 <!-- Fix -->
@@ -204,6 +198,26 @@
                 </Button>
                 </StackPanel>
             </Grid>
+        </Border>
+        <!-- The pen's and highlighter's colors and line size, under the bar, only while one of them is on. -->
+        <Border x:Name="PenPanel" HorizontalAlignment="Center" Margin="0,8,0,0" CornerRadius="16" Background="#EB1C1E22"
+                BorderThickness="1" Visibility="Collapsed">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#33D2DCEB" Offset="0" />
+                    <GradientStop Color="#0FD2DCEB" Offset="1" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" ShadowDepth="10" Direction="270" Opacity="0.5" Color="#FF000000" />
+            </Border.Effect>
+            <StackPanel x:Name="PenOptions" Orientation="Horizontal" Margin="6,4">
+                <StackPanel x:Name="Swatches" Orientation="Horizontal" />
+                <Rectangle Style="{StaticResource Divider}" Margin="8,9" />
+                <Button x:Name="SizeButton" Style="{StaticResource InkButton}" Click="Size_Click">
+                    <ui:InkGlyph x:Name="SizeGlyph" Icon="Size1" />
+                </Button>
+            </StackPanel>
         </Border>
         <!-- Only for a moment, to confirm or explain something that just happened (copied, saved, clipboard busy). -->
         <Border x:Name="StatusPill" HorizontalAlignment="Center" Margin="0,8,0,0" CornerRadius="14" Background="#EB1C1E22"

@@ -27,7 +27,7 @@ public partial class InkWindow : Window
     private System.Drawing.Rectangle screen; // the monitor, in physical pixels
     private double scale = 1;
     private BitmapSource? frozen;
-    private InkTool tool = InkTool.Pen;
+    private InkTool tool = InkTool.Frame;
     private int color;
     private int penSize;
     private Point? dragStart;
@@ -54,7 +54,7 @@ public partial class InkWindow : Window
         penSize = ScreenInk.ClampSize(manager.Settings.InkPenSize);
         Closed += (_, _) => { toolbar.Close(); ghost?.Close(); };
         toolbar.SetVertical(manager.Settings.InkToolbarVertical);
-        SetTool(InkTool.Pen);
+        SetTool(InkTool.Frame); // opens ready to frame something, the tool used most
     }
 
     public bool IsFrozen => frozen != null;

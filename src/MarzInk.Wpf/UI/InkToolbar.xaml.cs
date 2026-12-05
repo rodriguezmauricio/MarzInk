@@ -77,8 +77,8 @@ public partial class InkToolbar : Window
         On(NoteButton, ink.Tool == InkTool.Note);
         for (int i = 0; i < swatches.Count; i++)
             swatches[i].Stroke = i == ink.ColorIndex && ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Note ? Theme.Cream : Theme.Quiet;
-        // Colors and size belong to the free-hand tools: only those show them, so the bar stays short.
-        PenOptions.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter ? Visibility.Visible : Visibility.Collapsed;
+        // Colors and size belong to the free-hand tools: they open in the panel under the bar, so the bar never changes length.
+        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter ? Visibility.Visible : Visibility.Collapsed;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} (W)";
         On(ModeButton, ink.IsFrozen);
@@ -180,16 +180,16 @@ public partial class InkToolbar : Window
 
     public bool Vertical { get; private set; }
 
-    /// <summary>Lays the tools out in a row or a column. The status pill stays under the tools either way.</summary>
+    /// <summary>Lays the tools out in a row or a column. The pen panel and the status pill stay under the tools either way, as a row.</summary>
     public void SetVertical(bool vertical)
     {
         Vertical = vertical;
         var o = vertical ? Orientation.Vertical : Orientation.Horizontal;
-        Tools.Orientation = PenOptions.Orientation = Swatches.Orientation = o;
+        Tools.Orientation = o;
         Grip.Width = vertical ? double.NaN : 22;
         Grip.Height = vertical ? 22 : double.NaN;
         Grip.LayoutTransform = vertical ? new RotateTransform(90) : Transform.Identity;
-        foreach (var child in Tools.Children.OfType<FrameworkElement>().Concat(PenOptions.Children.OfType<FrameworkElement>()))
+        foreach (var child in Tools.Children.OfType<FrameworkElement>())
         {
             if (child is Rectangle r)
             {
@@ -199,9 +199,6 @@ public partial class InkToolbar : Window
             }
             else if (child is Button b) b.Margin = vertical && b.Margin.Left > 0 ? new Thickness(0, 2, 0, 0) : !vertical && b.Margin.Top > 0 ? new Thickness(2, 0, 0, 0) : b.Margin;
         }
-        foreach (Button sw in Swatches.Children) sw.Height = vertical ? 28 : 36;
-        foreach (Button sw in Swatches.Children) sw.Width = vertical ? 36 : 28;
-        Swatches.Margin = vertical ? new Thickness(0, 2, 0, 0) : new Thickness(2, 0, 0, 0);
         placed = false; // place it again: top middle for a row, left middle for a column
     }
     private void Pen_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pen);

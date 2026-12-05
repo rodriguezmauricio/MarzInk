@@ -7,8 +7,8 @@ Made for screen sharing, teaching, bug reports and design reviews.
 
 ## What it does
 
-- **Pen and highlighter** in five colors, smooth even on a busy PC.
-- **Frames** around an area, with a caption placed under, above, beside or inside it.
+- **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
+- **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
 - **Live or frozen**: draw over moving apps, or freeze a still of the screen first.
 - **Use apps** without closing: clicks go through to the apps, your drawing stays.

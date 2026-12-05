@@ -32,12 +32,11 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\MarzInk.ico" LogicalName="MarzInk.ico" />
-    <!-- Inter (SIL Open Font License, text beside it). -->
-    <Resource Include="Assets\Fonts\*.ttf" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\MarzInk.Core\MarzInk.Core.csproj" />
+    <ProjectReference Include="..\MarzInk.Wpf\MarzInk.Wpf.csproj" />
   </ItemGroup>
 
 </Project>

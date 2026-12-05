@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The pen itself (Draw on screen window, toolbar, notes), as a library: the MarzInk tray app and FenceCraft both run this same code. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- WinForms only for screen bounds. -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>MarzInk</RootNamespace>
+    <AssemblyName>MarzInk.Wpf</AssemblyName>
+    <Version>0.1.0</Version>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Inter and Fraunces (SIL Open Font License, texts beside them). -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MarzInk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MarzInk.Core\MarzInk.Core.csproj" />
+  </ItemGroup>
+
+</Project>

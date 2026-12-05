@@ -58,7 +58,9 @@ dotnet run --project src/MarzInk
 ```
 
 `src/MarzInk.Core` holds the pure logic (geometry, undo, text placement, shortcuts, settings) and has no Windows
-dependency, so its tests run on Linux and macOS too. `src/MarzInk` is the WPF app.
+dependency, so its tests run on Linux and macOS too. `src/MarzInk.Wpf` is the pen itself (the Draw on screen window,
+the bar, notes) as a library: any WPF app can host it through `IInkHost` and `new InkWindow(host).Open()`.
+`src/MarzInk` is the small tray app around it (shortcut, tray menu, welcome card).
 
 Logs go to `%AppData%\MarzInk\logs\marzink.log`. Nothing is sent anywhere: MarzInk has no network code.
 
@@ -69,4 +71,4 @@ stand on its own.
 
 ## License
 
-[MIT](LICENSE). Inter and Fraunces fonts: SIL Open Font License (texts in `src/MarzInk/Assets/Fonts/`).
+[MIT](LICENSE). Inter and Fraunces fonts: SIL Open Font License (texts in `src/MarzInk.Wpf/Assets/Fonts/`).

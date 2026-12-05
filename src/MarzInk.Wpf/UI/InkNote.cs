@@ -39,7 +39,7 @@ internal abstract class InkNote : Canvas
     {
         this.screen = screen;
         this.pixelsPerDip = pixelsPerDip;
-        font = (FontFamily)Application.Current.FindResource("MenuFont");
+        font = InkFonts.Menu;
         Cursor = Cursors.SizeAll;
         MouseEnter += (_, _) => ShowChrome();
         MouseLeave += (_, _) => ShowChrome();

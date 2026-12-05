@@ -21,7 +21,7 @@ namespace MarzInk.UI;
 /// </summary>
 public partial class InkWindow : Window
 {
-    private readonly InkHost manager;
+    private readonly IInkHost manager;
     private readonly InkToolbar toolbar;
     private readonly InkTextStrip strip;
     private System.Drawing.Rectangle screen; // the monitor, in physical pixels
@@ -40,7 +40,7 @@ public partial class InkWindow : Window
     /// (<see cref="MakeSeeThrough"/>); on a 3440x1440 screen new ink showed up in about 11 ms instead of 19 (--ink-bench).
     /// It catches clicks everywhere, transparent or not.
     /// </summary>
-    public InkWindow(InkHost manager)
+    public InkWindow(IInkHost manager)
     {
         this.manager = manager;
         InitializeComponent();

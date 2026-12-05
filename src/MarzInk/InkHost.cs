@@ -9,7 +9,7 @@ namespace MarzInk;
 /// Owns what lives for the whole run: the settings, the global shortcut, the tray icon and the open Draw on screen
 /// window (at most one).
 /// </summary>
-public sealed class InkHost : IDisposable
+public sealed class InkHost : IInkHost, IDisposable
 {
     private readonly SettingsStore store;
     private readonly DispatcherTimer saveTimer;

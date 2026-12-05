@@ -30,7 +30,7 @@
             <!-- The zoom box beside the pointer: 15 x 15 screen pixels at 10 units each, the middle one outlined. -->
             <Border x:Name="Loupe" Width="172" Padding="9" CornerRadius="10" Background="#FF191B1D" BorderBrush="#FFF5EFE1"
                     BorderThickness="2" IsHitTestVisible="False" UseLayoutRounding="True" Visibility="Collapsed"
-                    TextElement.FontFamily="{StaticResource UiFont}">
+                    TextElement.FontFamily="Segoe UI Variable Text, Segoe UI">
                 <StackPanel>
                     <Grid Width="150" Height="150">
                         <Image x:Name="LoupeImage" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" />

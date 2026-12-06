@@ -1,0 +1,230 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
+using MarzInk.Core;
+
+namespace MarzInk.UI;
+
+/// <summary>
+/// The pen's settings, from the bar's gear: the shortcut that opens it, your own five colors, and how the bar opens.
+/// Every change applies at once and is saved; there is no OK button. Built in code, in the help card's look.
+/// </summary>
+internal sealed class InkSettingsWindow : Window
+{
+    private static InkSettingsWindow? open;
+    private readonly InkWindow ink;
+    private readonly IInkHost host;
+    private readonly TextBlock shortcutNote;
+    private readonly Button shortcutBox;
+    private readonly List<(TextBox Box, Ellipse Dot)> colorRows = new();
+    private bool recording;
+
+    private InkSettingsWindow(InkWindow ink, IInkHost host)
+    {
+        this.ink = ink;
+        this.host = host;
+        Title = "MarzInk settings";
+        SizeToContent = SizeToContent.WidthAndHeight;
+        ResizeMode = ResizeMode.NoResize;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = true;
+        Background = Brushes.Transparent;
+        Topmost = true;
+        ShowInTaskbar = false;
+        FontFamily = InkFonts.Menu;
+        Foreground = Theme.Cream;
+        UseLayoutRounding = true;
+        TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
+
+        var stack = new StackPanel { Margin = new Thickness(32, 26, 32, 24), Width = 400 };
+        var head = new DockPanel();
+        var close = Small("Close", (_, _) => Close());
+        DockPanel.SetDock(close, Dock.Right);
+        head.Children.Add(close);
+        head.Children.Add(new TextBlock { Text = "Settings", FontFamily = InkFonts.Title, FontSize = 28, Foreground = Theme.Cream });
+        stack.Children.Add(head);
+
+        // The shortcut: click the box, press the keys.
+        stack.Children.Add(Heading("Shortcut that opens MarzInk"));
+        shortcutBox = new Button
+        {
+            Content = host.Shortcut is { Length: > 0 } k ? k : "None", HorizontalAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(14, 6, 14, 6), Background = Theme.Quiet, Foreground = Theme.Cream, BorderThickness = new Thickness(0),
+            Cursor = Cursors.Hand, IsEnabled = host.Shortcut != null, FontSize = 14,
+        };
+        shortcutBox.Click += (_, _) => StartRecording();
+        stack.Children.Add(shortcutBox);
+        shortcutNote = Note(host.Shortcut == null
+            ? "This app keeps the shortcut in its own settings (tray icon, right-click)."
+            : "Click it, then press the new keys with Ctrl or Alt. Esc cancels, Delete leaves no shortcut.");
+        stack.Children.Add(shortcutNote);
+
+        // Your own colors: Shift+1 to 5, the dots under the bar, frames and balloons.
+        stack.Children.Add(Heading("Your colors (Shift+1 to 5)"));
+        var colors = ScreenInk.ValidColors(host.Settings.InkColors);
+        for (int i = 0; i < colors.Length; i++)
+        {
+            int index = i;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            var dot = new Ellipse { Width = 18, Height = 18, Fill = BrushOf(colors[i]), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            var box = new TextBox
+            {
+                Text = colors[i], Width = 96, FontSize = 14, Padding = new Thickness(6, 3, 6, 3), Background = Theme.Quiet,
+                Foreground = Theme.Cream, CaretBrush = Theme.Cream, BorderThickness = new Thickness(0), FontFamily = new FontFamily("Consolas"),
+            };
+            box.TextChanged += (_, _) => ColorTyped(index);
+            row.Children.Add(new TextBlock { Text = $"{i + 1}", Width = 18, Foreground = Theme.Meta, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+            row.Children.Add(dot);
+            row.Children.Add(box);
+            colorRows.Add((box, dot));
+            stack.Children.Add(row);
+        }
+        var reset = Small("Back to the usual colors", (_, _) =>
+        {
+            for (int i = 0; i < colorRows.Count; i++) colorRows[i].Box.Text = ScreenInk.DefaultColors[i];
+        });
+        reset.HorizontalAlignment = HorizontalAlignment.Left;
+        stack.Children.Add(reset);
+
+        // How the bar and the layer open.
+        stack.Children.Add(Heading("The bar"));
+        stack.Children.Add(Check("Open the bar where I left it", host.Settings.InkBarRemember == true, on =>
+        {
+            host.Settings.InkBarRemember = on;
+            host.SaveSoon();
+        }));
+        stack.Children.Add(Check("Bar on the left, standing up", host.Settings.InkToolbarVertical, on =>
+        {
+            if (ink.Toolbar.Vertical != on) ink.ToggleVertical();
+        }));
+        stack.Children.Add(Check("Open frozen (a still of the screen)", host.Settings.InkFrozen, on =>
+        {
+            host.Settings.InkFrozen = on;
+            host.SaveSoon();
+        }));
+        stack.Children.Add(Note("Drag a tool on the bar to change its number. Right-click the bar for every key."));
+
+        var card = new Border
+        {
+            Margin = new Thickness(40, 24, 40, 64), CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromArgb(0xF5, 0x1C, 0x1E, 0x22)),
+            BorderBrush = Theme.Rim, BorderThickness = new Thickness(1), Child = stack,
+            Effect = new DropShadowEffect { BlurRadius = 80, ShadowDepth = 30, Direction = 270, Opacity = 0.65, Color = Colors.Black },
+        };
+        card.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is Border or StackPanel or TextBlock) DragMove(); };
+        Content = card;
+        PreviewKeyDown += Window_PreviewKeyDown;
+        Closed += (_, _) => open = null;
+    }
+
+    /// <summary>One settings card at a time.</summary>
+    public static void ShowOnce(InkWindow ink, IInkHost host)
+    {
+        if (open != null) { open.Activate(); return; }
+        open = new InkSettingsWindow(ink, host);
+        open.Show();
+        open.Activate();
+    }
+
+    // ---------- Shortcut ----------
+
+    private void StartRecording()
+    {
+        recording = true;
+        shortcutBox.Content = "Press the keys...";
+        shortcutBox.Background = Theme.ActiveFill;
+        shortcutBox.Focus();
+    }
+
+    private void StopRecording(string shown)
+    {
+        recording = false;
+        shortcutBox.Content = shown.Length > 0 ? shown : "None";
+        shortcutBox.Background = Theme.Quiet;
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!recording)
+        {
+            if (e.Key == Key.Escape && Keyboard.FocusedElement is not TextBox) { Close(); e.Handled = true; }
+            return;
+        }
+        e.Handled = true;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key == Key.Escape) { StopRecording(host.Shortcut ?? ""); return; }
+        if (key is Key.Delete or Key.Back) { Apply(""); return; }
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) return;
+        var mods = HotkeyModifiers.None;
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) mods |= HotkeyModifiers.Ctrl;
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)) mods |= HotkeyModifiers.Alt;
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) mods |= HotkeyModifiers.Shift;
+        if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) mods |= HotkeyModifiers.Win;
+        if (!mods.HasFlag(HotkeyModifiers.Ctrl) && !mods.HasFlag(HotkeyModifiers.Alt) && !mods.HasFlag(HotkeyModifiers.Win))
+        {
+            shortcutNote.Text = "Use Ctrl, Alt or Win with the key, so typing never opens MarzInk.";
+            return;
+        }
+        var text = new Hotkey(mods, KeyInterop.VirtualKeyFromKey(key)).ToString();
+        if (!Hotkey.TryParse(text, out _))
+        {
+            shortcutNote.Text = $"{text} can't be a shortcut. Try a letter, a digit or F1 to F24.";
+            return;
+        }
+        Apply(text);
+    }
+
+    private void Apply(string text)
+    {
+        var problem = host.SetShortcut(text);
+        Log.Info($"Settings: shortcut {(text.Length > 0 ? text : "none")}{(problem != null ? $" ({problem})" : "")}");
+        StopRecording(text);
+        shortcutNote.Text = problem ?? (text.Length > 0 ? $"{text} opens MarzInk now." : "No shortcut: open MarzInk from the tray icon.");
+    }
+
+    // ---------- Colors ----------
+
+    private void ColorTyped(int index)
+    {
+        var (box, dot) = colorRows[index];
+        if (!ScreenInk.IsHex(box.Text)) { dot.Fill = Theme.Quiet; return; }
+        dot.Fill = BrushOf(box.Text.Trim());
+        var colors = colorRows.Select(r => ScreenInk.IsHex(r.Box.Text) ? r.Box.Text.Trim().ToUpperInvariant() : "").ToList();
+        host.Settings.InkColors = ScreenInk.ValidColors(colors).ToList();
+        host.SaveSoon();
+        ink.ColorsChanged();
+    }
+
+    // ---------- Pieces ----------
+
+    private static Brush BrushOf(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+
+    private static TextBlock Heading(string text) =>
+        new() { Text = text, FontSize = 15, Foreground = new SolidColorBrush(Color.FromRgb(0xF5, 0xEF, 0xE1)), Margin = new Thickness(0, 20, 0, 8) };
+
+    private static TextBlock Note(string text) =>
+        new() { Text = text, FontSize = 13, Foreground = Theme.Meta, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
+
+    private static Button Small(string text, RoutedEventHandler click)
+    {
+        var b = new Button
+        {
+            Content = text, Padding = new Thickness(10, 4, 10, 4), Background = Brushes.Transparent, Foreground = Theme.Meta,
+            BorderThickness = new Thickness(0), Cursor = Cursors.Hand, FontSize = 13, Margin = new Thickness(0, 4, 0, 0),
+        };
+        b.Click += click;
+        return b;
+    }
+
+    private static CheckBox Check(string text, bool on, Action<bool> changed)
+    {
+        var c = new CheckBox { Content = text, IsChecked = on, Foreground = Theme.Cream, FontSize = 14, Margin = new Thickness(0, 0, 0, 8), Cursor = Cursors.Hand };
+        c.Checked += (_, _) => changed(true);
+        c.Unchecked += (_, _) => changed(false);
+        return c;
+    }
+}

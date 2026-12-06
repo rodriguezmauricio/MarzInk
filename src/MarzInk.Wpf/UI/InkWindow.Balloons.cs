@@ -143,6 +143,7 @@ public partial class InkWindow
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         CancelPlacing();
+        KeepIfClosedByMistake();
         base.OnClosing(e);
     }
 

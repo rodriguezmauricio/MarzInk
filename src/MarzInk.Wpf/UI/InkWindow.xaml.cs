@@ -46,6 +46,7 @@ public partial class InkWindow : Window
         InitializeComponent();
         Background = Brushes.Transparent;
         SourceInitialized += (_, _) => MakeSeeThrough();
+        ScreenInk.UseColors(manager.Settings.InkColors); // the user's own five, before the bar draws its dots
         toolbar = new InkToolbar(this);
         strip = new InkTextStrip((Style)toolbar.Resources["InkButton"], place => SetTextPlace(place, RememberChoices), tone => SetTextTone(tone, RememberChoices));
         StripLayer.Children.Add(strip);
@@ -86,6 +87,7 @@ public partial class InkWindow : Window
         toolbar.ShowOn(screen, scale);
         if (takeForeground) TakeForeground();
         StartStallWatch();
+        if (startWith == null && CanBringBack) toolbar.SetStatus("Closed by mistake? Ctrl+Z brings your last drawing back");
         Log.Info($"Draw on screen opened {(IsFrozen ? "frozen" : "live")} on a {screen.Width}x{screen.Height} screen");
     }
 
@@ -151,6 +153,17 @@ public partial class InkWindow : Window
     }
 
     public int PenSize => penSize;
+
+    internal IInkHost Host => manager;
+
+    /// <summary>The five colors changed in the settings: the bar, the pen and the strip take them at once.</summary>
+    internal void ColorsChanged()
+    {
+        ScreenInk.UseColors(manager.Settings.InkColors);
+        toolbar.BuildSwatches();
+        if (tool is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
+        RefreshTools();
+    }
 
     /// <summary>The numbered tools in the order on the bar: key 1 is the first.</summary>
     public InkTool[] ToolOrder => MarzInk.Core.ToolOrder.Normalize(manager.Settings.InkToolOrder);
@@ -382,6 +395,7 @@ public partial class InkWindow : Window
         if (onlyThat) return;
         if (board.Undo(pieces => pieces.Any(Ink.Strokes.Contains)) is not { } undone)
         {
+            if (BringBackClosed()) return; // nothing left to undo: a drawing closed by mistake comes back
             if (Ink.Strokes.Count > 0) Ink.Strokes.RemoveAt(Ink.Strokes.Count - 1); // strokes added another way (self-test)
             return;
         }

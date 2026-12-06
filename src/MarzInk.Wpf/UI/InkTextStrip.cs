@@ -74,7 +74,11 @@ internal sealed class InkTextStrip : Border
     {
         placeRow.Visibility = divider.Visibility = withPlaces ? Visibility.Visible : Visibility.Collapsed;
         for (int i = 0; i < places.Count; i++) places[i].Background = (int)place == i ? Active : Brushes.Transparent;
-        for (int i = 0; i < tones.Count; i++) tones[i].Stroke = i == tone ? Theme.Cream : Quiet;
+        for (int i = 0; i < tones.Count; i++)
+        {
+            tones[i].Stroke = i == tone ? Theme.Cream : Quiet;
+            tones[i].Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(InkText.NoteColor(i))); // the user's colors may have changed
+        }
         Visibility = Visibility.Visible;
     }
 

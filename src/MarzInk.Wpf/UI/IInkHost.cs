@@ -16,4 +16,13 @@ public interface IInkHost
 
     /// <summary>Where Save puts pictures: the chosen folder, or Pictures\MarzInk.</summary>
     string SaveFolder { get; }
+
+    /// <summary>The shortcut that opens the pen, as text ("Ctrl+Alt+D"); null when this host keeps it elsewhere.</summary>
+    string? Shortcut => null;
+
+    /// <summary>
+    /// Changes the shortcut that opens the pen (from the pen's settings). Returns why it couldn't, or null when it works.
+    /// Hosts that keep the shortcut elsewhere say so.
+    /// </summary>
+    string? SetShortcut(string text) => "This app keeps the shortcut in its own settings.";
 }

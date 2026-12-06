@@ -21,6 +21,8 @@ public partial class HelpWindow : Window
             ("Draw over", "Hold Shift and press on a frame or bubble: you draw over it instead of moving it."),
             ("Numbers", "Drag a tool on the bar to change its number key (1 to 6)."),
             ("Use apps", "Hold Ctrl to click the apps under the drawing. The wheel always scrolls them."),
+            ("Closed by mistake?", "Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes)."),
+            ("The bar", "Drag it by its dots; near an edge it snaps on. The arrow by the dots folds it. Settings: the slider icon."),
             ("Copy an area", "Drag a box: just that part is copied."),
             ("Save", "Saves a PNG in Pictures\\MarzInk and keeps drawing."),
             ("Copy all", "Copies everything and closes. It stays in Recent."),

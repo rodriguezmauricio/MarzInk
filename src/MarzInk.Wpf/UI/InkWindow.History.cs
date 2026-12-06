@@ -28,28 +28,8 @@ public partial class InkWindow
             double thumbScale = Math.Min(1, 240.0 / picture.PixelWidth);
             WritePng(new TransformedBitmap(picture, new ScaleTransform(thumbScale, thumbScale)), entry.Thumbnail);
 
-            var freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not ArrowStroke));
+            var session = Snapshot(entry.When, out var freehand);
             using (var file = System.IO.File.Create(entry.Ink)) freehand.Save(file);
-
-            var size = LayerSize;
-            var session = new SessionData { When = entry.When, Width = size.Width, Height = size.Height };
-            foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
-                session.Arrows.Add(new ArrowData(a.From.X, a.From.Y, a.To.X, a.To.Y, a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
-            foreach (var note in board.Balloons)
-            {
-                switch (note)
-                {
-                    case InkFrame f:
-                        session.Notes.Add(new NoteData("Frame", f.Area.X, f.Area.Y, f.Area.Right, f.Area.Bottom, f.Text, f.TextColorHex, f.Place));
-                        break;
-                    case InkBalloon b:
-                        session.Notes.Add(new NoteData("Balloon", b.Tip.X, b.Tip.Y, b.Body.X, b.Body.Y, b.Text, b.TextColorHex));
-                        break;
-                    case InkSticky n:
-                        session.Notes.Add(new NoteData("Sticky", n.Body.X, n.Body.Y, 0, 0, n.Text, Paper: n.Paper));
-                        break;
-                }
-            }
             HistoryStore.WriteSession(entry, session); // last: an entry without it is not listed, and gets cleaned
             store.Prune();
             Log.Info($"Draw on screen: kept in the history ({entry.Folder})");
@@ -58,6 +38,32 @@ public partial class InkWindow
         {
             Log.Error("Draw on screen: could not keep this copy in the history", ex);
         }
+    }
+
+    /// <summary>Every arrow and note as data, and the free-hand strokes, as they are now.</summary>
+    private SessionData Snapshot(DateTime when, out StrokeCollection freehand)
+    {
+        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not ArrowStroke).Select(s => s.Clone()));
+        var size = LayerSize;
+        var session = new SessionData { When = when, Width = size.Width, Height = size.Height };
+        foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
+            session.Arrows.Add(new ArrowData(a.From.X, a.From.Y, a.To.X, a.To.Y, a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
+        foreach (var note in board.Balloons)
+        {
+            switch (note)
+            {
+                case InkFrame f:
+                    session.Notes.Add(new NoteData("Frame", f.Area.X, f.Area.Y, f.Area.Right, f.Area.Bottom, f.Text, f.TextColorHex, f.Place));
+                    break;
+                case InkBalloon b:
+                    session.Notes.Add(new NoteData("Balloon", b.Tip.X, b.Tip.Y, b.Body.X, b.Body.Y, b.Text, b.TextColorHex));
+                    break;
+                case InkSticky n:
+                    session.Notes.Add(new NoteData("Sticky", n.Body.X, n.Body.Y, 0, 0, n.Text, Paper: n.Paper));
+                    break;
+            }
+        }
+        return session;
     }
 
     private static void WritePng(BitmapSource image, string path)
@@ -85,20 +91,32 @@ public partial class InkWindow
         GetCursorPos(out var c);
         OpenOn(WinForms.Screen.FromPoint(new System.Drawing.Point(c.X, c.Y)).Bounds, startFrozen: false, takeForeground: true, startWith: background);
 
-        var size = LayerSize;
-        double sx = session.Width > 0 ? size.Width / session.Width : 1, sy = session.Height > 0 ? size.Height / session.Height : 1;
-        var restored = new List<Stroke>();
+        StrokeCollection? strokes = null;
         try
         {
             if (System.IO.File.Exists(entry.Ink))
             {
                 using var file = System.IO.File.OpenRead(entry.Ink);
-                var strokes = new StrokeCollection(file);
-                if (sx != 1 || sy != 1) strokes.Transform(new Matrix(sx, 0, 0, sy, 0, 0), applyToStylusTip: false);
-                restored.AddRange(strokes);
+                strokes = new StrokeCollection(file);
             }
         }
         catch (Exception ex) { Log.Warn($"History: ink not restored: {ex.Message}"); }
+        Restore(session, strokes);
+        toolbar.SetStatus($"Opened {HistoryStore.Label(entry.When, DateTime.Now)}");
+        return true;
+    }
+
+    /// <summary>Puts strokes, arrows and notes back on the layer, stretched when this monitor's size differs.</summary>
+    private void Restore(SessionData session, StrokeCollection? strokes)
+    {
+        var size = LayerSize;
+        double sx = session.Width > 0 ? size.Width / session.Width : 1, sy = session.Height > 0 ? size.Height / session.Height : 1;
+        var restored = new List<Stroke>();
+        if (strokes != null)
+        {
+            if (sx != 1 || sy != 1) strokes.Transform(new Matrix(sx, 0, 0, sy, 0, 0), applyToStylusTip: false);
+            restored.AddRange(strokes);
+        }
         foreach (var a in session.Arrows)
         {
             var color = ColorConverter.ConvertFromString(a.Color) is Color k ? k : Colors.Red;
@@ -111,7 +129,6 @@ public partial class InkWindow
             foreach (var s in restored) Ink.Strokes.Add(s);
             board.Drew(restored);
         }
-
         foreach (var n in session.Notes)
         {
             try { RestoreNote(n, sx, sy); }
@@ -119,7 +136,45 @@ public partial class InkWindow
         }
         Renumber();
         toolbar.Refresh();
-        toolbar.SetStatus($"Opened {HistoryStore.Label(entry.When, DateTime.Now)}");
+    }
+
+    // ---------- Closed by mistake: Ctrl+Z on a fresh layer brings the last drawing back ----------
+
+    /// <summary>What was on the layer when it last closed without a copy (Esc, the cross), for this run of the app.</summary>
+    private static (SessionData Session, StrokeCollection Strokes, BitmapSource? Still)? lastClosed;
+
+    /// <summary>How long after closing the drawing can still come back.</summary>
+    private static readonly TimeSpan KeepClosedFor = TimeSpan.FromMinutes(30);
+
+    internal bool HasContent => Ink.Strokes.Count > 0 || board.Balloons.Any(n => !n.IsNothing);
+
+    /// <summary>Closing without a copy keeps the drawing in memory, so a mistaken Esc costs nothing.</summary>
+    private void KeepIfClosedByMistake()
+    {
+        if (done || !HasContent) return;
+        try
+        {
+            FinishNotes();
+            var session = Snapshot(DateTime.Now, out var strokes);
+            lastClosed = (session, strokes, frozen);
+            Log.Info($"Draw on screen: closed with {Ink.Strokes.Count} stroke(s) and {board.Balloons.Count} note(s), kept for Ctrl+Z");
+        }
+        catch (Exception ex) { Log.Warn($"Draw on screen: could not keep the closed drawing: {ex.Message}"); }
+    }
+
+    /// <summary>A drawing closed by mistake a short while ago, waiting for Ctrl+Z on an empty layer.</summary>
+    private static bool CanBringBack => lastClosed is { } c && DateTime.Now - c.Session.When < KeepClosedFor;
+
+    /// <summary>Ctrl+Z with nothing to undo on a fresh layer: the last closed drawing comes back (with its still, if it was frozen).</summary>
+    private bool BringBackClosed()
+    {
+        if (HasContent || !CanBringBack) return false;
+        var (session, strokes, still) = lastClosed!.Value;
+        lastClosed = null;
+        if (still != null && !IsFrozen) ShowFrozen(still);
+        Restore(session, strokes);
+        toolbar.SetStatus("Your last drawing is back");
+        Log.Info("Draw on screen: brought back the drawing closed by mistake");
         return true;
     }
 

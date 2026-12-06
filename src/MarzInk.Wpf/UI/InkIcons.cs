@@ -45,6 +45,11 @@ internal static class InkIcons
         ["Size1"] = (null, G("M 4,8.5 H 16 V 11.5 H 4 Z")),
         ["Size2"] = (null, G("M 4,7 H 16 V 13 H 4 Z")),
         ["Close"] = (G("M 5,5 L 15,15 M 15,5 L 5,15"), null),
+        // Fold the bar down to the tool in use, and open it again.
+        ["Collapse"] = (G("M 12.5,5 L 7.5,10 L 12.5,15"), null),
+        ["Expand"] = (G("M 7.5,5 L 12.5,10 L 7.5,15"), null),
+        // Settings: a slider panel (three lines with knobs), not a cog.
+        ["Settings"] = (G("M 3.5,5.5 H 16.5 M 3.5,10 H 16.5 M 3.5,14.5 H 16.5"), Dots(2.1, (7, 5.5), (13, 10), (9, 14.5))),
         // Caption places: the frame is the outline (drawn orange, like a frame), the caption the solid bar.
         [nameof(TextPlace.Bottom)] = (G("M 4,3 H 16 V 11.5 H 4 Z"), G("M 4,13.5 H 16 V 17 H 4 Z")),
         [nameof(TextPlace.Top)] = (G("M 4,8.5 H 16 V 17 H 4 Z"), G("M 4,3 H 16 V 6.5 H 4 Z")),
@@ -72,10 +77,12 @@ internal static class InkIcons
         return g;
     }
 
-    private static Geometry Dots(params (double X, double Y)[] at)
+    private static Geometry Dots(params (double X, double Y)[] at) => Dots(1.4, at);
+
+    private static Geometry Dots(double radius, params (double X, double Y)[] at)
     {
         var group = new GeometryGroup();
-        foreach (var (x, y) in at) group.Children.Add(new EllipseGeometry(new Point(x, y), 1.4, 1.4));
+        foreach (var (x, y) in at) group.Children.Add(new EllipseGeometry(new Point(x, y), radius, radius));
         group.Freeze();
         return group;
     }

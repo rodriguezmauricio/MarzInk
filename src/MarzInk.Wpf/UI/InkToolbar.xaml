@@ -136,6 +136,10 @@
                         ToolTip="Move (drag) · Double-click: turn the bar (V)" MouseLeftButtonDown="Grip_MouseLeftButtonDown">
                     <ui:InkGlyph Icon="Grip" Foreground="#FF7A7360" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
+                <!-- Folds the bar down to the tool in use (and the grip), and opens it again. -->
+                <Button x:Name="CollapseButton" Style="{StaticResource InkButton}" Width="26" ToolTip="Fold the bar" Click="Collapse_Click">
+                    <ui:InkGlyph x:Name="CollapseGlyph" Icon="Collapse" Foreground="#FFB5AD96" />
+                </Button>
 
                 <!-- The numbered tools, keys 1 to 6 in this order. Drag one to another place to change its number
                      (the order is remembered); InkToolbar puts them in the saved order. -->
@@ -193,6 +197,9 @@
                         Margin="2,0,0,0" Click="CopyAll_Click" ToolTip="Copy all (Ctrl+C)">
                     <ui:InkGlyph Icon="Copy" />
                 </Button>
+                <Button x:Name="SettingsButton" Style="{StaticResource InkButton}" ToolTip="Settings: shortcut, your colors, the bar" Margin="2,0,0,0" Click="Settings_Click">
+                    <ui:InkGlyph Icon="Settings" Foreground="#FFB5AD96" />
+                </Button>
                 <Button x:Name="CloseButton" Style="{StaticResource InkButton}" ToolTip="Close (Esc)" Margin="2,0,0,0" Click="Close_Click">
                     <ui:InkGlyph Icon="Close" Foreground="#FFB5AD96" />
                 </Button>
@@ -216,6 +223,22 @@
                 <Rectangle x:Name="SizeDivider" Style="{StaticResource Divider}" Margin="8,9" />
                 <Button x:Name="SizeButton" Style="{StaticResource InkButton}" Click="Size_Click">
                     <ui:InkGlyph x:Name="SizeGlyph" Icon="Size1" />
+                </Button>
+            </StackPanel>
+        </Border>
+        <!-- Asked once, the first time the bar is moved: open it there next time? -->
+        <Border x:Name="AskPanel" HorizontalAlignment="Center" Margin="0,8,0,0" CornerRadius="14" Background="#EB1C1E22"
+                BorderBrush="#33D2DCEB" BorderThickness="1" Padding="14,6,6,6" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Open the bar here next time?" Foreground="#FFD4CDB9" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button Style="{StaticResource InkButton}" Width="Auto" Height="28" Click="AskYes_Click">
+                    <TextBlock Text="Yes" FontSize="12.5" Margin="10,0" />
+                </Button>
+                <Button Style="{StaticResource InkButton}" Width="Auto" Height="28" Click="AskLater_Click">
+                    <TextBlock Text="Not now" FontSize="12.5" Margin="10,0" />
+                </Button>
+                <Button Style="{StaticResource InkButton}" Width="Auto" Height="28" Click="AskNever_Click">
+                    <TextBlock Text="Don't ask again" FontSize="12.5" Margin="10,0" />
                 </Button>
             </StackPanel>
         </Border>

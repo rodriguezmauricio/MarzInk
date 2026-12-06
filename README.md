@@ -13,7 +13,9 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
 - **Live or frozen**: draw over moving apps, or freeze a still of the screen first.
-- **Use apps** without closing: clicks go through to the apps, your drawing stays.
+- **Use apps** without closing: clicks go through to the apps, your drawing stays. Hold Ctrl for a quick click, and
+  the mouse wheel always scrolls the app under the pointer.
+- **Live means live**: videos and browsers keep playing under the drawing.
 - **Copy area** or **copy all** to the clipboard as an image, or **save** it as a PNG in Pictures\MarzInk. MarzInk's own toolbar never shows up in the picture.
 - **Three line sizes** for the pen, highlighter and arrows.
 - **Color picker** with a loupe, to grab any color on the screen.
@@ -35,7 +37,9 @@ Made for screen sharing, teaching, bug reports and design reviews.
 | C | Color of the words |
 | F | Freeze or unfreeze the screen |
 | V | Toolbar as a row at the top or a column on the left |
-| U | Use apps (clicks go through) |
+| U | Use apps: the drawing stays, clicks and typing go to the apps under it (the shortcut again: back to drawing) |
+| Hold Ctrl | Use apps only while Ctrl is held (live only) |
+| Mouse wheel | Scrolls the app under the pointer (live only) |
 | Ctrl+Z | Undo |
 | Delete | Clear all |
 | Ctrl+C | Copy everything and close |

@@ -98,6 +98,7 @@ public partial class InkWindow : Window
         int square = DWMWCP_DONOTROUND, none = DWMWA_COLOR_NONE;
         DwmSetWindowAttribute(Handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref square, sizeof(int));
         DwmSetWindowAttribute(Handle, DWMWA_BORDER_COLOR, ref none, sizeof(int));
+        LetAppsUnderneathDraw();
     }
 
     private void TakeForeground()
@@ -664,6 +665,7 @@ public partial class InkWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        WatchCtrl(e);
         if (PressKey(e.Key, Keyboard.Modifiers, e.IsRepeat)) e.Handled = true;
     }
 
@@ -718,6 +720,7 @@ public partial class InkWindow : Window
     {
         base.OnClosed(e);
         stallWatch?.Dispose();
+        StopCtrlWatch();
         HideLoupe();
         Log.Info($"Draw on screen closed: {LagSummary()}");
     }

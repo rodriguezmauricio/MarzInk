@@ -8,7 +8,26 @@ public static class ScreenInk
 {
     /// <summary>Pen colors on the toolbar, Shift+1 to Shift+5: red, amber, green, blue, cream. Bright enough to read on any app,
     /// soft enough to sit with the graphite toolbar.</summary>
-    public static readonly string[] Colors = { "#E5484D", "#E2A93B", "#46C97E", "#4C8DF6", "#F5EFE1" };
+    public static readonly string[] DefaultColors = { "#E5484D", "#E2A93B", "#46C97E", "#4C8DF6", "#F5EFE1" };
+
+    /// <summary>The colors in use: the usual ones, or the user's own (see <see cref="UseColors"/>).</summary>
+    public static string[] Colors { get; private set; } = DefaultColors.ToArray();
+
+    /// <summary>Takes the user's five colors; anything not a "#RRGGBB" keeps the usual color in its place.</summary>
+    public static void UseColors(IEnumerable<string>? colors) => Colors = ValidColors(colors);
+
+    /// <summary>Five "#RRGGBB" colors (upper case): each saved one that is valid, else the usual one in that place.</summary>
+    public static string[] ValidColors(IEnumerable<string>? colors)
+    {
+        var given = (colors ?? Array.Empty<string>()).ToList();
+        var result = DefaultColors.ToArray();
+        for (int i = 0; i < result.Length && i < given.Count; i++)
+            if (IsHex(given[i])) result[i] = given[i].Trim().ToUpperInvariant();
+        return result;
+    }
+
+    public static bool IsHex(string? text) =>
+        text is { } t && t.Trim() is { Length: 7 } h && h[0] == '#' && h.Skip(1).All(Uri.IsHexDigit);
 
     public const double PenWidth = 3.5, HighlighterWidth = 18;
 

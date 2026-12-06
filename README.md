@@ -21,6 +21,9 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Color picker** with a loupe, to grab any color on the screen.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
 - Undo, clear all, and it remembers your last choices.
+- **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
+- **Your bar**: drag it anywhere (it snaps to the screen's edges), fold it down to the tool in use, and have it open
+  where you left it. **Settings** (slider icon): the shortcut, your own five colors, how the bar opens.
 
 ## Keys
 
@@ -41,13 +44,13 @@ Made for screen sharing, teaching, bug reports and design reviews.
 | U | Use apps: the drawing stays, clicks and typing go to the apps under it (the shortcut again: back to drawing) |
 | Hold Ctrl | Use apps only while Ctrl is held (live only) |
 | Mouse wheel | Scrolls the app under the pointer (live only) |
-| Ctrl+Z | Undo |
+| Ctrl+Z | Undo (on a fresh layer: bring back the drawing closed by mistake) |
 | Delete | Clear all |
 | Ctrl+C | Copy everything and close |
 | Ctrl+S | Save as PNG, copy, and close |
 | Esc | Close |
 
-The shortcut can be changed from the tray icon (right-click), or by editing `%AppData%\MarzInk\settings.json`.
+The shortcut and your colors can be changed in Settings (the slider icon on the bar), from the tray icon (right-click), or by editing `%AppData%\MarzInk\settings.json`.
 
 ## Install
 

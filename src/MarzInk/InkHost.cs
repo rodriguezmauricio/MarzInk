@@ -73,6 +73,15 @@ public sealed class InkHost : IInkHost, IDisposable
         SaveSoon();
     }
 
+    public string? Shortcut => Settings.InkHotkey;
+
+    public string? SetShortcut(string text)
+    {
+        SetInkHotkey(text);
+        if (text.Length == 0) return null;
+        return ActiveHotkey == text ? null : $"{text} is taken by another app; {(ActiveHotkey.Length > 0 ? ActiveHotkey : "no shortcut")} works for now.";
+    }
+
     /// <summary>The shortcut that works right now: the chosen one, or the next free preset when another app owns it. Empty: none.</summary>
     public string ActiveHotkey { get; private set; } = "";
 

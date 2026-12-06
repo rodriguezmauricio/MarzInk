@@ -27,7 +27,7 @@ public static class InkText
     public const double MinContrast = 4.5;
 
     /// <summary>The choices: cream first, then the five pen colors in their order.</summary>
-    public static readonly string[] Tones = new[] { Cream }.Concat(ScreenInk.Colors).ToArray();
+    public static string[] Tones => new[] { Cream }.Concat(ScreenInk.Colors).ToArray();
 
     public static TextPlace NextPlace(TextPlace place) => (TextPlace)(((int)place + 1) % Enum.GetValues<TextPlace>().Length);
 

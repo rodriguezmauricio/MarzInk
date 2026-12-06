@@ -25,15 +25,7 @@ public partial class InkToolbar : Window
     {
         this.ink = ink;
         InitializeComponent();
-        for (int i = 0; i < ScreenInk.Colors.Length; i++)
-        {
-            int index = i;
-            var dot = new Ellipse { Width = 16, Height = 16, StrokeThickness = 2, Fill = (Brush)new BrushConverter().ConvertFromString(ScreenInk.Colors[i])! };
-            var button = new Button { Style = (Style)Resources["InkButton"], Content = dot, Width = 28, ToolTip = $"{InkText.ToneName(i + 1)} (Shift+{i + 1})" };
-            button.Click += (_, _) => ink.SetColor(index);
-            swatches.Add(dot);
-            Swatches.Children.Add(button);
-        }
+        BuildSwatches();
         foreach (var (button, tool) in NumberedButtons()) HookDrag(button, tool);
         ArrangeTools();
         ToolTipService.SetShowOnDisabled(AppsButton, true);
@@ -50,10 +42,32 @@ public partial class InkToolbar : Window
         };
     }
 
-    /// <summary>Shows the toolbar at the top middle of the screen the first time, where the user left it after that.</summary>
+    /// <summary>The five color dots under the bar, in the colors in use (the user's own, from the settings).</summary>
+    public void BuildSwatches()
+    {
+        swatches.Clear();
+        Swatches.Children.Clear();
+        for (int i = 0; i < ScreenInk.Colors.Length; i++)
+        {
+            int index = i;
+            var dot = new Ellipse { Width = 16, Height = 16, StrokeThickness = 2, Fill = (Brush)new BrushConverter().ConvertFromString(ScreenInk.Colors[i])! };
+            var button = new Button { Style = (Style)Resources["InkButton"], Content = dot, Width = 28, ToolTip = $"Color {i + 1} (Shift+{i + 1})" };
+            button.Click += (_, _) => ink.SetColor(index);
+            swatches.Add(dot);
+            Swatches.Children.Add(button);
+        }
+    }
+
+    private RectI screenRect;
+
+    /// <summary>
+    /// Shows the toolbar at the top middle of the screen the first time (left middle as a column), or where it was last
+    /// left when the user asked for that; where the user put it after that while this layer is open.
+    /// </summary>
     public void ShowOn(System.Drawing.Rectangle screen, double scale)
     {
         if (Owner == null && ink.IsVisible) Owner = ink;
+        screenRect = new RectI(screen.X, screen.Y, screen.Width, screen.Height);
         Show();
         if (placed) return;
         placed = true;
@@ -63,8 +77,69 @@ public partial class InkToolbar : Window
         int w = r.Right - r.Left, h = r.Bottom - r.Top;
         int x = Vertical ? screen.X + (int)(4 * scale) : screen.X + (screen.Width - w) / 2;
         int y = Vertical ? screen.Y + (screen.Height - h) / 2 : screen.Y + (int)(4 * scale);
+        var s = ink.Host.Settings;
+        if (s.InkBarRemember == true && s.InkBarX is { } sx && s.InkBarY is { } sy && BarPlace.Fits(sx, sy, w, h, screenRect))
+            (x, y) = (sx, sy);
         SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
+
+    /// <summary>The bar was let go after a drag: onto the nearest edge when close, then kept (or asked about once).</summary>
+    private void Dropped()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        GetWindowRect(hwnd, out var r);
+        int w = r.Right - r.Left, h = r.Bottom - r.Top;
+        var (x, y) = BarPlace.Snap(r.Left, r.Top, w, h, screenRect);
+        if (x != r.Left || y != r.Top) SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        var s = ink.Host.Settings;
+        s.InkBarX = x;
+        s.InkBarY = y;
+        ink.Host.SaveSoon();
+        if (s.InkBarRemember == null && !askedThisTime)
+        {
+            askedThisTime = true;
+            AskPanel.Visibility = Visibility.Visible;
+        }
+    }
+
+    private bool askedThisTime;
+
+    private void Answer(bool? remember)
+    {
+        AskPanel.Visibility = Visibility.Collapsed;
+        if (remember == null) return; // not now: asked again another time
+        ink.Host.Settings.InkBarRemember = remember;
+        ink.Host.SaveSoon();
+        SetStatus(remember.Value ? "The bar opens here from now on (Settings to change)" : "The bar opens at the top (Settings to change)");
+    }
+
+    private void AskYes_Click(object sender, RoutedEventArgs e) => Answer(true);
+    private void AskLater_Click(object sender, RoutedEventArgs e) => Answer(null);
+    private void AskNever_Click(object sender, RoutedEventArgs e) => Answer(false);
+
+    // ---------- Folded: only the grip, the fold button and the tool in use ----------
+
+    private void Collapse_Click(object sender, RoutedEventArgs e)
+    {
+        ink.Host.Settings.InkBarCollapsed = !ink.Host.Settings.InkBarCollapsed;
+        ink.Host.SaveSoon();
+        Refresh();
+    }
+
+    private void ApplyFold()
+    {
+        bool folded = ink.Host.Settings.InkBarCollapsed;
+        CollapseGlyph.Icon = folded ? "Expand" : "Collapse";
+        CollapseButton.ToolTip = folded ? "Open the bar" : "Fold the bar";
+        foreach (var child in Tools.Children.OfType<FrameworkElement>())
+            if (child != Grip && child != CollapseButton && child != Numbered)
+                child.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var (button, tool) in NumberedButtons())
+            button.Visibility = !folded || tool == ink.Tool ? Visibility.Visible : Visibility.Collapsed;
+        if (folded) PenPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e) => InkSettingsWindow.ShowOnce(ink, ink.Host);
 
     /// <summary>Redraws which tool, color, size and mode are on: an orange tint behind, the icon in ember.</summary>
     public void Refresh()
@@ -92,6 +167,7 @@ public partial class InkToolbar : Window
         AppsButton.IsEnabled = !ink.IsFrozen;
         // Drawing again has no key of its own: the layer is hidden then, and the way back is the global shortcut.
         AppsButton.ToolTip = ink.IsFrozen ? "Use apps (U): only while live" : ink.PassThrough ? "Draw again (the shortcut)" : "Use apps (U)";
+        ApplyFold();
     }
 
     // ---------- The numbered tools: their order, keys and dragging ----------
@@ -212,7 +288,13 @@ public partial class InkToolbar : Window
     private void Grip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ClickCount == 2) ink.ToggleVertical();
-        else DragMove();
+        else
+        {
+            GetWindowRect(new WindowInteropHelper(this).Handle, out var before);
+            DragMove(); // returns when the button is let go
+            GetWindowRect(new WindowInteropHelper(this).Handle, out var after);
+            if (after.Left != before.Left || after.Top != before.Top) Dropped();
+        }
     }
 
     // ---------- Right-click menu: every tool with its key, so the menu also teaches the keys ----------
@@ -247,6 +329,8 @@ public partial class InkToolbar : Window
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
         Item("Copy all and close", "Ctrl+C", () => ink.CopyAndClose(null));
         Line();
+        Item(ink.Host.Settings.InkBarCollapsed ? "Open the bar" : "Fold the bar", "", () => Collapse_Click(this, new RoutedEventArgs()));
+        Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));
         Item("How it works", "", () => HelpWindow.ShowOnce(this));
         Bar.ContextMenu = menu;
     }

@@ -27,6 +27,19 @@ public sealed class InkSettings
     /// <summary>The numbered tools in the order dragged on the bar (names of <see cref="InkTool"/>); keys 1 to 6 follow it.</summary>
     public List<string> InkToolOrder { get; set; } = ToolOrder.Names(ToolOrder.Default);
 
+    /// <summary>Open the bar where it was last left: true yes, false no, null not asked yet (asked the first time it is moved).</summary>
+    public bool? InkBarRemember { get; set; }
+
+    /// <summary>Where the bar was last left (its top left, screen pixels); null: never moved.</summary>
+    public int? InkBarX { get; set; }
+    public int? InkBarY { get; set; }
+
+    /// <summary>The bar folded down to the tool in use.</summary>
+    public bool InkBarCollapsed { get; set; }
+
+    /// <summary>The five colors (Shift+1 to 5), as "#RRGGBB". Empty or broken: the usual ones.</summary>
+    public List<string> InkColors { get; set; } = ScreenInk.DefaultColors.ToList();
+
     /// <summary>Where Save puts pictures. Empty: Pictures\MarzInk.</summary>
     public string SaveFolder { get; set; } = "";
 
@@ -42,6 +55,7 @@ public sealed class InkSettings
         s.InkPenSize = ScreenInk.ClampSize(s.InkPenSize);
         s.SaveFolder = (s.SaveFolder ?? "").Trim();
         s.InkToolOrder = ToolOrder.Names(ToolOrder.Normalize(s.InkToolOrder));
+        s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
         return s;
     }
 }

@@ -49,7 +49,21 @@ public partial class InkWindow
 
     /// <summary>The button went down with the balloon or frame tool: a new one starts at <paramref name="at"/>.</summary>
     internal InkNote BeginPlacing(Point at) =>
-        placing = tool == InkTool.Frame ? AddFrame(at) : tool == InkTool.Note ? AddSticky(at) : AddBalloon(at, at);
+        placing = tool switch
+        {
+            InkTool.Frame => AddFrame(at),
+            InkTool.Note => AddSticky(at),
+            InkTool.Text => AddLabel(at),
+            _ => AddBalloon(at, at),
+        };
+
+    /// <summary>A new, empty text at <paramref name="at"/> in the current pen color and the last look; a drag makes it a box.</summary>
+    internal InkLabel AddLabel(Point at)
+    {
+        var label = new InkLabel(new BalloonPoint(at.X, at.Y), color, () => LayerSize, scale);
+        label.SetLook(textLook);
+        return Add(label, at);
+    }
 
     /// <summary>The pointer moved with the button still down.</summary>
     internal void PlaceTo(Point at) => placing?.PlaceAt(new BalloonPoint(at.X, at.Y));
@@ -59,6 +73,7 @@ public partial class InkWindow
     {
         if (typing != note) EndTyping();
         typing = note;
+        if (note is InkLabel label) textLook = label.Look; // its strip shows its own look
         if (interactive && !IsActive) Activate();
         note.BeginEdit(takeKeyboard: interactive);
         RefreshTools();
@@ -115,7 +130,8 @@ public partial class InkWindow
 
     private void Renumber()
     {
-        foreach (var note in board.Balloons) note.Number = board.NumberOf(note);
+        int n = 0;
+        foreach (var note in board.Balloons) note.Number = note.Numbered ? ++n : 0; // texts take no number
         ghostNotes?.InvalidateVisual();
     }
 

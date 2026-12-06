@@ -1,7 +1,7 @@
 namespace MarzInk.Core;
 
 /// <summary>What the pointer does in Draw on screen.</summary>
-public enum InkTool { Pen, Highlighter, Select, Balloon, Frame, Pick, Arrow, Note }
+public enum InkTool { Pen, Highlighter, Select, Balloon, Frame, Pick, Arrow, Note, Text }
 
 /// <summary>The pure parts of Draw on screen: colors, widths, and turning a drag into a pixel rectangle.</summary>
 public static class ScreenInk

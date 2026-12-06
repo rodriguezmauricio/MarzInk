@@ -1,7 +1,7 @@
 namespace MarzInk.Core;
 
 /// <summary>What a one-letter key does on Draw on screen's layer. Each can be given another letter in the settings.</summary>
-public enum InkAction { Pen, Highlighter, Select, Pick, Balloon, Arrow, Note, Freeze, UseApps, LineSize, TextPlace, Color, Turn }
+public enum InkAction { Pen, Highlighter, Select, Pick, Balloon, Arrow, Note, Freeze, UseApps, LineSize, TextPlace, Color, Turn, Text }
 
 /// <summary>
 /// The letter keys of Draw on screen: the usual ones, and the user's own. Every action keeps exactly one letter A to
@@ -14,7 +14,7 @@ public static class KeyMap
         [InkAction.Pen] = 'P', [InkAction.Highlighter] = 'H', [InkAction.Select] = 'S', [InkAction.Pick] = 'I',
         [InkAction.Balloon] = 'B', [InkAction.Arrow] = 'A', [InkAction.Note] = 'N', [InkAction.Freeze] = 'F',
         [InkAction.UseApps] = 'U', [InkAction.LineSize] = 'W', [InkAction.TextPlace] = 'T', [InkAction.Color] = 'C',
-        [InkAction.Turn] = 'V',
+        [InkAction.Turn] = 'V', [InkAction.Text] = 'X',
     };
 
     /// <summary>
@@ -40,7 +40,7 @@ public static class KeyMap
         return result;
     }
 
-    /// <summary>A letter no action has, preferring one that is nobody's usual key; there are always free ones (13 of 26 used).</summary>
+    /// <summary>A letter no action has, preferring one that is nobody's usual key; there are always free ones (14 of 26 used).</summary>
     private static char FreeLetter(IReadOnlyDictionary<InkAction, char> taken)
     {
         var free = Enumerable.Range('A', 26).Select(i => (char)i).Where(c => !taken.Values.Contains(c)).ToList();
@@ -91,6 +91,7 @@ public static class KeyMap
         InkAction.LineSize => "Line size",
         InkAction.TextPlace => "Where a frame's words go",
         InkAction.Color => "Frame and bubble color",
+        InkAction.Text => "Text",
         _ => "Turn the bar",
     };
 }

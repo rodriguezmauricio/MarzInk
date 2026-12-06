@@ -50,6 +50,8 @@ public partial class InkWindow : Window
         toolbar = new InkToolbar(this);
         strip = new InkTextStrip((Style)toolbar.Resources["InkButton"], place => SetTextPlace(place, RememberChoices), tone => SetTextTone(tone, RememberChoices));
         StripLayer.Children.Add(strip);
+        formatStrip = new InkFormatStrip((Style)toolbar.Resources["InkButton"], look => SetTextLook(look));
+        StripLayer.Children.Add(formatStrip);
         textPlace = InkText.ValidPlace(manager.Settings.InkTextPlace);
         textTone = InkText.ClampTone(manager.Settings.InkTextTone);
         penSize = ScreenInk.ClampSize(manager.Settings.InkPenSize);
@@ -130,7 +132,7 @@ public partial class InkWindow : Window
         if (t == InkTool.Select) ShadeAround(null);
         PickLayer.Visibility = t == InkTool.Pick ? Visibility.Visible : Visibility.Collapsed;
         UpdatePicking();
-        Ink.Cursor = t is InkTool.Balloon or InkTool.Frame or InkTool.Arrow or InkTool.Note ? Cursors.Cross : Cursors.Pen;
+        Ink.Cursor = t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.Frame or InkTool.Arrow or InkTool.Note ? Cursors.Cross : Cursors.Pen;
         if (t is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
         toolbar.Refresh();
     }
@@ -143,6 +145,7 @@ public partial class InkWindow : Window
     public void SetColor(int index)
     {
         index = Math.Clamp(index, 0, ScreenInk.Colors.Length - 1);
+        if (typing is InkLabel label) label.SetInk(index); // the words being typed take it too
         if (tool is InkTool.Frame or InkTool.Balloon || typing is { TakesTextColor: true })
         {
             SetTextTone(index + 1, RememberChoices);
@@ -229,7 +232,7 @@ public partial class InkWindow : Window
     {
         if (tool == InkTool.Select) return;
         if (EndTyping()) { e.Handled = true; return; } // a click away only finishes the typing: no stray dot, balloon or frame
-        if (tool is InkTool.Balloon or InkTool.Frame or InkTool.Note)
+        if (tool is InkTool.Balloon or InkTool.Frame or InkTool.Note or InkTool.Text)
         {
             BeginPlacing(e.GetPosition(Ink));
             Ink.CaptureMouse();
@@ -719,6 +722,12 @@ public partial class InkWindow : Window
         // (while an input method is composing, Windows reports Esc as ImeProcessed and it stays the input method's).
         if (typing != null)
         {
+            if (typing is InkLabel && modifiers.HasFlag(ModifierKeys.Control) && key is Key.B or Key.I or Key.U)
+            {
+                var look = textLook;
+                SetTextLook(key switch { Key.B => look with { Bold = !look.Bold }, Key.I => look with { Italic = !look.Italic }, _ => look with { Underline = !look.Underline } });
+                return true;
+            }
             if (key == Key.Escape) EndTyping();
             // Tab would move the keyboard off the box with the typing still open.
             return key is Key.Escape or Key.Tab;
@@ -740,8 +749,8 @@ public partial class InkWindow : Window
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
             case >= Key.D1 and <= Key.D5 when shift: SetColor(key - Key.D1); break;
             // The numbered tools, in the order dragged on the bar (see ToolOrder).
-            case >= Key.D1 and <= Key.D6 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
-            case >= Key.NumPad1 and <= Key.NumPad6 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;
+            case >= Key.D1 and <= Key.D7 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
+            case >= Key.NumPad1 and <= Key.NumPad7 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;
             default: return false;
         }
         return true;
@@ -764,6 +773,7 @@ public partial class InkWindow : Window
             case InkAction.Balloon: SetTool(InkTool.Balloon); break;
             case InkAction.Arrow: SetTool(InkTool.Arrow); break;
             case InkAction.Note: SetTool(InkTool.Note); break;
+            case InkAction.Text: SetTool(InkTool.Text); break;
             case InkAction.Freeze: SetFrozen(!IsFrozen); break;
             case InkAction.UseApps: SetPassThrough(true); break;
             case InkAction.LineSize: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;

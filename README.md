@@ -14,6 +14,8 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
 - **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
+- **Text**: click and type right on the screen, or drag a box first for a see-through back. Title or plain text,
+  bold, italic, underline, left, center or right.
 - **Live or frozen**: draw over moving apps, or freeze a still of the screen first.
 - **Use apps** without closing: clicks go through to the apps, your drawing stays. Hold Ctrl for a quick click, and
   the mouse wheel always scrolls the app under the pointer.
@@ -35,7 +37,9 @@ These are the usual keys. Every letter can be changed in Settings.
 | Key | Does |
 |-----|------|
 | Ctrl+Alt+D | Open (press again: back to drawing, or close) |
-| 1 to 6 | Frame, balloon, arrow, note, pen, highlighter (drag a tool on the bar to change its number) |
+| 1 to 7 | Frame, balloon, arrow, note, pen, highlighter, text (drag a tool on the bar to change its number) |
+| X | Text |
+| Ctrl+B / Ctrl+I / Ctrl+U | Bold, italic, underline (while typing a text) |
 | P / H | Pen / highlighter |
 | W | Line size: thin, medium, thick |
 | Shift+1 to Shift+5 | Red, yellow, green, blue, white (with a frame or balloon: its color) |

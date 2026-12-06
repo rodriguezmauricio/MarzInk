@@ -9,11 +9,12 @@ public class ToolOrderTests
     public void Default_is_frame_balloon_arrow_note_pen_highlighter()
     {
         var order = ToolOrder.Normalize(null);
-        Assert.Equal(new[] { InkTool.Frame, InkTool.Balloon, InkTool.Arrow, InkTool.Note, InkTool.Pen, InkTool.Highlighter }, order);
+        Assert.Equal(new[] { InkTool.Frame, InkTool.Balloon, InkTool.Arrow, InkTool.Note, InkTool.Pen, InkTool.Highlighter, InkTool.Text }, order);
         Assert.Equal(InkTool.Pen, ToolOrder.At(order, 5));
+        Assert.Equal(7, ToolOrder.NumberOf(order, InkTool.Text));
         Assert.Equal(6, ToolOrder.NumberOf(order, InkTool.Highlighter));
         Assert.Null(ToolOrder.NumberOf(order, InkTool.Select));
-        Assert.Null(ToolOrder.At(order, 7));
+        Assert.Null(ToolOrder.At(order, 8));
         Assert.Null(ToolOrder.At(order, 0));
     }
 
@@ -21,7 +22,7 @@ public class ToolOrderTests
     public void A_broken_saved_order_is_repaired()
     {
         var order = ToolOrder.Normalize(new[] { "pen", "Pen", "Nonsense", "Select", "Arrow" });
-        Assert.Equal(new[] { InkTool.Pen, InkTool.Arrow, InkTool.Frame, InkTool.Balloon, InkTool.Note, InkTool.Highlighter }, order);
+        Assert.Equal(new[] { InkTool.Pen, InkTool.Arrow, InkTool.Frame, InkTool.Balloon, InkTool.Note, InkTool.Highlighter, InkTool.Text }, order);
     }
 
     [Fact]
@@ -31,14 +32,14 @@ public class ToolOrderTests
         Assert.Equal(1, ToolOrder.NumberOf(moved, InkTool.Pen));
         Assert.Equal(2, ToolOrder.NumberOf(moved, InkTool.Frame));
         Assert.Equal(ToolOrder.Default, ToolOrder.Move(ToolOrder.Default, 9, 0));
-        Assert.Equal(InkTool.Frame, ToolOrder.Move(ToolOrder.Default, 0, 99)[5]);
+        Assert.Equal(InkTool.Frame, ToolOrder.Move(ToolOrder.Default, 0, 99)[6]);
     }
 
     [Fact]
     public void Settings_keep_a_safe_order()
     {
         var s = InkSettings.Sanitize(new InkSettings { InkToolOrder = new() { "Highlighter" } });
-        Assert.Equal(6, s.InkToolOrder.Count);
+        Assert.Equal(7, s.InkToolOrder.Count);
         Assert.Equal("Highlighter", s.InkToolOrder[0]);
     }
 

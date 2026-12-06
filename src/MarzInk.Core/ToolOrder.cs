@@ -7,11 +7,11 @@ namespace MarzInk.Core;
 public static class ToolOrder
 {
     /// <summary>The tools that have a number, as they come out of the box.</summary>
-    public static readonly InkTool[] Default = { InkTool.Frame, InkTool.Balloon, InkTool.Arrow, InkTool.Note, InkTool.Pen, InkTool.Highlighter };
+    public static readonly InkTool[] Default = { InkTool.Frame, InkTool.Balloon, InkTool.Arrow, InkTool.Note, InkTool.Pen, InkTool.Highlighter, InkTool.Text };
 
     /// <summary>
     /// A saved order made safe: unknown names and repeats are dropped, and any numbered tool missing is added at the
-    /// end in its default place, so there are always exactly the six.
+    /// end in its default place, so there are always all of them (a tool added later goes last).
     /// </summary>
     public static InkTool[] Normalize(IEnumerable<string>? saved)
     {
@@ -26,7 +26,7 @@ public static class ToolOrder
 
     public static List<string> Names(IEnumerable<InkTool> order) => order.Select(t => t.ToString()).ToList();
 
-    /// <summary>The tool on number key <paramref name="number"/> (1 to 6), or null.</summary>
+    /// <summary>The tool on number key <paramref name="number"/> (1 to 7), or null.</summary>
     public static InkTool? At(IReadOnlyList<InkTool> order, int number) =>
         number >= 1 && number <= order.Count ? order[number - 1] : null;
 
@@ -57,6 +57,7 @@ public static class ToolOrder
         InkTool.Note => "Sticky note",
         InkTool.Pen => "Pen",
         InkTool.Highlighter => "Highlighter",
+        InkTool.Text => "Text",
         InkTool.Select => "Copy an area",
         _ => "Pick a color",
     };

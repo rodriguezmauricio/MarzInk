@@ -152,13 +152,14 @@ public partial class InkToolbar : Window
         On(PickButton, ink.Tool == InkTool.Pick);
         On(ArrowButton, ink.Tool == InkTool.Arrow);
         On(NoteButton, ink.Tool == InkTool.Note);
+        On(TextButton, ink.Tool == InkTool.Text);
         // Frames and balloons have a color of their own (C); the ink tools share the pen's.
         bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon;
         int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
         for (int i = 0; i < swatches.Count; i++) swatches[i].Stroke = i == lit ? Theme.Cream : Theme.Quiet;
         // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
-        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Frame or InkTool.Balloon ? Visibility.Visible : Visibility.Collapsed;
-        SizeButton.Visibility = SizeDivider.Visibility = notes ? Visibility.Collapsed : Visibility.Visible;
+        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Frame or InkTool.Balloon or InkTool.Text ? Visibility.Visible : Visibility.Collapsed;
+        SizeButton.Visibility = SizeDivider.Visibility = notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} ({ink.KeyOf(InkAction.LineSize)})";
         On(ModeButton, ink.IsFrozen);
@@ -175,7 +176,7 @@ public partial class InkToolbar : Window
     private IEnumerable<(Button Button, InkTool Tool)> NumberedButtons() => new[]
     {
         (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (ArrowButton, InkTool.Arrow),
-        (NoteButton, InkTool.Note), (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter),
+        (NoteButton, InkTool.Note), (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter), (TextButton, InkTool.Text),
     };
 
     private Button ButtonOf(InkTool tool) => NumberedButtons().First(b => b.Tool == tool).Button;
@@ -192,7 +193,7 @@ public partial class InkToolbar : Window
             {
                 InkTool.Pen => $" or {ink.KeyOf(InkAction.Pen)}", InkTool.Highlighter => $" or {ink.KeyOf(InkAction.Highlighter)}",
                 InkTool.Balloon => $" or {ink.KeyOf(InkAction.Balloon)}", InkTool.Arrow => $" or {ink.KeyOf(InkAction.Arrow)}",
-                InkTool.Note => $" or {ink.KeyOf(InkAction.Note)}", _ => "",
+                InkTool.Note => $" or {ink.KeyOf(InkAction.Note)}", InkTool.Text => $" or {ink.KeyOf(InkAction.Text)}", _ => "",
             };
             button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to change its number";
         }
@@ -373,6 +374,7 @@ public partial class InkToolbar : Window
     private void Balloon_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Balloon);
     private void Arrow_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Arrow);
     private void Note_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Note);
+    private void Text_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Text);
     private void Frame_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Frame);
     private void Pick_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pick);
     private void CopyAll_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null);

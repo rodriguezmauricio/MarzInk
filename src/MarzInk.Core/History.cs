@@ -8,10 +8,11 @@ public sealed record ArrowData(double X1, double Y1, double X2, double Y2, strin
 
 /// <summary>
 /// One balloon, frame or sticky note, enough to put it back and edit it: for a balloon the tip (X1, Y1) and the body's
-/// corner (X2, Y2); for a frame the marked area's corners; for a note the card's corner.
+/// corner (X2, Y2); for a frame the marked area's corners; for a note the card's corner; for a text its top left
+/// (X1, Y1) and, when it has a box, the box's size (X2, Y2), with its <see cref="TextLook"/> and pen color (Paper).
 /// </summary>
 public sealed record NoteData(string Kind, double X1, double Y1, double X2, double Y2, string Text, string? TextColor = null,
-    TextPlace Place = TextPlace.Bottom, int Paper = 0);
+    TextPlace Place = TextPlace.Bottom, int Paper = 0, string? Look = null, bool Boxed = false);
 
 /// <summary>What a copy held: the screen size it was drawn on (WPF units) and every arrow and note. Free-hand ink goes in its own file.</summary>
 public sealed class SessionData

@@ -1,0 +1,183 @@
+using System.Windows;
+using System.Windows.Media;
+using MarzInk.Core;
+
+namespace MarzInk.UI;
+
+/// <summary>
+/// A text in Draw on screen (the text tool): a click types plain words right on the screen, a drag makes a box with a
+/// see-through graphite back, like a sticky note made of glass. Either can be a title or plain text, bold, italic,
+/// underlined, lined up left, center or right (the small strip by it while typing, or Ctrl+B, I, U). Its words take
+/// the pen's color (Shift+1 to 5 while typing). It takes no number and moves by dragging; a click types in it again.
+/// </summary>
+internal sealed class InkLabel : InkNote
+{
+    private static readonly Pen BoxRim = Frozen(new Pen(Solid(0x33, 0xD2, 0xDC, 0xEB), 1));
+    private static readonly Brush Catch = Solid(0x01, 0, 0, 0);
+    private static readonly Brush BoxBack = Solid(TextLabels.BoxAlpha, 0x19, 0x1B, 0x1D);
+    // Plain words sit on any app: a dark edge around the letters keeps them readable on light and busy screens.
+    private static readonly Pen WordsHalo = Frozen(new Pen(Solid(0xB0, 0, 0, 0), 3.2) { LineJoin = PenLineJoin.Round });
+
+    private readonly FrameworkElement cross;
+    private readonly BalloonPoint anchor;
+    private FormattedText layout;
+    private Brush words = Brushes.White;
+    private double draggedHeight;
+    private BalloonRect grabbedArea;
+
+    public InkLabel(BalloonPoint anchor, int color, Func<Size> screen, double pixelsPerDip) : base(screen, pixelsPerDip)
+    {
+        this.anchor = anchor;
+        Area = new BalloonRect(anchor.X, anchor.Y, 0, 0);
+        cross = Cross("Remove this text");
+        Children.Add(cross);
+        layout = Format("", 0);
+        SetInk(color); // lays the words out and puts the cross in place
+        ShowChrome();
+    }
+
+    /// <summary>The words' corner and, for a box, its size (for plain words: where they are, as laid out).</summary>
+    public BalloonRect Area { get; private set; }
+
+    /// <summary>A box behind the words (dragged out), or plain words (a click).</summary>
+    public bool Boxed { get; private set; }
+
+    public TextLook Look { get; private set; }
+
+    /// <summary>The pen color index the words are in.</summary>
+    public int Color { get; private set; }
+
+    public override bool IsNothing => IsEmpty;
+    public override bool Numbered => false;
+    public override bool TakesTextColor => false;
+    protected override double FontSize => TextLabels.FontSize(Look);
+    protected override FontWeight Weight => Look.Bold || Look.Title ? FontWeights.SemiBold : FontWeights.Normal;
+    protected override FontStyle Slant => Look.Italic ? FontStyles.Italic : FontStyles.Normal;
+    protected override bool Underlined => Look.Underline;
+    protected override TextAlignment Alignment => Look.Align switch
+    {
+        TextAlign.Center => TextAlignment.Center,
+        TextAlign.Right => TextAlignment.Right,
+        _ => TextAlignment.Left,
+    };
+    protected override Brush DefaultTextBrush => words;
+
+    internal Point CrossCenter => new(Area.Right + 2, Area.Y - 2);
+
+    /// <summary>The words take pen color <paramref name="color"/> (made readable on the box, as it is for balloons).</summary>
+    public void SetInk(int color)
+    {
+        Color = ScreenInk.ClampColor(color);
+        var hex = ScreenInk.Colors[Color];
+        if (Boxed) hex = InkText.Readable(hex);
+        var (r, g, b) = InkText.Parse(hex);
+        words = Solid(0xFF, r, g, b);
+        LookChanged(); // lays the words out again in the new brush
+    }
+
+    public void SetLook(TextLook look)
+    {
+        Look = look;
+        LookChanged();
+    }
+
+    /// <summary>The press went down at the anchor and is now at <paramref name="pointer"/>: a box when dragged far enough.</summary>
+    public override void PlaceAt(BalloonPoint pointer)
+    {
+        var size = screen();
+        bool box = TextLabels.IsBox(anchor, pointer);
+        if (box != Boxed)
+        {
+            Boxed = box;
+            SetInk(Color); // readable on the box, or as picked on the screen
+        }
+        if (Boxed)
+        {
+            var area = TextLabels.Box(anchor, pointer, size.Width, size.Height);
+            draggedHeight = area.Height;
+            Area = area;
+        }
+        else
+        {
+            draggedHeight = 0;
+            Area = new BalloonRect(anchor.X, anchor.Y, 0, 0);
+        }
+        TextChanged();
+    }
+
+    /// <summary>For the history: put back as it was.</summary>
+    public void Restore(bool boxed, double width, double height)
+    {
+        Boxed = boxed;
+        draggedHeight = boxed ? height : 0;
+        Area = Area with { Width = boxed ? width : 0, Height = draggedHeight };
+        SetInk(Color);
+    }
+
+    public void MoveTo(double x, double y)
+    {
+        var size = screen();
+        Area = Balloons.Clamp(Area with { X = x, Y = y }, size.Width, size.Height);
+        Reposition();
+    }
+
+    private double WrapWidth => Boxed ? Area.Width - 2 * TextLabels.Pad : TextLabels.WrapWidth(Area.X, screen().Width);
+
+    protected override void TextChanged()
+    {
+        if (Boxed)
+        {
+            layout = Format(Text, WrapWidth);
+            Area = Area with { Height = TextLabels.BoxHeight(draggedHeight, layout.Height) };
+        }
+        else
+        {
+            // Plain words are as wide as their longest line, so the cross and the drag area hug them, and a centered
+            // or right line-up is within that width.
+            double w = Math.Min(Math.Max(Format(Text, 0).WidthIncludingTrailingWhitespace, FontSize), WrapWidth);
+            layout = Format(Text, w);
+            Area = Area with { Width = w, Height = layout.Height };
+        }
+        Reposition();
+    }
+
+    // ---------- Drawing ----------
+
+    protected override void OnRender(DrawingContext dc) => Paint(dc, withText: editor == null, editing: editor != null);
+
+    public override void Draw(DrawingContext dc) => Paint(dc, withText: true, editing: false);
+
+    private void Paint(DrawingContext dc, bool withText, bool editing)
+    {
+        var area = new Rect(Area.X, Area.Y, Math.Max(1, Area.Width), Math.Max(1, Area.Height));
+        if (Boxed) dc.DrawRoundedRectangle(BoxBack, BoxRim, area, 10, 10);
+        else dc.DrawRectangle(Catch, null, editing ? Rect.Inflate(area, 6, 4) : area); // takes the mouse, all but invisible
+        if (!withText || Text.Length == 0) return;
+        var origin = TextOrigin;
+        if (!Boxed) dc.DrawGeometry(null, WordsHalo, layout.BuildGeometry(origin));
+        dc.DrawText(layout, origin);
+    }
+
+    private Point TextOrigin => Boxed ? new(Area.X + TextLabels.Pad, Area.Y + TextLabels.Pad) : new(Area.X, Area.Y);
+
+    protected override void Reposition()
+    {
+        if (editor != null)
+        {
+            editor.Width = (Boxed ? WrapWidth : TextLabels.WrapWidth(Area.X, screen().Width)) + 4;
+            SetLeft(editor, TextOrigin.X - 2);
+            SetTop(editor, TextOrigin.Y);
+        }
+        CenterOn(cross, CrossCenter.X, CrossCenter.Y);
+        InvalidateVisual();
+        RaiseMoved();
+    }
+
+    internal override BalloonRect? WordsBox => Area;
+
+    protected override void ShowChrome() => cross.Opacity = ChromeWanted ? 1 : 0;
+
+    protected override void Grabbed() => grabbedArea = Area;
+
+    protected override void DraggedBy(Vector by) => MoveTo(grabbedArea.X + by.X, grabbedArea.Y + by.Y);
+}

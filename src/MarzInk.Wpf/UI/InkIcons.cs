@@ -45,6 +45,12 @@ internal static class InkIcons
         ["Size1"] = (null, G("M 4,8.5 H 16 V 11.5 H 4 Z")),
         ["Size2"] = (null, G("M 4,7 H 16 V 13 H 4 Z")),
         ["Close"] = (G("M 5,5 L 15,15 M 15,5 L 5,15"), null),
+        // The text tool: a serif-less capital T with its baseline foot.
+        ["Text"] = (G("M 4.5,4.5 H 15.5 M 4.5,4.5 V 6.5 M 15.5,4.5 V 6.5 M 10,4.5 V 16 M 7.5,16 H 12.5"), null),
+        // Line-up of a text's words.
+        ["AlignLeft"] = (G("M 3.5,5 H 16.5 M 3.5,8.3 H 11.5 M 3.5,11.6 H 16.5 M 3.5,15 H 11.5"), null),
+        ["AlignCenter"] = (G("M 3.5,5 H 16.5 M 6,8.3 H 14 M 3.5,11.6 H 16.5 M 6,15 H 14"), null),
+        ["AlignRight"] = (G("M 3.5,5 H 16.5 M 8.5,8.3 H 16.5 M 3.5,11.6 H 16.5 M 8.5,15 H 16.5"), null),
         // Fold the bar down to the tool in use, and open it again.
         ["Collapse"] = (G("M 12.5,5 L 7.5,10 L 12.5,15"), null),
         ["Expand"] = (G("M 7.5,5 L 12.5,10 L 7.5,15"), null),

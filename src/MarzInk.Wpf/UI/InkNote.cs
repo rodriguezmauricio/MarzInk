@@ -70,6 +70,29 @@ internal abstract class InkNote : Canvas
     /// <summary>The words' size.</summary>
     protected virtual double FontSize => Balloons.FontSize;
 
+    /// <summary>The words' weight, slant, underline and line-up (only a text changes them).</summary>
+    protected virtual FontWeight Weight => FontWeights.Normal;
+    protected virtual FontStyle Slant => FontStyles.Normal;
+    protected virtual bool Underlined => false;
+    protected virtual TextAlignment Alignment => TextAlignment.Left;
+
+    /// <summary>Whether it takes a number (balloons, frames and notes do; a text doesn't).</summary>
+    public virtual bool Numbered => true;
+
+    /// <summary>The look changed: the text box and the drawing follow.</summary>
+    protected void LookChanged()
+    {
+        if (editor != null)
+        {
+            editor.FontSize = FontSize;
+            editor.FontWeight = Weight;
+            editor.FontStyle = Slant;
+            editor.TextDecorations = Underlined ? TextDecorations.Underline : null;
+            editor.TextAlignment = Alignment;
+        }
+        TextChanged();
+    }
+
     /// <summary>
     /// The note's color, by its hex in <see cref="InkText.Tones"/>: cream is the usual look (orange line, graphite box,
     /// cream words); a pen color paints the line and the box in that color, and the words go dark or light to read on
@@ -174,6 +197,7 @@ internal abstract class InkNote : Canvas
             var box = new TextBox
             {
                 Text = text, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontFamily = font, FontSize = FontSize,
+                FontWeight = Weight, FontStyle = Slant, TextDecorations = Underlined ? TextDecorations.Underline : null, TextAlignment = Alignment,
                 Foreground = TextBrush, CaretBrush = TextBrush, SelectionBrush = Orange, Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0), Padding = new Thickness(0), FocusVisualStyle = null,
             };
@@ -210,12 +234,15 @@ internal abstract class InkNote : Canvas
     {
         // A last empty line takes no height by itself; the space gives the caret its room.
         var shown = value.Length == 0 || value.EndsWith('\n') ? value + " " : value;
-        return new FormattedText(shown, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(font, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), FontSize, TextBrush, pixelsPerDip)
+        var formatted = new FormattedText(shown, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+            new Typeface(font, Slant, Weight, FontStretches.Normal), FontSize, TextBrush, pixelsPerDip)
         {
             MaxTextWidth = maxWidth, // 0: no limit
             Trimming = TextTrimming.None, // the default cuts a long unbroken word off at one line instead of wrapping it
+            TextAlignment = maxWidth > 0 ? Alignment : TextAlignment.Left,
         };
+        if (Underlined) formatted.SetTextDecorations(TextDecorations.Underline);
+        return formatted;
     }
 
     /// <summary>The orange number badge, centered on <paramref name="at"/>.</summary>

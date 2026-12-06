@@ -61,6 +61,9 @@ public partial class InkWindow
                 case InkSticky n:
                     session.Notes.Add(new NoteData("Sticky", n.Body.X, n.Body.Y, 0, 0, n.Text, Paper: n.Paper));
                     break;
+                case InkLabel l:
+                    session.Notes.Add(new NoteData("Text", l.Area.X, l.Area.Y, l.Area.Width, l.Area.Height, l.Text, Paper: l.Color, Look: l.Look.ToString(), Boxed: l.Boxed));
+                    break;
             }
         }
         return session;
@@ -146,12 +149,12 @@ public partial class InkWindow
     /// <summary>How long after closing the drawing can still come back.</summary>
     private static readonly TimeSpan KeepClosedFor = TimeSpan.FromMinutes(30);
 
-    internal bool HasContent => Ink.Strokes.Count > 0 || board.Balloons.Any(n => !n.IsNothing);
+    internal bool HasDrawing => Ink.Strokes.Count > 0 || board.Balloons.Any(n => !n.IsNothing);
 
     /// <summary>Closing without a copy keeps the drawing in memory, so a mistaken Esc costs nothing.</summary>
     private void KeepIfClosedByMistake()
     {
-        if (done || !HasContent) return;
+        if (done || !HasDrawing) return;
         try
         {
             FinishNotes();
@@ -168,7 +171,7 @@ public partial class InkWindow
     /// <summary>Ctrl+Z with nothing to undo on a fresh layer: the last closed drawing comes back (with its still, if it was frozen).</summary>
     private bool BringBackClosed()
     {
-        if (HasContent || !CanBringBack) return false;
+        if (HasDrawing || !CanBringBack) return false;
         var (session, strokes, still) = lastClosed!.Value;
         lastClosed = null;
         if (still != null && !IsFrozen) ShowFrozen(still);
@@ -200,6 +203,12 @@ public partial class InkWindow
                 sticky.SetText(n.Text);
                 sticky.MoveBody(n.X1 * sx, n.Y1 * sy);
                 note = sticky;
+                break;
+            case "Text":
+                var label = Add(new InkLabel(new BalloonPoint(n.X1 * sx, n.Y1 * sy), ScreenInk.ClampColor(n.Paper), () => LayerSize, scale), new Point(n.X1 * sx, n.Y1 * sy));
+                label.SetLook(TextLook.Parse(n.Look));
+                label.Restore(n.Boxed, n.X2 * sx, n.Y2 * sy);
+                note = label;
                 break;
             default:
                 return;

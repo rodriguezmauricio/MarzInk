@@ -16,7 +16,18 @@ public partial class InkWindow
     private ArrowStroke? arrow; // being dragged out with the button still down
     private BalloonPoint arrowStart;
 
+    private readonly InkFormatStrip formatStrip;
+    private TextLook textLook;
+
     public TextPlace TextPlace => textPlace;
+
+    /// <summary>The text tool's look (title, bold, italic, underline, line-up), for the text being typed and the next ones.</summary>
+    public void SetTextLook(TextLook look)
+    {
+        textLook = look;
+        if (typing is InkLabel label) label.SetLook(look);
+        RefreshTools();
+    }
     public int TextTone => textTone;
 
     /// <summary>Whether choices made with T, C or the strip are remembered for next time (false in the self-test).</summary>
@@ -64,6 +75,14 @@ public partial class InkWindow
     /// </summary>
     private void UpdateStrip()
     {
+        if (typing is InkLabel { WordsBox: { } words } label)
+        {
+            strip.Visibility = Visibility.Collapsed;
+            formatStrip.Show(label.Look);
+            formatStrip.PlaceBy(words, LayerSize);
+            return;
+        }
+        formatStrip.Visibility = Visibility.Collapsed;
         if (typing is { TakesTextColor: true, WordsBox: { } box } note)
         {
             strip.Show(withPlaces: note is InkFrame, textPlace, textTone);

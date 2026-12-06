@@ -141,7 +141,7 @@
                     <ui:InkGlyph x:Name="CollapseGlyph" Icon="Collapse" Foreground="#FFB5AD96" />
                 </Button>
 
-                <!-- The numbered tools, keys 1 to 6 in this order. Drag one to another place to change its number
+                <!-- The numbered tools, keys 1 to 7 in this order. Drag one to another place to change its number
                      (the order is remembered); InkToolbar puts them in the saved order. -->
                 <StackPanel x:Name="Numbered" Orientation="Horizontal">
                     <Button x:Name="FrameButton" Style="{StaticResource InkButton}" Click="Frame_Click">
@@ -161,6 +161,9 @@
                     </Button>
                     <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" Click="Highlighter_Click">
                         <ui:InkGlyph Icon="Highlighter" />
+                    </Button>
+                    <Button x:Name="TextButton" Style="{StaticResource InkButton}" Click="Text_Click">
+                        <ui:InkGlyph Icon="Text" />
                     </Button>
                 </StackPanel>
                 <Rectangle Style="{StaticResource Divider}" />

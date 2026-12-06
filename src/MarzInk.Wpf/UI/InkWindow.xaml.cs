@@ -132,15 +132,41 @@ public partial class InkWindow : Window
         toolbar.Refresh();
     }
 
-    /// <summary>Colors belong to the pen, highlighter, arrow and sticky notes: picking one from another tool goes to the pen.</summary>
+    /// <summary>
+    /// A color from the bar or Shift+1 to 5. With a frame or a balloon it paints those (line and box; see
+    /// <see cref="SetTextTone"/>); with the pen, highlighter, arrow and sticky notes it is their ink; from the other
+    /// tools it goes to the pen.
+    /// </summary>
     public void SetColor(int index)
     {
-        color = Math.Clamp(index, 0, ScreenInk.Colors.Length - 1);
-        if (tool is InkTool.Select or InkTool.Balloon or InkTool.Frame or InkTool.Pick) SetTool(InkTool.Pen);
+        index = Math.Clamp(index, 0, ScreenInk.Colors.Length - 1);
+        if (tool is InkTool.Frame or InkTool.Balloon || typing is { TakesTextColor: true })
+        {
+            SetTextTone(index + 1, RememberChoices);
+            return;
+        }
+        color = index;
+        if (tool is InkTool.Select or InkTool.Pick) SetTool(InkTool.Pen);
         else SetTool(tool);
     }
 
     public int PenSize => penSize;
+
+    /// <summary>The numbered tools in the order on the bar: key 1 is the first.</summary>
+    public InkTool[] ToolOrder => MarzInk.Core.ToolOrder.Normalize(manager.Settings.InkToolOrder);
+
+    /// <summary>A new order dragged on the bar, kept for next time (not in the self-test).</summary>
+    public void SetToolOrder(IReadOnlyList<InkTool> order)
+    {
+        var names = MarzInk.Core.ToolOrder.Names(MarzInk.Core.ToolOrder.Normalize(order.Select(t => t.ToString())));
+        Log.Info($"Draw on screen: tool order {string.Join(", ", names)}");
+        if (RememberChoices)
+        {
+            manager.Settings.InkToolOrder = names;
+            manager.SaveSoon();
+        }
+        toolbar.ArrangeTools();
+    }
 
     /// <summary>Turns the toolbar between a row and a column, keeps the choice, and puts it back at its home spot.</summary>
     public void ToggleVertical()
@@ -198,6 +224,7 @@ public partial class InkWindow : Window
         }
         if (tool == InkTool.Arrow)
         {
+            arrowOverNotes = !NoteLayer.IsHitTestVisible;
             BeginArrow(e.GetPosition(Ink));
             Ink.CaptureMouse();
             e.Handled = true;
@@ -218,7 +245,7 @@ public partial class InkWindow : Window
         }
         if (arrow != null && e.LeftButton == MouseButtonState.Pressed)
         {
-            ArrowTo(e.GetPosition(Ink), snap: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+            ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
             return;
         }
         if (stroke == null || e.LeftButton != MouseButtonState.Pressed) return;
@@ -293,7 +320,7 @@ public partial class InkWindow : Window
     private void Ink_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (placing != null) PlaceTo(e.GetPosition(Ink));
-        else if (arrow != null) ArrowTo(e.GetPosition(Ink), snap: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
+        else if (arrow != null) ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
         else if (stroke != null) ExtendStroke(e.GetPosition(Ink));
         else return;
         Ink.ReleaseMouseCapture(); // ends the stroke or the placing through LostMouseCapture
@@ -666,6 +693,7 @@ public partial class InkWindow : Window
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         WatchCtrl(e);
+        WatchShift(e, down: true);
         if (PressKey(e.Key, Keyboard.Modifiers, e.IsRepeat)) e.Handled = true;
     }
 
@@ -707,10 +735,9 @@ public partial class InkWindow : Window
             case Key.U: SetPassThrough(true); break;
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
             case >= Key.D1 and <= Key.D5 when shift: SetColor(key - Key.D1); break;
-            case Key.D1 or Key.NumPad1: SetTool(InkTool.Frame); break;
-            case Key.D2 or Key.NumPad2: SetTool(InkTool.Balloon); break;
-            case Key.D3 or Key.NumPad3: SetTool(InkTool.Arrow); break;
-            case Key.D4 or Key.NumPad4: SetTool(InkTool.Note); break;
+            // The numbered tools, in the order dragged on the bar (see ToolOrder).
+            case >= Key.D1 and <= Key.D6 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
+            case >= Key.NumPad1 and <= Key.NumPad6 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;
             default: return false;
         }
         return true;

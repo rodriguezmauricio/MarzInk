@@ -24,6 +24,9 @@ public sealed class InkSettings
     /// <summary>The toolbar as a column on the left instead of a row at the top (V, or double-click its grip).</summary>
     public bool InkToolbarVertical { get; set; }
 
+    /// <summary>The numbered tools in the order dragged on the bar (names of <see cref="InkTool"/>); keys 1 to 6 follow it.</summary>
+    public List<string> InkToolOrder { get; set; } = ToolOrder.Names(ToolOrder.Default);
+
     /// <summary>Where Save puts pictures. Empty: Pictures\MarzInk.</summary>
     public string SaveFolder { get; set; } = "";
 
@@ -38,6 +41,7 @@ public sealed class InkSettings
         s.InkTextTone = InkText.ClampTone(s.InkTextTone);
         s.InkPenSize = ScreenInk.ClampSize(s.InkPenSize);
         s.SaveFolder = (s.SaveFolder ?? "").Trim();
+        s.InkToolOrder = ToolOrder.Names(ToolOrder.Normalize(s.InkToolOrder));
         return s;
     }
 }

@@ -7,15 +7,16 @@ using MarzInk.Core;
 namespace MarzInk.UI;
 
 /// <summary>
-/// A frame in Draw on screen: an orange line around the thing meant, a number, and a caption attached to one side while
+/// A frame in Draw on screen: an orange line (or one in the color picked for it) around the thing meant, a number, and a caption attached to one side while
 /// there are words (or they're being typed). Nothing is drawn over the marked area, and presses inside it go to the
 /// pen layer. Only the line, the badge, the caption, the cross and the corner handles take the mouse.
 /// </summary>
 internal sealed class InkFrame : InkNote
 {
-    private static readonly Pen Line = Frozen(new Pen(Orange, Frames.LineWidth));
+    private static readonly Pen OrangeLine = Frozen(new Pen(Orange, Frames.LineWidth));
     private static readonly Pen LineHalo = Frozen(new Pen(Solid(0x73, 0, 0, 0), 2 * LineOffset));
-    private static readonly Pen CaptionRim = Frozen(new Pen(Orange, 2));
+    private static readonly Pen OrangeRim = Frozen(new Pen(Orange, 2));
+    private Pen Line = OrangeLine, CaptionRim = OrangeRim; // in the frame's color (see SetTextColor)
     private static readonly Pen Grip = Frozen(new Pen(Brushes.Transparent, 14)); // wide enough to take hold of
 
     /// <summary>From the marked area to the middle of the orange line.</summary>
@@ -95,6 +96,12 @@ internal sealed class InkFrame : InkNote
 
     protected override void TextChanged() => Reposition();
 
+    protected override void ToneChanged()
+    {
+        Line = Tone == 0 ? OrangeLine : Frozen(new Pen(AccentBrush, Frames.LineWidth));
+        CaptionRim = Tone == 0 ? OrangeRim : Frozen(new Pen(AccentBrush, 2));
+    }
+
     // ---------- Drawing ----------
 
     protected override void OnRender(DrawingContext dc)
@@ -113,7 +120,7 @@ internal sealed class InkFrame : InkNote
         dc.DrawRectangle(null, Line, line);
         if (Caption is { } c && !(copy && IsEmpty))
         {
-            dc.DrawRoundedRectangle(Graphite, CaptionRim, new Rect(c.X, c.Y, c.Width, c.Height), 4, 4);
+            dc.DrawRoundedRectangle(BoxBrush, CaptionRim, new Rect(c.X, c.Y, c.Width, c.Height), 4, 4);
             if (withText && Text.Length > 0) dc.DrawText(layout!, TextOrigin(c));
         }
         if (!IsNothing) DrawBadge(dc, badge);

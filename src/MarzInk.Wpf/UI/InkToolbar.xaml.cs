@@ -34,6 +34,8 @@ public partial class InkToolbar : Window
             swatches.Add(dot);
             Swatches.Children.Add(button);
         }
+        foreach (var (button, tool) in NumberedButtons()) HookDrag(button, tool);
+        ArrangeTools();
         ToolTipService.SetShowOnDisabled(AppsButton, true);
         statusTimer.Tick += (_, _) =>
         {
@@ -75,10 +77,13 @@ public partial class InkToolbar : Window
         On(PickButton, ink.Tool == InkTool.Pick);
         On(ArrowButton, ink.Tool == InkTool.Arrow);
         On(NoteButton, ink.Tool == InkTool.Note);
-        for (int i = 0; i < swatches.Count; i++)
-            swatches[i].Stroke = i == ink.ColorIndex && ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Note ? Theme.Cream : Theme.Quiet;
-        // Colors and size belong to the free-hand tools: they open in the panel under the bar, so the bar never changes length.
-        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter ? Visibility.Visible : Visibility.Collapsed;
+        // Frames and balloons have a color of their own (C); the ink tools share the pen's.
+        bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon;
+        int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
+        for (int i = 0; i < swatches.Count; i++) swatches[i].Stroke = i == lit ? Theme.Cream : Theme.Quiet;
+        // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
+        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Frame or InkTool.Balloon ? Visibility.Visible : Visibility.Collapsed;
+        SizeButton.Visibility = SizeDivider.Visibility = notes ? Visibility.Collapsed : Visibility.Visible;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} (W)";
         On(ModeButton, ink.IsFrozen);
@@ -87,6 +92,75 @@ public partial class InkToolbar : Window
         AppsButton.IsEnabled = !ink.IsFrozen;
         // Drawing again has no key of its own: the layer is hidden then, and the way back is the global shortcut.
         AppsButton.ToolTip = ink.IsFrozen ? "Use apps (U): only while live" : ink.PassThrough ? "Draw again (the shortcut)" : "Use apps (U)";
+    }
+
+    // ---------- The numbered tools: their order, keys and dragging ----------
+
+    private IEnumerable<(Button Button, InkTool Tool)> NumberedButtons() => new[]
+    {
+        (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (ArrowButton, InkTool.Arrow),
+        (NoteButton, InkTool.Note), (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter),
+    };
+
+    private Button ButtonOf(InkTool tool) => NumberedButtons().First(b => b.Tool == tool).Button;
+
+    /// <summary>Puts the numbered tools in the saved order and writes each one's number in its tooltip.</summary>
+    public void ArrangeTools()
+    {
+        var order = ink.ToolOrder;
+        Numbered.Children.Clear();
+        foreach (var tool in order) Numbered.Children.Add(ButtonOf(tool));
+        foreach (var (button, tool) in NumberedButtons())
+        {
+            string letter = tool switch { InkTool.Pen => " or P", InkTool.Highlighter => " or H", _ => "" };
+            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to change its number";
+        }
+    }
+
+    private Button? dragged;
+    private Point dragFrom;
+    private bool reordering;
+
+    private void HookDrag(Button button, InkTool tool)
+    {
+        button.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            dragged = button;
+            dragFrom = e.GetPosition(Numbered);
+            reordering = false;
+        };
+        button.PreviewMouseMove += (_, e) =>
+        {
+            if (dragged != button || e.LeftButton != MouseButtonState.Pressed) return;
+            var at = e.GetPosition(Numbered);
+            if (!reordering && (at - dragFrom).Length < 6) return;
+            if (!reordering)
+            {
+                reordering = true;
+                button.CaptureMouse();
+                button.Opacity = 0.6;
+            }
+            // The slot under the pointer, along the row (or the column when the bar stands up).
+            double along = Vertical ? at.Y : at.X, size = Vertical ? button.ActualHeight : button.ActualWidth;
+            int to = Math.Clamp((int)(along / Math.Max(1, size)), 0, Numbered.Children.Count - 1);
+            int from = Numbered.Children.IndexOf(button);
+            if (to == from) return;
+            Numbered.Children.RemoveAt(from);
+            Numbered.Children.Insert(to, button);
+        };
+        button.PreviewMouseLeftButtonUp += (_, e) =>
+        {
+            if (dragged != button) return;
+            dragged = null;
+            if (!reordering) return; // a plain click: the button's own Click picks the tool
+            reordering = false;
+            e.Handled = true;
+            button.Opacity = 1;
+            button.ReleaseMouseCapture();
+            var order = Numbered.Children.OfType<Button>().Select(b => NumberedButtons().First(n => n.Button == b).Tool).ToArray();
+            ink.SetToolOrder(order);
+            SetStatus($"{ToolOrder.Name(tool)} is now {ToolOrder.NumberOf(order, tool)}");
+        };
     }
 
     private static void On(Button button, bool on)
@@ -155,20 +229,19 @@ public partial class InkToolbar : Window
         }
         void Line() => menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
 
-        Item("Frame", "1", () => ink.SetTool(InkTool.Frame), ink.Tool == InkTool.Frame);
-        Item("Speech bubble", "2", () => ink.SetTool(InkTool.Balloon), ink.Tool == InkTool.Balloon);
-        Item("Arrow", "3", () => ink.SetTool(InkTool.Arrow), ink.Tool == InkTool.Arrow);
-        Item("Sticky note", "4", () => ink.SetTool(InkTool.Note), ink.Tool == InkTool.Note);
+        var order = ink.ToolOrder;
+        foreach (var t in order.Where(t => t is not (InkTool.Pen or InkTool.Highlighter)))
+            Item(ToolOrder.Name(t), $"{ToolOrder.NumberOf(order, t)}", () => ink.SetTool(t), ink.Tool == t);
         Line();
         Item("Copy an area", "S", () => ink.SetTool(InkTool.Select), ink.Tool == InkTool.Select);
         Item("Pick a color", "I", () => ink.SetTool(InkTool.Pick), ink.Tool == InkTool.Pick);
         Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", "F", () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
         Item("Use apps", "U", () => ink.SetPassThrough(true)).IsEnabled = !ink.IsFrozen;
         Line();
-        Item("Highlighter", "H", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
-        Item("Pen", "P", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
+        Item("Highlighter", $"H or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
+        Item("Pen", $"P or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
         Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", "W", () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
-        Item("Next pen color", "Shift+1 to 5", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
+        Item("Next color", "Shift+1 to 5", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
         Line();
         Item(Vertical ? "Bar at the top" : "Bar on the left", "V", ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
@@ -186,6 +259,7 @@ public partial class InkToolbar : Window
         Vertical = vertical;
         var o = vertical ? Orientation.Vertical : Orientation.Horizontal;
         Tools.Orientation = o;
+        Numbered.Orientation = o;
         Grip.Width = vertical ? double.NaN : 22;
         Grip.Height = vertical ? 22 : double.NaN;
         Grip.LayoutTransform = vertical ? new RotateTransform(90) : Transform.Identity;

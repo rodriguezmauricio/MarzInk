@@ -10,7 +10,7 @@ namespace MarzInk.UI;
 
 /// <summary>
 /// The small strip that floats by the words being typed in a frame's caption or a balloon: where the caption goes (five
-/// icons, frames only) and the words' color (six dots). It is part of the pen layer, never of a copy, and its buttons
+/// icons, frames only) and its color (six dots: the line and the box the words sit on; the words go dark or light to read). It is part of the pen layer, never of a copy, and its buttons
 /// never take the keyboard, so typing goes on while it is used.
 /// </summary>
 internal sealed class InkTextStrip : Border
@@ -55,8 +55,8 @@ internal sealed class InkTextStrip : Border
         for (int i = 0; i < InkText.Tones.Length; i++)
         {
             int index = i;
-            var dot = new Ellipse { Width = 14, Height = 14, StrokeThickness = 2, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(InkText.Shown(i))) };
-            var button = new Button { Style = buttonStyle, Width = 24, Height = 28, Content = dot, ToolTip = $"Text color: {InkText.ToneName(i).ToLowerInvariant()}" };
+            var dot = new Ellipse { Width = 14, Height = 14, StrokeThickness = 2, Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(InkText.NoteColor(i))) };
+            var button = new Button { Style = buttonStyle, Width = 24, Height = 28, Content = dot, ToolTip = $"Color: {InkText.ToneName(i).ToLowerInvariant()}{(i == 0 ? " (the usual)" : "")} (C)" };
             button.Click += (_, _) => chooseTone(index);
             tones.Add(dot);
             row.Children.Add(button);

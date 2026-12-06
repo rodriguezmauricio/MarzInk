@@ -241,7 +241,7 @@ public class InkAnnotationTests
     {
         Assert.True(Arrows.HeadLength(8, 400) > Arrows.HeadLength(3.5, 400));
         Assert.True(Arrows.HeadLength(3.5, 20) <= 20 * 0.55 + 1e-9);
-        Assert.True(Arrows.HeadLength(3.5, 400) >= 16);
+        Assert.True(Arrows.HeadLength(3.5, 400) >= 18);
     }
 
     [Fact]
@@ -400,6 +400,6 @@ public class InkAnnotationTests
     {
         var names = Enumerable.Range(0, InkText.Tones.Length).Select(InkText.ToneName).ToList();
         Assert.Equal(names.Count, names.Distinct().Count());
-        Assert.Equal("Cream", names[0]);
+        Assert.Equal("Orange", names[0]);
     }
 }

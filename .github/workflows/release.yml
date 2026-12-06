@@ -1,0 +1,36 @@
+name: release
+
+# Push a tag like v0.1.0 to build MarzInk.exe and publish a GitHub Release with it.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/MarzInk.Tests/MarzInk.Tests.csproj
+      # One file, .NET included: people download and run it, nothing else to install.
+      - shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}"
+          dotnet publish src/MarzInk/MarzInk.csproj -c Release -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            "-p:Version=$($v.TrimStart('v'))" `
+            -o publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item publish/MarzInk.exe "MarzInk-$v-win-x64.exe"
+          Compress-Archive -Path publish/* -DestinationPath "MarzInk-$v-win-x64.zip"
+          gh release create $v "MarzInk-$v-win-x64.exe" "MarzInk-$v-win-x64.zip" --title "MarzInk $v" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

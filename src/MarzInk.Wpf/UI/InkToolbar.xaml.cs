@@ -160,13 +160,13 @@ public partial class InkToolbar : Window
         PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Frame or InkTool.Balloon ? Visibility.Visible : Visibility.Collapsed;
         SizeButton.Visibility = SizeDivider.Visibility = notes ? Visibility.Collapsed : Visibility.Visible;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
-        SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} (W)";
+        SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} ({ink.KeyOf(InkAction.LineSize)})";
         On(ModeButton, ink.IsFrozen);
-        ModeButton.ToolTip = ink.IsFrozen ? "Back to live (F)" : "Freeze (F)";
+        ModeButton.ToolTip = ink.IsFrozen ? $"Back to live ({ink.KeyOf(InkAction.Freeze)})" : $"Freeze ({ink.KeyOf(InkAction.Freeze)})";
         On(AppsButton, ink.PassThrough);
         AppsButton.IsEnabled = !ink.IsFrozen;
         // Drawing again has no key of its own: the layer is hidden then, and the way back is the global shortcut.
-        AppsButton.ToolTip = ink.IsFrozen ? "Use apps (U): only while live" : ink.PassThrough ? "Draw again (the shortcut)" : "Use apps (U)";
+        AppsButton.ToolTip = ink.IsFrozen ? $"Use apps ({ink.KeyOf(InkAction.UseApps)}): only while live" : ink.PassThrough ? "Draw again (the shortcut)" : $"Use apps ({ink.KeyOf(InkAction.UseApps)}, or hold Ctrl)";
         ApplyFold();
     }
 
@@ -188,9 +188,17 @@ public partial class InkToolbar : Window
         foreach (var tool in order) Numbered.Children.Add(ButtonOf(tool));
         foreach (var (button, tool) in NumberedButtons())
         {
-            string letter = tool switch { InkTool.Pen => " or P", InkTool.Highlighter => " or H", _ => "" };
+            string letter = tool switch
+            {
+                InkTool.Pen => $" or {ink.KeyOf(InkAction.Pen)}", InkTool.Highlighter => $" or {ink.KeyOf(InkAction.Highlighter)}",
+                InkTool.Balloon => $" or {ink.KeyOf(InkAction.Balloon)}", InkTool.Arrow => $" or {ink.KeyOf(InkAction.Arrow)}",
+                InkTool.Note => $" or {ink.KeyOf(InkAction.Note)}", _ => "",
+            };
             button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to change its number";
         }
+        SelectButton.ToolTip = $"Copy an area ({ink.KeyOf(InkAction.Select)})";
+        PickButton.ToolTip = $"Pick a color ({ink.KeyOf(InkAction.Pick)})";
+        Grip.ToolTip = $"Move (drag) · Double-click: turn the bar ({ink.KeyOf(InkAction.Turn)})";
     }
 
     private Button? dragged;
@@ -315,17 +323,17 @@ public partial class InkToolbar : Window
         foreach (var t in order.Where(t => t is not (InkTool.Pen or InkTool.Highlighter)))
             Item(ToolOrder.Name(t), $"{ToolOrder.NumberOf(order, t)}", () => ink.SetTool(t), ink.Tool == t);
         Line();
-        Item("Copy an area", "S", () => ink.SetTool(InkTool.Select), ink.Tool == InkTool.Select);
-        Item("Pick a color", "I", () => ink.SetTool(InkTool.Pick), ink.Tool == InkTool.Pick);
-        Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", "F", () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
-        Item("Use apps", "U", () => ink.SetPassThrough(true)).IsEnabled = !ink.IsFrozen;
+        Item("Copy an area", ink.KeyOf(InkAction.Select), () => ink.SetTool(InkTool.Select), ink.Tool == InkTool.Select);
+        Item("Pick a color", ink.KeyOf(InkAction.Pick), () => ink.SetTool(InkTool.Pick), ink.Tool == InkTool.Pick);
+        Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", ink.KeyOf(InkAction.Freeze), () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
+        Item("Use apps", ink.KeyOf(InkAction.UseApps), () => ink.SetPassThrough(true)).IsEnabled = !ink.IsFrozen;
         Line();
-        Item("Highlighter", $"H or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
-        Item("Pen", $"P or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
-        Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", "W", () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
+        Item("Highlighter", $"{ink.KeyOf(InkAction.Highlighter)} or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
+        Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
+        Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
         Item("Next color", "Shift+1 to 5", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
         Line();
-        Item(Vertical ? "Bar at the top" : "Bar on the left", "V", ink.ToggleVertical);
+        Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
         Item("Copy all and close", "Ctrl+C", () => ink.CopyAndClose(null));
         Line();

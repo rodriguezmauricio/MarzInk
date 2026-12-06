@@ -40,6 +40,9 @@ public sealed class InkSettings
     /// <summary>The five colors (Shift+1 to 5), as "#RRGGBB". Empty or broken: the usual ones.</summary>
     public List<string> InkColors { get; set; } = ScreenInk.DefaultColors.ToList();
 
+    /// <summary>The user's letter keys (action name to letter, see <see cref="KeyMap"/>); missing ones are the usual keys.</summary>
+    public Dictionary<string, string> InkKeys { get; set; } = KeyMap.ToSaved(KeyMap.Defaults);
+
     /// <summary>Where Save puts pictures. Empty: Pictures\MarzInk.</summary>
     public string SaveFolder { get; set; } = "";
 
@@ -56,6 +59,7 @@ public sealed class InkSettings
         s.SaveFolder = (s.SaveFolder ?? "").Trim();
         s.InkToolOrder = ToolOrder.Names(ToolOrder.Normalize(s.InkToolOrder));
         s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
+        s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
         return s;
     }
 }

@@ -121,6 +121,7 @@ public partial class InkWindow : Window
 
     public void SetTool(InkTool t)
     {
+        if (t != InkTool.Pick) CancelPickFor();
         FinishNotes();
         if (PassThrough) SetPassThrough(false);
         if (t != InkTool.Select) CancelDrag();
@@ -733,20 +734,9 @@ public partial class InkWindow : Window
             case Key.Z when ctrl: Undo(); break;
             case Key.C when ctrl: CopyAndClose(null); break;
             case Key.S when ctrl: CopyAndClose(null, save: true); break;
-            case Key.V when !ctrl: ToggleVertical(); break;
-            case Key.W when !ctrl: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;
             case Key.Delete: ClearInk(); break;
-            case Key.P: SetTool(InkTool.Pen); break;
-            case Key.H: SetTool(InkTool.Highlighter); break;
-            case Key.S: SetTool(InkTool.Select); break;
-            case Key.B: SetTool(InkTool.Balloon); break;
-            case Key.I: SetTool(InkTool.Pick); break;
-            case Key.A when !ctrl: SetTool(InkTool.Arrow); break;
-            case Key.N when !ctrl: SetTool(InkTool.Note); break;
-            case Key.T when !ctrl: SetTextPlace(InkText.NextPlace(textPlace), RememberChoices); break;
-            case Key.C when !ctrl: SetTextTone(InkText.NextTone(textTone), RememberChoices); break;
-            case Key.F: SetFrozen(!IsFrozen); break;
-            case Key.U: SetPassThrough(true); break;
+            // Letters: the user's own keys (Settings), the usual ones otherwise (see KeyMap).
+            case >= Key.A and <= Key.Z when !ctrl && !shift && KeyMap.ActionOf(Keys, (char)('A' + (key - Key.A))) is { } action: Do(action); break;
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
             case >= Key.D1 and <= Key.D5 when shift: SetColor(key - Key.D1); break;
             // The numbered tools, in the order dragged on the bar (see ToolOrder).
@@ -757,11 +747,41 @@ public partial class InkWindow : Window
         return true;
     }
 
+    /// <summary>The letter keys in use: the user's own from the settings.</summary>
+    internal Dictionary<InkAction, char> Keys => KeyMap.Normalize(manager.Settings.InkKeys);
+
+    /// <summary>The letter for <paramref name="action"/>, for tooltips and the menu.</summary>
+    public string KeyOf(InkAction action) => Keys[action].ToString();
+
+    private void Do(InkAction action)
+    {
+        switch (action)
+        {
+            case InkAction.Pen: SetTool(InkTool.Pen); break;
+            case InkAction.Highlighter: SetTool(InkTool.Highlighter); break;
+            case InkAction.Select: SetTool(InkTool.Select); break;
+            case InkAction.Pick: SetTool(InkTool.Pick); break;
+            case InkAction.Balloon: SetTool(InkTool.Balloon); break;
+            case InkAction.Arrow: SetTool(InkTool.Arrow); break;
+            case InkAction.Note: SetTool(InkTool.Note); break;
+            case InkAction.Freeze: SetFrozen(!IsFrozen); break;
+            case InkAction.UseApps: SetPassThrough(true); break;
+            case InkAction.LineSize: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;
+            case InkAction.TextPlace: SetTextPlace(InkText.NextPlace(textPlace), RememberChoices); break;
+            case InkAction.Color: SetTextTone(InkText.NextTone(textTone), RememberChoices); break;
+            case InkAction.Turn: ToggleVertical(); break;
+        }
+    }
+
+    /// <summary>A letter changed in the settings: the bar's tooltips and menu follow.</summary>
+    internal void KeysChanged() => toolbar.ArrangeTools();
+
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
         stallWatch?.Dispose();
         StopCtrlWatch();
+        CancelPickFor();
         HideLoupe();
         Log.Info($"Draw on screen closed: {LagSummary()}");
     }

@@ -197,6 +197,36 @@ public partial class InkWindow
         return ScreenInk.Hex(r, g, b);
     }
 
+    private Action<string>? pickInto;
+    private Action? pickCancelled;
+    private InkTool toolBeforePick;
+
+    /// <summary>Another tool, or closing, before the settings' pick: nothing was picked.</summary>
+    private void CancelPickFor()
+    {
+        if (pickInto == null) return;
+        pickInto = null;
+        var cancelled = pickCancelled;
+        pickCancelled = null;
+        cancelled?.Invoke();
+    }
+
+    /// <summary>
+    /// The settings' eyedropper: the next pick goes to <paramref name="into"/> instead of the clipboard, then the tool
+    /// in use before comes back.
+    /// </summary>
+    internal void PickFor(Action<string> into, Action cancelled)
+    {
+        CancelPickFor();
+        toolBeforePick = tool == InkTool.Pick ? InkTool.Pen : tool;
+        if (PassThrough) SetPassThrough(false);
+        SetTool(InkTool.Pick);
+        pickInto = into;
+        pickCancelled = cancelled;
+        toolbar.SetStatus("Click any color on the screen for your color");
+        if (interactive) TakeForeground();
+    }
+
     private void PickAndCopy(Point at)
     {
         string hex;
@@ -205,6 +235,16 @@ public partial class InkWindow
         {
             Log.Error("Draw on screen: capture failed", ex);
             toolbar.SetStatus("Couldn't capture the screen. Details are in the log.");
+            return;
+        }
+        if (pickInto is { } into)
+        {
+            pickInto = null;
+            pickCancelled = null;
+            Log.Info($"Draw on screen: picked {hex} for a color in the settings");
+            HideLoupe();
+            SetTool(toolBeforePick);
+            into(hex);
             return;
         }
         try

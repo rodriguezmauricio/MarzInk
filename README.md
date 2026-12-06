@@ -23,9 +23,12 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - Undo, clear all, and it remembers your last choices.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
 - **Your bar**: drag it anywhere (it snaps to the screen's edges), fold it down to the tool in use, and have it open
-  where you left it. **Settings** (slider icon): the shortcut, your own five colors, how the bar opens.
+  where you left it. **Settings** (slider icon): the shortcut, every letter key, your own five colors (typed or picked from the
+  screen with the eyedropper), how the bar opens.
 
 ## Keys
+
+These are the usual keys. Every letter can be changed in Settings.
 
 | Key | Does |
 |-----|------|

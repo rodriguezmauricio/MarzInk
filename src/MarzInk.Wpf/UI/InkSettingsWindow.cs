@@ -22,6 +22,8 @@ internal sealed class InkSettingsWindow : Window
     private readonly Button shortcutBox;
     private readonly List<(TextBox Box, Ellipse Dot)> colorRows = new();
     private bool recording;
+    private InkAction? recordingKey;
+    private readonly Dictionary<InkAction, Button> keyButtons = new();
 
     private InkSettingsWindow(InkWindow ink, IInkHost host)
     {
@@ -78,9 +80,16 @@ internal sealed class InkSettingsWindow : Window
                 Foreground = Theme.Cream, CaretBrush = Theme.Cream, BorderThickness = new Thickness(0), FontFamily = new FontFamily("Consolas"),
             };
             box.TextChanged += (_, _) => ColorTyped(index);
+            var dropper = new Button
+            {
+                Content = new InkGlyph { Icon = "Pick" }, Width = 30, Height = 28, Margin = new Thickness(8, 0, 0, 0), Background = Brushes.Transparent,
+                Foreground = Theme.Cream, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, ToolTip = "Pick this color from the screen",
+            };
+            dropper.Click += (_, _) => PickFromScreen(box);
             row.Children.Add(new TextBlock { Text = $"{i + 1}", Width = 18, Foreground = Theme.Meta, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
             row.Children.Add(dot);
             row.Children.Add(box);
+            row.Children.Add(dropper);
             colorRows.Add((box, dot));
             stack.Children.Add(row);
         }
@@ -90,6 +99,38 @@ internal sealed class InkSettingsWindow : Window
         });
         reset.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(reset);
+
+        // Letter keys: click one, press a letter. A letter another tool had swaps with it.
+        stack.Children.Add(Heading("Keys"));
+        var grid = new UniformGrid { Columns = 2 };
+        foreach (var action in Enum.GetValues<InkAction>())
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 12, 4) };
+            var key = new Button
+            {
+                Width = 34, Height = 26, Background = Theme.Quiet, Foreground = Theme.Cream, BorderThickness = new Thickness(0),
+                Cursor = Cursors.Hand, FontSize = 13, FontFamily = new FontFamily("Consolas"), ToolTip = "Click, then press a letter",
+            };
+            var chosen = action;
+            key.Click += (_, _) => StartKey(chosen);
+            DockPanel.SetDock(key, Dock.Right);
+            row.Children.Add(key);
+            row.Children.Add(new TextBlock { Text = KeyMap.Name(action), FontSize = 13, Foreground = Theme.Cream, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            keyButtons[action] = key;
+            grid.Children.Add(row);
+        }
+        stack.Children.Add(grid);
+        ShowKeys();
+        var resetKeys = Small("Back to the usual keys", (_, _) =>
+        {
+            host.Settings.InkKeys = KeyMap.ToSaved(KeyMap.Defaults);
+            host.SaveSoon();
+            ShowKeys();
+            ink.KeysChanged();
+        });
+        resetKeys.HorizontalAlignment = HorizontalAlignment.Left;
+        stack.Children.Add(resetKeys);
+        stack.Children.Add(Note("Numbers 1 to 6 follow the tools' order on the bar (drag a tool to change it). Ctrl+Z, Ctrl+C, Ctrl+S, Esc and Delete stay as they are."));
 
         // How the bar and the layer open.
         stack.Children.Add(Heading("The bar"));
@@ -149,6 +190,12 @@ internal sealed class InkSettingsWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (recordingKey != null)
+        {
+            e.Handled = true;
+            KeyPressed(e.Key == Key.System ? e.SystemKey : e.Key); // Esc or any non-letter just stops waiting
+            return;
+        }
         if (!recording)
         {
             if (e.Key == Key.Escape && Keyboard.FocusedElement is not TextBox) { Close(); e.Handled = true; }
@@ -186,6 +233,41 @@ internal sealed class InkSettingsWindow : Window
         shortcutNote.Text = problem ?? (text.Length > 0 ? $"{text} opens MarzInk now." : "No shortcut: open MarzInk from the tray icon.");
     }
 
+    // ---------- Letter keys ----------
+
+    private void ShowKeys()
+    {
+        var map = KeyMap.Normalize(host.Settings.InkKeys);
+        foreach (var (action, button) in keyButtons)
+        {
+            button.Content = map[action].ToString();
+            button.Background = recordingKey == action ? Theme.ActiveFill : Theme.Quiet;
+        }
+    }
+
+    private void StartKey(InkAction action)
+    {
+        recordingKey = action;
+        ShowKeys();
+        keyButtons[action].Content = "...";
+    }
+
+    /// <summary>A letter pressed while a key button waits: it goes to that action (swapping with whoever had it).</summary>
+    private void KeyPressed(Key key)
+    {
+        var action = recordingKey!.Value;
+        recordingKey = null;
+        if (key is >= Key.A and <= Key.Z)
+        {
+            var map = KeyMap.Assign(KeyMap.Normalize(host.Settings.InkKeys), action, (char)('A' + (key - Key.A)));
+            host.Settings.InkKeys = KeyMap.ToSaved(map);
+            host.SaveSoon();
+            Log.Info($"Settings: {action} on {map[action]}");
+            ink.KeysChanged();
+        }
+        ShowKeys();
+    }
+
     // ---------- Colors ----------
 
     private void ColorTyped(int index)
@@ -197,6 +279,22 @@ internal sealed class InkSettingsWindow : Window
         host.Settings.InkColors = ScreenInk.ValidColors(colors).ToList();
         host.SaveSoon();
         ink.ColorsChanged();
+    }
+
+    /// <summary>The card steps aside, the pen's color picker takes the next click on the screen, and the card comes back with it.</summary>
+    private void PickFromScreen(TextBox box)
+    {
+        Hide();
+        ink.PickFor(hex =>
+        {
+            Show();
+            Activate();
+            box.Text = hex;
+        }, () =>
+        {
+            if (!ink.IsVisible && !ink.PassThrough) { Close(); return; } // the pen closed: so does its settings card
+            if (!IsVisible) { Show(); Activate(); }
+        });
     }
 
     // ---------- Pieces ----------

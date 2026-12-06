@@ -89,17 +89,19 @@ public static class InkText
     }
 
     /// <summary>
-    /// The text color to draw for a chosen one: the same hue, mixed toward white in small steps until it reads on
-    /// <paramref name="ground"/> (graphite). A color that already reads is kept as it is.
+    /// The text color to draw for a chosen one: the same hue, mixed in small steps toward white (on a dark
+    /// <paramref name="ground"/>, graphite by default) or toward black (on a light one) until it reads. A color that
+    /// already reads is kept as it is.
     /// </summary>
     public static string Readable(string hex, string ground = Graphite)
     {
+        var toward = Luminance(ground) > 0.18 ? "#000000" : "#FFFFFF";
         for (int step = 0; step <= 20; step++)
         {
-            var shade = Mix(hex, "#FFFFFF", step * 0.05);
+            var shade = Mix(hex, toward, step * 0.05);
             if (Contrast(shade, ground) >= MinContrast) return shade;
         }
-        return "#FFFFFF";
+        return toward;
     }
 
     /// <summary>The usual orange of frames and balloons (tone 0: orange line, graphite box, cream words).</summary>

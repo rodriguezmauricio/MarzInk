@@ -5,9 +5,10 @@ public enum TextAlign { Left, Center, Right }
 
 /// <summary>
 /// The look of one text made with Draw on screen's text tool: a title or plain text, bold, italic, underlined, lined up
-/// left, center or right. Saved in the history as one short word list ("title bold center").
+/// left, center or right, on a white back (the usual) or a black one. Saved in the history as one short word list
+/// ("title bold center dark").
 /// </summary>
-public readonly record struct TextLook(bool Title = false, bool Bold = false, bool Italic = false, bool Underline = false, TextAlign Align = TextAlign.Left)
+public readonly record struct TextLook(bool Title = false, bool Bold = false, bool Italic = false, bool Underline = false, TextAlign Align = TextAlign.Left, bool Dark = false)
 {
     public override string ToString()
     {
@@ -17,6 +18,7 @@ public readonly record struct TextLook(bool Title = false, bool Bold = false, bo
         if (Italic) words.Add("italic");
         if (Underline) words.Add("underline");
         if (Align != TextAlign.Left) words.Add(Align.ToString().ToLowerInvariant());
+        if (Dark) words.Add("dark");
         return string.Join(' ', words);
     }
 
@@ -34,6 +36,7 @@ public readonly record struct TextLook(bool Title = false, bool Bold = false, bo
                 "underline" => look with { Underline = true },
                 "center" => look with { Align = TextAlign.Center },
                 "right" => look with { Align = TextAlign.Right },
+                "dark" => look with { Dark = true },
                 _ => look,
             };
         }
@@ -60,6 +63,15 @@ public static class TextLabels
 
     /// <summary>The box's alpha: the screen shows through it a little.</summary>
     public const byte BoxAlpha = 0xC8;
+
+    /// <summary>The white a text sits on (its box, or the edge around plain words) unless it is set to black.</summary>
+    public const string Paper = "#F7F7F4";
+
+    /// <summary>The color behind a text: white, or graphite when <see cref="TextLook.Dark"/>.</summary>
+    public static string Ground(TextLook look) => look.Dark ? InkText.Graphite : Paper;
+
+    /// <summary>The words' color for pen color <paramref name="hex"/>: the same hue, made to read on the text's back.</summary>
+    public static string Words(string hex, TextLook look) => InkText.Readable(hex, Ground(look));
 
     public static double FontSize(TextLook look) => look.Title ? TitleSize : BodySize;
 

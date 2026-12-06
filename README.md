@@ -5,6 +5,8 @@ Draw on your screen, over any app, with one shortcut.
 Press **Ctrl+Alt+D**, mark up what you see, press **Ctrl+C** to copy the result as an image, paste it anywhere.
 Made for screen sharing, teaching, bug reports and design reviews.
 
+**[Download for Windows](../../releases/latest)** (one file, free, MIT)
+
 <!-- Demo GIF goes here once recorded: ![MarzInk demo](docs/demo.gif) -->
 
 ## What it does
@@ -57,11 +59,12 @@ The shortcut and your colors can be changed in Settings (the slider icon on the 
 
 ## Install
 
-Needs Windows 10 or 11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+Needs Windows 10 or 11. Nothing else to install.
 
-1. Download `MarzInk-win-x64` from the latest build or release.
-2. Unzip it anywhere and run `MarzInk.exe`. It lives in the tray.
-3. To start it with Windows, put a shortcut to `MarzInk.exe` in `shell:startup`.
+1. Download `MarzInk-<version>-win-x64.exe` from the [latest release](../../releases/latest).
+2. Run it. MarzInk lives in the tray. Windows may warn that the app is unknown (it is not code-signed yet):
+   click **More info**, then **Run anyway**.
+3. To start it with Windows, put a shortcut to the exe in `shell:startup`.
 
 ## Build from source
 

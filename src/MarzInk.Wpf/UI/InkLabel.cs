@@ -5,18 +5,32 @@ using MarzInk.Core;
 namespace MarzInk.UI;
 
 /// <summary>
-/// A text in Draw on screen (the text tool): a click types plain words right on the screen, a drag makes a box with a
-/// see-through graphite back, like a sticky note made of glass. Either can be a title or plain text, bold, italic,
+/// A text in Draw on screen (the text tool): a click types plain words right on the screen with a thin edge around the
+/// letters, a drag makes a box with a see-through back. Back and edge are white (the usual) or black (the strip's
+/// last button); the words take the pen's hue, made to read on that back. Either can be a title or plain text, bold, italic,
 /// underlined, lined up left, center or right (the small strip by it while typing, or Ctrl+B, I, U). Its words take
 /// the pen's color (Shift+1 to 5 while typing). It takes no number and moves by dragging; a click types in it again.
 /// </summary>
 internal sealed class InkLabel : InkNote
 {
-    private static readonly Pen BoxRim = Frozen(new Pen(Solid(0x33, 0xD2, 0xDC, 0xEB), 1));
     private static readonly Brush Catch = Solid(0x01, 0, 0, 0);
-    private static readonly Brush BoxBack = Solid(TextLabels.BoxAlpha, 0x19, 0x1B, 0x1D);
-    // Plain words sit on any app: a dark edge around the letters keeps them readable on light and busy screens.
-    private static readonly Pen WordsHalo = Frozen(new Pen(Solid(0xB0, 0, 0, 0), 3.2) { LineJoin = PenLineJoin.Round });
+    private static readonly Pen DarkRim = Frozen(new Pen(Solid(0x33, 0xD2, 0xDC, 0xEB), 1));
+    private static readonly Pen LightRim = Frozen(new Pen(Solid(0x40, 0, 0, 0), 1));
+    private static readonly Brush DarkBack = BackBrush(InkText.Graphite), LightBack = BackBrush(TextLabels.Paper);
+    // Plain words sit on any app: an edge around the letters in the back's color keeps them readable on busy screens.
+    private static readonly Pen DarkHalo = EdgePen(InkText.Graphite, 0xB0), LightHalo = EdgePen(TextLabels.Paper, 0xD8);
+
+    private static Brush BackBrush(string hex)
+    {
+        var (r, g, b) = InkText.Parse(hex);
+        return Solid(TextLabels.BoxAlpha, r, g, b);
+    }
+
+    private static Pen EdgePen(string hex, byte alpha)
+    {
+        var (r, g, b) = InkText.Parse(hex);
+        return Frozen(new Pen(Solid(alpha, r, g, b), 3.2) { LineJoin = PenLineJoin.Round });
+    }
 
     private readonly FrameworkElement cross;
     private readonly BalloonPoint anchor;
@@ -68,17 +82,17 @@ internal sealed class InkLabel : InkNote
     public void SetInk(int color)
     {
         Color = ScreenInk.ClampColor(color);
-        var hex = ScreenInk.Colors[Color];
-        if (Boxed) hex = InkText.Readable(hex);
-        var (r, g, b) = InkText.Parse(hex);
+        var (r, g, b) = InkText.Parse(TextLabels.Words(ScreenInk.Colors[Color], Look));
         words = Solid(0xFF, r, g, b);
         LookChanged(); // lays the words out again in the new brush
     }
 
     public void SetLook(TextLook look)
     {
+        bool recolor = look.Dark != Look.Dark;
         Look = look;
-        LookChanged();
+        if (recolor) SetInk(Color); // the words' shade reads on the new back
+        else LookChanged();
     }
 
     /// <summary>The press went down at the anchor and is now at <paramref name="pointer"/>: a box when dragged far enough.</summary>
@@ -150,11 +164,11 @@ internal sealed class InkLabel : InkNote
     private void Paint(DrawingContext dc, bool withText, bool editing)
     {
         var area = new Rect(Area.X, Area.Y, Math.Max(1, Area.Width), Math.Max(1, Area.Height));
-        if (Boxed) dc.DrawRoundedRectangle(BoxBack, BoxRim, area, 10, 10);
+        if (Boxed) dc.DrawRoundedRectangle(Look.Dark ? DarkBack : LightBack, Look.Dark ? DarkRim : LightRim, area, 10, 10);
         else dc.DrawRectangle(Catch, null, editing ? Rect.Inflate(area, 6, 4) : area); // takes the mouse, all but invisible
         if (!withText || Text.Length == 0) return;
         var origin = TextOrigin;
-        if (!Boxed) dc.DrawGeometry(null, WordsHalo, layout.BuildGeometry(origin));
+        if (!Boxed) dc.DrawGeometry(null, Look.Dark ? DarkHalo : LightHalo, layout.BuildGeometry(origin));
         dc.DrawText(layout, origin);
     }
 

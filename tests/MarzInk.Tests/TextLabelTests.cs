@@ -57,4 +57,25 @@ public class TextLabelTests
         Assert.Equal('X', KeyMap.Normalize(null)[InkAction.Text]);
         Assert.Equal(7, ToolOrder.NumberOf(ToolOrder.Normalize(new[] { "Frame", "Balloon", "Arrow", "Note", "Pen", "Highlighter" }), InkTool.Text));
     }
+
+    [Fact]
+    public void A_text_is_on_white_unless_set_to_black_and_that_is_saved()
+    {
+        Assert.False(new TextLook().Dark);
+        Assert.Equal(TextLabels.Paper, TextLabels.Ground(new TextLook()));
+        Assert.Equal(InkText.Graphite, TextLabels.Ground(new TextLook(Dark: true)));
+        var look = new TextLook(Bold: true, Dark: true);
+        Assert.Equal(look, TextLook.Parse(look.ToString()));
+        Assert.False(TextLook.Parse("bold center").Dark); // texts saved before the choice existed come back white
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Every_pen_color_reads_on_both_backs(bool dark)
+    {
+        var look = new TextLook(Dark: dark);
+        foreach (var hex in ScreenInk.DefaultColors.Append("#FFFFFF").Append("#000000").Append("#FFEB3B"))
+            Assert.True(InkText.Contrast(TextLabels.Words(hex, look), TextLabels.Ground(look)) >= InkText.MinContrast, hex);
+    }
 }

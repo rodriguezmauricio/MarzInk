@@ -9,8 +9,8 @@ using MarzInk.Core;
 namespace MarzInk.UI;
 
 /// <summary>
-/// The small strip by a text being typed (the text tool): title or plain text, bold, italic, underline, and the
-/// line-up. Like the caption strip, it is part of the pen layer, never of a copy, and its buttons never take the
+/// The small strip by a text being typed (the text tool): title or plain text, bold, italic, underline, the
+/// line-up, and the back (white or black). Like the caption strip, it is part of the pen layer, never of a copy, and its buttons never take the
 /// keyboard, so typing goes on while it is used.
 /// </summary>
 internal sealed class InkFormatStrip : Border
@@ -18,6 +18,8 @@ internal sealed class InkFormatStrip : Border
     private readonly Action<TextLook> choose;
     private readonly Button title, bold, italic, underline;
     private readonly Button[] aligns;
+    private readonly Button back;
+    private readonly Rectangle swatch;
     private TextLook look;
 
     public InkFormatStrip(Style buttonStyle, Action<TextLook> choose)
@@ -53,6 +55,10 @@ internal sealed class InkFormatStrip : Border
             return b;
         }).ToArray();
 
+        swatch = new Rectangle { Width = 14, Height = 14, RadiusX = 3, RadiusY = 3, StrokeThickness = 1, Stroke = Theme.Rim };
+        back = new Button { Style = buttonStyle, Width = 30, Height = 28, Content = swatch, ToolTip = "Back: white or black" };
+        back.Click += (_, _) => choose(look = look with { Dark = !look.Dark });
+
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(title);
         row.Children.Add(Divider());
@@ -61,7 +67,17 @@ internal sealed class InkFormatStrip : Border
         row.Children.Add(underline);
         row.Children.Add(Divider());
         foreach (var a in aligns) row.Children.Add(a);
+        row.Children.Add(Divider());
+        row.Children.Add(back);
         Child = row;
+    }
+
+    private static Brush Swatch(string hex)
+    {
+        var (r, g, b) = InkText.Parse(hex);
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
     }
 
     private static Rectangle Divider() => new() { Width = 1, Fill = Theme.Line, Margin = new Thickness(4, 6, 4, 6) };
@@ -75,6 +91,7 @@ internal sealed class InkFormatStrip : Border
         On(italic, look.Italic);
         On(underline, look.Underline);
         for (int i = 0; i < aligns.Length; i++) On(aligns[i], (int)look.Align == i);
+        swatch.Fill = look.Dark ? Swatch(InkText.Graphite) : Swatch(TextLabels.Paper);
         Visibility = Visibility.Visible;
     }
 

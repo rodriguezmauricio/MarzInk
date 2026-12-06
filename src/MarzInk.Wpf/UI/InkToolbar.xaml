@@ -137,19 +137,28 @@
                     <ui:InkGlyph Icon="Grip" Foreground="#FF7A7360" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 
-                <!-- Mark up: what is used most, first. -->
-                <Button x:Name="FrameButton" Style="{StaticResource InkButton}" ToolTip="Frame (1)" Click="Frame_Click">
-                    <ui:InkGlyph Icon="Frame" />
-                </Button>
-                <Button x:Name="BalloonButton" Style="{StaticResource InkButton}" ToolTip="Speech bubble (2)" Click="Balloon_Click">
-                    <ui:InkGlyph Icon="Balloon" />
-                </Button>
-                <Button x:Name="ArrowButton" Style="{StaticResource InkButton}" ToolTip="Arrow (3)" Click="Arrow_Click">
-                    <ui:InkGlyph Icon="Arrow" />
-                </Button>
-                <Button x:Name="NoteButton" Style="{StaticResource InkButton}" ToolTip="Sticky note (4)" Click="Note_Click">
-                    <ui:InkGlyph Icon="Note" />
-                </Button>
+                <!-- The numbered tools, keys 1 to 6 in this order. Drag one to another place to change its number
+                     (the order is remembered); InkToolbar puts them in the saved order. -->
+                <StackPanel x:Name="Numbered" Orientation="Horizontal">
+                    <Button x:Name="FrameButton" Style="{StaticResource InkButton}" Click="Frame_Click">
+                        <ui:InkGlyph Icon="Frame" />
+                    </Button>
+                    <Button x:Name="BalloonButton" Style="{StaticResource InkButton}" Click="Balloon_Click">
+                        <ui:InkGlyph Icon="Balloon" />
+                    </Button>
+                    <Button x:Name="ArrowButton" Style="{StaticResource InkButton}" Click="Arrow_Click">
+                        <ui:InkGlyph Icon="Arrow" />
+                    </Button>
+                    <Button x:Name="NoteButton" Style="{StaticResource InkButton}" Click="Note_Click">
+                        <ui:InkGlyph Icon="Note" />
+                    </Button>
+                    <Button x:Name="PenButton" Style="{StaticResource InkButton}" Click="Pen_Click">
+                        <ui:InkGlyph Icon="Pen" />
+                    </Button>
+                    <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" Click="Highlighter_Click">
+                        <ui:InkGlyph Icon="Highlighter" />
+                    </Button>
+                </StackPanel>
                 <Rectangle Style="{StaticResource Divider}" />
 
                 <!-- From the screen -->
@@ -164,15 +173,6 @@
                 </Button>
                 <Button x:Name="AppsButton" Style="{StaticResource InkButton}" Click="Apps_Click">
                     <ui:InkGlyph Icon="Apps" />
-                </Button>
-                <Rectangle Style="{StaticResource Divider}" />
-
-                <!-- Free hand: the marker and the pen. Their colors and size open in a small panel under the bar while one is on. -->
-                <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" ToolTip="Highlighter (H)" Click="Highlighter_Click">
-                    <ui:InkGlyph Icon="Highlighter" />
-                </Button>
-                <Button x:Name="PenButton" Style="{StaticResource InkButton}" ToolTip="Pen (P)" Click="Pen_Click">
-                    <ui:InkGlyph Icon="Pen" />
                 </Button>
                 <Rectangle Style="{StaticResource Divider}" />
 
@@ -213,7 +213,7 @@
             </Border.Effect>
             <StackPanel x:Name="PenOptions" Orientation="Horizontal" Margin="6,4">
                 <StackPanel x:Name="Swatches" Orientation="Horizontal" />
-                <Rectangle Style="{StaticResource Divider}" Margin="8,9" />
+                <Rectangle x:Name="SizeDivider" Style="{StaticResource Divider}" Margin="8,9" />
                 <Button x:Name="SizeButton" Style="{StaticResource InkButton}" Click="Size_Click">
                     <ui:InkGlyph x:Name="SizeGlyph" Icon="Size1" />
                 </Button>

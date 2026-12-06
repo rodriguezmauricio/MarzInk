@@ -102,13 +102,46 @@ public static class InkText
         return "#FFFFFF";
     }
 
+    /// <summary>The usual orange of frames and balloons (tone 0: orange line, graphite box, cream words).</summary>
+    public const string Orange = "#FF5B1F";
+
+    /// <summary>
+    /// The color a frame or balloon is painted in for tone <paramref name="tone"/>: orange for the usual look (0), else
+    /// the pen color (its line, and the box its words sit on).
+    /// </summary>
+    public static string NoteColor(int tone) => ClampTone(tone) == 0 ? Orange : Tones[ClampTone(tone)];
+
+    /// <summary>Graphite or cream, whichever reads better on <paramref name="ground"/>: dark words on a light color and the other way round.</summary>
+    public static string OnColor(string ground) => Contrast(Graphite, ground) >= Contrast(Cream, ground) ? Graphite : Cream;
+
+    /// <summary>
+    /// The box a frame's caption or a balloon's words sit on, for tone <paramref name="tone"/>: graphite for the usual
+    /// look, else the note's color, nudged lighter or darker in small steps only as far as its words need to read.
+    /// </summary>
+    public static string BoxColor(int tone)
+    {
+        if (ClampTone(tone) == 0) return Graphite;
+        var color = NoteColor(tone);
+        var words = OnColor(color);
+        var away = words == Graphite ? "#FFFFFF" : "#000000";
+        for (int step = 0; step <= 20; step++)
+        {
+            var shade = Mix(color, away, step * 0.05);
+            if (Contrast(words, shade) >= MinContrast) return shade;
+        }
+        return away;
+    }
+
+    /// <summary>The words on <see cref="BoxColor"/>: cream on graphite for the usual look, else dark or light by contrast.</summary>
+    public static string WordsOn(int tone) => ClampTone(tone) == 0 ? Cream : OnColor(NoteColor(tone));
+
     /// <summary>The words of tone <paramref name="tone"/> as drawn on graphite.</summary>
     public static string Shown(int tone) => Readable(Tones[ClampTone(tone)]);
 
     /// <summary>A tone's name for a tooltip: cream, then the pen colors in their order.</summary>
     public static string ToneName(int tone) => ClampTone(tone) switch
     {
-        0 => "Cream",
+        0 => "Orange",
         1 => "Red",
         2 => "Yellow",
         3 => "Green",

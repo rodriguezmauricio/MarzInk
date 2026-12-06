@@ -27,14 +27,15 @@ Made for screen sharing, teaching, bug reports and design reviews.
 | Key | Does |
 |-----|------|
 | Ctrl+Alt+D | Open (press again: back to drawing, or close) |
+| 1 to 6 | Frame, balloon, arrow, note, pen, highlighter (drag a tool on the bar to change its number) |
 | P / H | Pen / highlighter |
 | W | Line size: thin, medium, thick |
-| 1 / 2 / 3 / 4 | Frame / balloon / arrow / note |
-| Shift+1 to Shift+5 | Red, yellow, green, blue, white |
+| Shift+1 to Shift+5 | Red, yellow, green, blue, white (with a frame or balloon: its color) |
+| Hold Shift and press | Draw over a frame or balloon instead of moving it |
 | S | Copy an area |
 | I | Pick a color from the screen |
 | T | Where a frame's words go |
-| C | Color of the words |
+| C | Color of frames and balloons (orange, or a pen color; the words go dark or light to read) |
 | F | Freeze or unfreeze the screen |
 | V | Toolbar as a row at the top or a column on the left |
 | U | Use apps: the drawing stays, clicks and typing go to the apps under it (the shortcut again: back to drawing) |

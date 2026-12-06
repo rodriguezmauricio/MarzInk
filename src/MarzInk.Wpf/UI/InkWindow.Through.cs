@@ -137,4 +137,26 @@ public partial class InkWindow
         }
         return IntPtr.Zero;
     }
+
+    // ---------- Shift held: draw over frames, balloons and notes ----------
+
+    private bool arrowOverNotes;
+
+    /// <summary>
+    /// Holding Shift lets a press start a stroke, an arrow or a new frame right on top of a frame's line, a balloon or a
+    /// note, instead of grabbing it: the notes stop taking the mouse until Shift is let go.
+    /// </summary>
+    private void WatchShift(KeyEventArgs e, bool down)
+    {
+        if (e.Key is not (Key.LeftShift or Key.RightShift)) return;
+        if (down && (IsTyping || tool is InkTool.Select or InkTool.Pick)) return;
+        NoteLayer.IsHitTestVisible = !down;
+    }
+
+    private void Window_PreviewKeyUp(object sender, KeyEventArgs e) => WatchShift(e, down: false);
+
+    private void Window_Deactivated(object? sender, EventArgs e) => NoteLayer.IsHitTestVisible = true;
+
+    /// <summary>Shift keeps an arrow straight, except an arrow begun with Shift to draw over the notes.</summary>
+    private bool ArrowSnaps => Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && !arrowOverNotes;
 }

@@ -9,7 +9,8 @@ namespace MarzInk.UI;
 /// <summary>One speech balloon in Draw on screen: a body with words and a number, and a pointer to its tip.</summary>
 internal sealed class InkBalloon : InkNote
 {
-    private static readonly Pen Rim = Frozen(new Pen(Orange, 2));
+    private static readonly Pen OrangeRim = Frozen(new Pen(Orange, 2));
+    private Pen Rim = OrangeRim; // in the balloon's color (see SetTextColor)
 
     private readonly FrameworkElement cross, handle;
     private FormattedText layout;
@@ -62,6 +63,8 @@ internal sealed class InkBalloon : InkNote
         Reposition();
     }
 
+    protected override void ToneChanged() => Rim = Tone == 0 ? OrangeRim : Frozen(new Pen(AccentBrush, 2));
+
     protected override void TextChanged()
     {
         layout = Format(Text, Balloons.MaxTextWidth);
@@ -84,8 +87,8 @@ internal sealed class InkBalloon : InkNote
         var pointer = Balloons.Tail(Body, Tip) is { } tail ? Triangle(tail) : null;
         dc.DrawRoundedRectangle(null, Halo, body, Balloons.CornerRadius, Balloons.CornerRadius);
         if (pointer != null) dc.DrawGeometry(null, Halo, pointer);
-        dc.DrawRoundedRectangle(Graphite, Rim, body, Balloons.CornerRadius, Balloons.CornerRadius);
-        if (pointer != null) dc.DrawGeometry(Orange, null, pointer);
+        dc.DrawRoundedRectangle(BoxBrush, Rim, body, Balloons.CornerRadius, Balloons.CornerRadius);
+        if (pointer != null) dc.DrawGeometry(AccentBrush, null, pointer);
 
         DrawBadge(dc, new Point(Body.X + 3, Body.Y + 3));
 

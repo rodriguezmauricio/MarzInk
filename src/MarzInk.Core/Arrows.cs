@@ -16,9 +16,12 @@ public static class Arrows
 
     public static bool IsBigEnough(BalloonPoint start, BalloonPoint end) => Length(start, end) >= MinLength;
 
+    /// <summary>How wide the head's base is, as a share of its length: a long, slim head (it was as wide as long).</summary>
+    public const double HeadWidthShare = 0.62;
+
     /// <summary>The head's length for a line of <paramref name="width"/>: it grows with the line, and shrinks on a short arrow.</summary>
     public static double HeadLength(double width, double arrowLength) =>
-        Math.Min(Math.Clamp(width * 4 + 10, 16, 44), arrowLength * MaxHeadShare);
+        Math.Min(Math.Clamp(width * 4.5 + 12, 18, 48), arrowLength * MaxHeadShare);
 
     /// <summary>
     /// The arrow from <paramref name="start"/> with its head's tip on <paramref name="end"/>, for a line
@@ -30,7 +33,7 @@ public static class Arrows
         double length = Length(start, end);
         if (length < MinLength) return null;
         double dx = (end.X - start.X) / length, dy = (end.Y - start.Y) / length;
-        double head = HeadLength(width, length), half = head * 0.5;
+        double head = HeadLength(width, length), half = head * HeadWidthShare / 2;
         var back = new BalloonPoint(end.X - dx * head, end.Y - dy * head); // the middle of the head's base
         var inside = new BalloonPoint(back.X + dx * head * 0.35, back.Y + dy * head * 0.35);
         return new ArrowShape(start, inside, end,

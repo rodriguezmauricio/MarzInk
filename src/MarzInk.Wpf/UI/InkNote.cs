@@ -70,18 +70,44 @@ internal abstract class InkNote : Canvas
     /// <summary>The words' size.</summary>
     protected virtual double FontSize => Balloons.FontSize;
 
-    /// <summary>The words take a color (the readable shade of <paramref name="hex"/>) and are laid out again.</summary>
+    /// <summary>
+    /// The note's color, by its hex in <see cref="InkText.Tones"/>: cream is the usual look (orange line, graphite box,
+    /// cream words); a pen color paints the line and the box in that color, and the words go dark or light to read on
+    /// it. (Kept as "text color" in the history, which stores the hex.)
+    /// </summary>
     public void SetTextColor(string hex)
     {
         if (!TakesTextColor) return;
-        TextColorHex = hex;
-        var (r, g, b) = InkText.Parse(InkText.Readable(hex));
-        chosenBrush = Solid(0xFF, r, g, b);
-        if (editor != null) editor.Foreground = editor.CaretBrush = chosenBrush;
+        int tone = Math.Max(0, Array.IndexOf(InkText.Tones, hex));
+        Tone = tone;
+        TextColorHex = InkText.Tones[tone];
+        chosenBrush = tone == 0 ? null : Brush(InkText.WordsOn(tone));
+        AccentBrush = tone == 0 ? Orange : Brush(InkText.NoteColor(tone));
+        BoxBrush = tone == 0 ? Graphite : Brush(InkText.BoxColor(tone));
+        if (editor != null) editor.Foreground = editor.CaretBrush = TextBrush;
+        ToneChanged();
         TextChanged();
     }
 
-    /// <summary>The color asked for the words (before it is made readable), for the history; null when none was.</summary>
+    private static Brush Brush(string hex)
+    {
+        var (r, g, b) = InkText.Parse(hex);
+        return Solid(0xFF, r, g, b);
+    }
+
+    /// <summary>Which of <see cref="InkText.Tones"/> it is painted in (0: the usual orange and graphite).</summary>
+    public int Tone { get; private set; }
+
+    /// <summary>The line, rim, pointer and number badge.</summary>
+    protected Brush AccentBrush { get; private set; } = Orange;
+
+    /// <summary>What the words sit on.</summary>
+    protected Brush BoxBrush { get; private set; } = Graphite;
+
+    /// <summary>The color changed: pens made from it are made again.</summary>
+    protected virtual void ToneChanged() { }
+
+    /// <summary>The color asked for (a hex of <see cref="InkText.Tones"/>), for the history; null when none was.</summary>
     public string? TextColorHex { get; private set; }
 
     /// <summary>What the words are drawn in when none was chosen.</summary>
@@ -195,10 +221,10 @@ internal abstract class InkNote : Canvas
     /// <summary>The orange number badge, centered on <paramref name="at"/>.</summary>
     protected void DrawBadge(DrawingContext dc, Point at)
     {
-        dc.DrawEllipse(Orange, Halo, at, 11, 11);
-        dc.DrawEllipse(Orange, null, at, 11, 11);
+        dc.DrawEllipse(AccentBrush, Halo, at, 11, 11);
+        dc.DrawEllipse(AccentBrush, null, at, 11, 11);
         var label = new FormattedText(number.ToString(CultureInfo.CurrentCulture), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(font, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), 12, Graphite, pixelsPerDip);
+            new Typeface(font, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), 12, Tone == 0 ? Graphite : Brush(InkText.OnColor(InkText.NoteColor(Tone))), pixelsPerDip);
         dc.DrawText(label, new Point(at.X - label.Width / 2, at.Y - label.Height / 2));
     }
 

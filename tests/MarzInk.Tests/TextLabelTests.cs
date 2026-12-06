@@ -54,7 +54,28 @@ public class TextLabelTests
     [Fact]
     public void Text_has_its_own_letter_and_number()
     {
-        Assert.Equal('X', KeyMap.Normalize(null)[InkAction.Text]);
+        Assert.Equal('T', KeyMap.Normalize(null)[InkAction.Text]);
+        Assert.Equal('X', KeyMap.Normalize(null)[InkAction.TextPlace]);
         Assert.Equal(7, ToolOrder.NumberOf(ToolOrder.Normalize(new[] { "Frame", "Balloon", "Arrow", "Note", "Pen", "Highlighter" }), InkTool.Text));
+    }
+
+    [Fact]
+    public void Keys_saved_before_the_text_tool_move_the_caption_place_to_X()
+    {
+        var old = KeyMap.ToSaved(KeyMap.Normalize(null));
+        old.Remove("Text");
+        old["TextPlace"] = "T";
+        var s = InkSettings.Sanitize(new InkSettings { InkKeys = old });
+        Assert.Equal("T", s.InkKeys["Text"]);
+        Assert.Equal("X", s.InkKeys["TextPlace"]);
+    }
+
+    [Fact]
+    public void A_user_who_moved_the_caption_place_keeps_it()
+    {
+        var mine = new Dictionary<string, string> { ["TextPlace"] = "K" };
+        var s = InkSettings.Sanitize(new InkSettings { InkKeys = mine });
+        Assert.Equal("K", s.InkKeys["TextPlace"]);
+        Assert.Equal("T", s.InkKeys["Text"]);
     }
 }

@@ -38,7 +38,7 @@ These are the usual keys. Every letter can be changed in Settings.
 |-----|------|
 | Ctrl+Alt+D | Open (press again: back to drawing, or close) |
 | 1 to 7 | Frame, balloon, arrow, note, pen, highlighter, text (drag a tool on the bar to change its number) |
-| X | Text |
+| T | Text |
 | Ctrl+B / Ctrl+I / Ctrl+U | Bold, italic, underline (while typing a text) |
 | P / H | Pen / highlighter |
 | W | Line size: thin, medium, thick |
@@ -46,7 +46,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Hold Shift and press | Draw over a frame or balloon instead of moving it |
 | S | Copy an area |
 | I | Pick a color from the screen |
-| T | Where a frame's words go |
+| X | Where a frame's words go |
 | C | Color of frames and balloons (orange, or a pen color; the words go dark or light to read) |
 | F | Freeze or unfreeze the screen |
 | V | Toolbar as a row at the top or a column on the left |

@@ -13,8 +13,8 @@ public static class KeyMap
     {
         [InkAction.Pen] = 'P', [InkAction.Highlighter] = 'H', [InkAction.Select] = 'S', [InkAction.Pick] = 'I',
         [InkAction.Balloon] = 'B', [InkAction.Arrow] = 'A', [InkAction.Note] = 'N', [InkAction.Freeze] = 'F',
-        [InkAction.UseApps] = 'U', [InkAction.LineSize] = 'W', [InkAction.TextPlace] = 'T', [InkAction.Color] = 'C',
-        [InkAction.Turn] = 'V', [InkAction.Text] = 'X',
+        [InkAction.UseApps] = 'U', [InkAction.LineSize] = 'W', [InkAction.TextPlace] = 'X', [InkAction.Color] = 'C',
+        [InkAction.Turn] = 'V', [InkAction.Text] = 'T',
     };
 
     /// <summary>

@@ -59,6 +59,11 @@ public sealed class InkSettings
         s.SaveFolder = (s.SaveFolder ?? "").Trim();
         s.InkToolOrder = ToolOrder.Names(ToolOrder.Normalize(s.InkToolOrder));
         s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
+        // Keys saved before the text tool existed had T on the caption place. Text takes T now and the caption place X,
+        // unless the user had already given T or X to something else.
+        if (s.InkKeys is { } keys && !keys.ContainsKey(nameof(InkAction.Text)) && keys.TryGetValue(nameof(InkAction.TextPlace), out var place)
+            && KeyMap.Letter(place) == 'T' && !keys.Values.Any(v => KeyMap.Letter(v) == 'X'))
+            keys[nameof(InkAction.TextPlace)] = "X";
         s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
         return s;
     }

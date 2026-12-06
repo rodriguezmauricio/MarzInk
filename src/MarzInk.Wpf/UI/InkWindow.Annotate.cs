@@ -7,7 +7,7 @@ namespace MarzInk.UI;
 
 /// <summary>
 /// Draw on screen's arrow, and the two choices for the words in frames and balloons: where a frame's caption goes
-/// (T) and what color the words are (C). Both choices are remembered for next time.
+/// (X) and what color the words are (C). Both choices are remembered for next time.
 /// </summary>
 public partial class InkWindow
 {

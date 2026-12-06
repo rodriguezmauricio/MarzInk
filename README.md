@@ -5,6 +5,8 @@ Draw on your screen, over any app, with one shortcut.
 Press **Ctrl+Alt+D**, mark up what you see, press **Ctrl+C** to copy the result as an image, paste it anywhere.
 Made for screen sharing, teaching, bug reports and design reviews.
 
+<!-- Demo GIF goes here once recorded: ![MarzInk demo](docs/demo.gif) -->
+
 ## What it does
 
 - **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
@@ -66,8 +68,8 @@ Logs go to `%AppData%\MarzInk\logs\marzink.log`. Nothing is sent anywhere: MarzI
 
 ## Origin
 
-MarzInk started as the "Draw on screen" tool inside FenceCraft, a Windows desktop organizer, and was split out to
-stand on its own.
+MarzInk started as the "Draw on screen" tool inside MarzOS Desktop (then called FenceCraft), a Windows desktop and
+dock, and was split out to stand on its own. MarzOS Desktop still hosts the same pen through `MarzInk.Wpf`.
 
 ## License
 

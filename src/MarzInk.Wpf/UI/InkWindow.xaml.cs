@@ -720,6 +720,8 @@ public partial class InkWindow : Window
     {
         // While typing in a balloon or a caption every key belongs to the text box, so no shortcut fires. Esc leaves the box
         // (while an input method is composing, Windows reports Esc as ImeProcessed and it stays the input method's).
+        // Ctrl+Enter copies everything and closes, like Ctrl+C, also from inside a text box: the words are kept.
+        if (key == Key.Enter && modifiers.HasFlag(ModifierKeys.Control) && !isRepeat) { CopyAndClose(null); return true; }
         if (typing != null)
         {
             if (typing is InkLabel && modifiers.HasFlag(ModifierKeys.Control) && key is Key.B or Key.I or Key.U)

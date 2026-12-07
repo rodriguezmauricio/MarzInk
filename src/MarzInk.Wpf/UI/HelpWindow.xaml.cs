@@ -26,7 +26,7 @@ public partial class HelpWindow : Window
             ("The bar", "Drag it by its dots; near an edge it snaps on. The arrow by the dots folds it. Settings: the slider icon."),
             ("Copy an area", "Drag a box: just that part is copied."),
             ("Save", "Saves a PNG in Pictures\\MarzInk and keeps drawing."),
-            ("Copy all", "Copies everything and closes. It stays in Recent."),
+            ("Copy all", "Ctrl+C or Ctrl+Enter (also while typing): copies everything and closes. It stays in Recent."),
             ("Recent", "Right-click the tray icon: your last 10 copies, still editable."),
         };
         Closed += (_, _) => open = null;

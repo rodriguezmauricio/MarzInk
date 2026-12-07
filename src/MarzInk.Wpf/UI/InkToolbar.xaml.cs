@@ -336,7 +336,7 @@ public partial class InkToolbar : Window
         Line();
         Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
-        Item("Copy all and close", "Ctrl+C", () => ink.CopyAndClose(null));
+        Item("Copy all and close", "Ctrl+C / Ctrl+Enter", () => ink.CopyAndClose(null));
         Line();
         Item(ink.Host.Settings.InkBarCollapsed ? "Open the bar" : "Fold the bar", "", () => Collapse_Click(this, new RoutedEventArgs()));
         Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));

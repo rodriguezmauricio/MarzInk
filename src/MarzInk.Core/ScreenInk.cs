@@ -59,6 +59,20 @@ public static class ScreenInk
         return path;
     }
 
+    /// <summary>
+    /// A folder as a person reads it: "Pictures\MarzInk" when it is inside <paramref name="pictures"/> (or the same),
+    /// else the whole path. Shown after Save so he knows where the picture went (his ask, 7 Dec 2026).
+    /// </summary>
+    public static string FriendlyFolder(string folder, string pictures)
+    {
+        folder = folder.TrimEnd('\\', '/');
+        pictures = (pictures ?? "").TrimEnd('\\', '/');
+        if (pictures.Length > 0 && folder.StartsWith(pictures, StringComparison.OrdinalIgnoreCase)
+            && (folder.Length == pictures.Length || folder[pictures.Length] is '\\' or '/'))
+            return "Pictures" + folder[pictures.Length..];
+        return folder;
+    }
+
     /// <summary>Drags smaller than this (in pixels, either side) are treated as a click, not a selection.</summary>
     public const int MinSelection = 4;
 

@@ -36,6 +36,8 @@ internal sealed class InkLabel : InkNote
     private readonly BalloonPoint anchor;
     private FormattedText layout;
     private Brush words = Brushes.White;
+    private Brush inkBack = LightBack; // the box in the pen color, for TextLook.Ink
+    private Pen inkHalo = LightHalo;
     private double draggedHeight;
     private bool hugs; // a click's box: as wide as the words, not a dragged width
     private BalloonRect grabbedArea;
@@ -85,12 +87,15 @@ internal sealed class InkLabel : InkNote
         Color = ScreenInk.ClampColor(color);
         var (r, g, b) = InkText.Parse(TextLabels.Words(ScreenInk.Colors[Color], Look));
         words = Solid(0xFF, r, g, b);
+        var ground = TextLabels.Ground(Look with { Ink = true }, ScreenInk.Colors[Color]);
+        inkBack = BackBrush(ground);
+        inkHalo = EdgePen(ground, 0xD8);
         LookChanged(); // lays the words out again in the new brush
     }
 
     public void SetLook(TextLook look)
     {
-        bool recolor = look.Dark != Look.Dark;
+        bool recolor = look.Dark != Look.Dark || look.Ink != Look.Ink;
         Look = look;
         if (recolor) SetInk(Color); // the words' shade reads on the new back
         else LookChanged();
@@ -174,11 +179,11 @@ internal sealed class InkLabel : InkNote
     private void Paint(DrawingContext dc, bool withText, bool editing)
     {
         var area = new Rect(Area.X, Area.Y, Math.Max(1, Area.Width), Math.Max(1, Area.Height));
-        if (Boxed) dc.DrawRoundedRectangle(Look.Dark ? DarkBack : LightBack, Look.Dark ? DarkRim : LightRim, area, 10, 10);
+        if (Boxed) dc.DrawRoundedRectangle(Look.Ink ? inkBack : Look.Dark ? DarkBack : LightBack, Look.Dark ? DarkRim : LightRim, area, 10, 10);
         else dc.DrawRectangle(Catch, null, editing ? Rect.Inflate(area, 6, 4) : area); // takes the mouse, all but invisible
         if (!withText || Text.Length == 0) return;
         var origin = TextOrigin;
-        if (!Boxed) dc.DrawGeometry(null, Look.Dark ? DarkHalo : LightHalo, layout.BuildGeometry(origin));
+        if (!Boxed) dc.DrawGeometry(null, Look.Ink ? inkHalo : Look.Dark ? DarkHalo : LightHalo, layout.BuildGeometry(origin));
         dc.DrawText(layout, origin);
     }
 

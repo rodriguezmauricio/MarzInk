@@ -16,7 +16,7 @@ public partial class HelpWindow : Window
             ("Frame, bubble", "Drag to draw one, then type. Click it later to change the words."),
             ("Move, resize", "Drag the shape. Drag a frame's corner to resize it."),
             ("Remove one", "Hover it and click its ×."),
-            ("Text", "Click and type: a white back grows with the words. Drag first to set the box size. The strip by it: title, B, I, U, line-up."),
+            ("Text", "Click and type: a back in the pen color grows with the words. Drag first to set the box size. The strip by it: title, B, I, U, line-up."),
             ("Arrow", "Drag from the tail to the point. Hold Shift to keep it straight."),
             ("Edit an arrow", "Arrow tool on, press an arrow: drag its line to move it or an end to point it elsewhere. A color or line size then goes to it; Backspace removes it."),
             ("Colors", "With a frame or bubble on, a color paints its line and box. The words turn dark or light to read."),

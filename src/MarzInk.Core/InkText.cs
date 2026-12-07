@@ -123,7 +123,12 @@ public static class InkText
     public static string BoxColor(int tone)
     {
         if (ClampTone(tone) == 0) return Graphite;
-        var color = NoteColor(tone);
+        return BackFor(NoteColor(tone));
+    }
+
+    /// <summary><paramref name="color"/> as a box behind words, nudged lighter or darker only as far as <see cref="OnColor"/> words need to read.</summary>
+    public static string BackFor(string color)
+    {
         var words = OnColor(color);
         var away = words == Graphite ? "#FFFFFF" : "#000000";
         for (int step = 0; step <= 20; step++)

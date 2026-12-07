@@ -15,7 +15,7 @@ namespace MarzInk.UI;
 /// </summary>
 internal sealed class InkTextStrip : Border
 {
-    private static readonly Brush Active = Theme.ActiveFill;
+    private static readonly Brush Active = Theme.ToolOn;
     private static readonly Brush Quiet = Theme.Quiet;
     private static readonly Brush FrameOrange = Theme.Accent;
     private readonly List<Button> places = new();

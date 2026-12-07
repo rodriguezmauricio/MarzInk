@@ -172,12 +172,16 @@ public partial class InkWindow : Window
     }
 
     /// <summary>The numbered tools in the order on the bar: key 1 is the first.</summary>
-    public InkTool[] ToolOrder => MarzInk.Core.ToolOrder.Normalize(manager.Settings.InkToolOrder);
+    public InkTool[] ToolOrder => MarzInk.Core.ToolOrder.Layout(manager.Settings.InkToolOrder).Order;
 
-    /// <summary>A new order dragged on the bar, kept for next time (not in the self-test).</summary>
-    public void SetToolOrder(IReadOnlyList<InkTool> order)
+    /// <summary>How many of <see cref="ToolOrder"/> sit in the bar's first group; the rest are in the second.</summary>
+    public int ToolGroupFirst => MarzInk.Core.ToolOrder.Layout(manager.Settings.InkToolOrder).First;
+
+    /// <summary>A new order dragged on the bar (the first <paramref name="first"/> tools in the first group), kept for next time (not in the self-test).</summary>
+    public void SetToolOrder(IReadOnlyList<InkTool> order, int first)
     {
-        var names = MarzInk.Core.ToolOrder.Names(MarzInk.Core.ToolOrder.Normalize(order.Select(t => t.ToString())));
+        var (safe, split) = MarzInk.Core.ToolOrder.Layout(MarzInk.Core.ToolOrder.Names(order, first));
+        var names = MarzInk.Core.ToolOrder.Names(safe, split);
         Log.Info($"Draw on screen: tool order {string.Join(", ", names)}");
         if (RememberChoices)
         {

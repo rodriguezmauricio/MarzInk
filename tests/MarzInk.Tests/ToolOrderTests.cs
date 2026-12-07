@@ -30,8 +30,8 @@ public class ToolOrderTests
     public void The_old_default_saved_in_settings_becomes_the_new_one()
     {
         Assert.Equal(ToolOrder.Default, ToolOrder.Normalize(ToolOrder.Names(ToolOrder.OldDefault)));
-        Assert.Equal(1, ToolOrder.NumberOf(InkSettings.Sanitize(new InkSettings { InkToolOrder = ToolOrder.Names(ToolOrder.OldDefault) }).InkToolOrder
-            .Select(Enum.Parse<InkTool>).ToArray(), InkTool.Pen));
+        var saved = InkSettings.Sanitize(new InkSettings { InkToolOrder = ToolOrder.Names(ToolOrder.OldDefault) }).InkToolOrder;
+        Assert.Equal(1, ToolOrder.NumberOf(ToolOrder.Normalize(saved), InkTool.Pen));
     }
 
     [Fact]
@@ -44,20 +44,52 @@ public class ToolOrderTests
     [Fact]
     public void Swapping_the_groups_moves_the_numbers_with_them()
     {
-        var swapped = ToolOrder.SwapGroups(ToolOrder.Default);
+        var (swapped, first) = ToolOrder.SwapGroups(ToolOrder.Default, ToolOrder.DefaultFirst);
+        Assert.Equal(3, first);
         Assert.Equal(1, ToolOrder.NumberOf(swapped, InkTool.Frame));
         Assert.Equal(2, ToolOrder.NumberOf(swapped, InkTool.Balloon));
         Assert.Equal(4, ToolOrder.NumberOf(swapped, InkTool.Pen));
-        Assert.Equal(swapped, ToolOrder.Normalize(ToolOrder.Names(swapped)));
-        Assert.Equal(ToolOrder.Default, ToolOrder.SwapGroups(swapped));
+        var back = ToolOrder.Layout(ToolOrder.Names(swapped, first));
+        Assert.Equal(swapped, back.Order);
+        Assert.Equal(first, back.First);
+        Assert.Equal(ToolOrder.Default, ToolOrder.SwapGroups(swapped, first).Order);
     }
 
     [Fact]
     public void Swapping_two_tools_swaps_their_numbers()
     {
-        var swapped = ToolOrder.Normalize(ToolOrder.Names(ToolOrder.Move(ToolOrder.SwapGroups(ToolOrder.Default), 1, 0)));
-        Assert.Equal(1, ToolOrder.NumberOf(swapped, InkTool.Balloon));
-        Assert.Equal(2, ToolOrder.NumberOf(swapped, InkTool.Frame));
+        var (swapped, _) = ToolOrder.SwapGroups(ToolOrder.Default, ToolOrder.DefaultFirst);
+        var moved = ToolOrder.Move(swapped, 1, 0);
+        Assert.Equal(1, ToolOrder.NumberOf(moved, InkTool.Balloon));
+        Assert.Equal(2, ToolOrder.NumberOf(moved, InkTool.Frame));
+    }
+
+    [Fact]
+    public void A_tool_moved_to_the_other_group_stays_there()
+    {
+        // The arrow dragged from the drawing tools into the shapes, after the frame.
+        var names = new List<string> { "Pen", "Highlighter", "Text", ToolOrder.Break, "Frame", "Arrow", "Balloon", "Note" };
+        var (order, first) = ToolOrder.Layout(names);
+        Assert.Equal(3, first);
+        Assert.Equal(5, ToolOrder.NumberOf(order, InkTool.Arrow));
+        Assert.Equal(names, ToolOrder.Names(order, first));
+    }
+
+    [Fact]
+    public void Each_group_keeps_at_least_one_tool()
+    {
+        var (_, first) = ToolOrder.Layout(new[] { ToolOrder.Break, "Pen", "Highlighter", "Arrow", "Text", "Frame", "Balloon", "Note" });
+        Assert.Equal(1, first);
+        (_, first) = ToolOrder.Layout(new[] { "Pen", "Highlighter", "Arrow", "Text", "Frame", "Balloon", "Note", ToolOrder.Break });
+        Assert.Equal(6, first);
+    }
+
+    [Fact]
+    public void An_order_saved_before_the_break_is_split_by_kind()
+    {
+        Assert.Equal(4, ToolOrder.Layout(new[] { "Text", "Arrow", "Pen", "Highlighter", "Note", "Frame", "Balloon" }).First);
+        Assert.Equal(3, ToolOrder.Layout(new[] { "Note", "Frame", "Balloon", "Text", "Arrow", "Pen", "Highlighter" }).First);
+        Assert.Equal(ToolOrder.DefaultFirst, ToolOrder.Layout(ToolOrder.Names(ToolOrder.OldDefault)).First);
     }
 
     [Fact]
@@ -80,9 +112,10 @@ public class ToolOrderTests
     public void Settings_keep_a_safe_order()
     {
         var s = InkSettings.Sanitize(new InkSettings { InkToolOrder = new() { "Highlighter" } });
-        Assert.Equal(7, s.InkToolOrder.Count);
+        Assert.Equal(8, s.InkToolOrder.Count); // seven tools and the break between the groups
         Assert.Equal("Highlighter", s.InkToolOrder[0]);
-        Assert.Equal("Frame", s.InkToolOrder[4]);
+        Assert.Equal(ToolOrder.Break, s.InkToolOrder[4]);
+        Assert.Equal("Frame", s.InkToolOrder[5]);
     }
 
     [Theory]

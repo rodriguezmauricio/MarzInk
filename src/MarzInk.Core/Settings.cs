@@ -24,8 +24,8 @@ public sealed class InkSettings
     /// <summary>The toolbar as a column on the left instead of a row at the top (V, or double-click its grip).</summary>
     public bool InkToolbarVertical { get; set; }
 
-    /// <summary>The numbered tools in the order dragged on the bar (names of <see cref="InkTool"/>); keys 1 to 7 follow it.</summary>
-    public List<string> InkToolOrder { get; set; } = ToolOrder.Names(ToolOrder.Default);
+    /// <summary>The numbered tools in the order dragged on the bar (names of <see cref="InkTool"/>, with <see cref="ToolOrder.Break"/> between the two groups); keys 1 to 7 follow it.</summary>
+    public List<string> InkToolOrder { get; set; } = ToolOrder.Names(ToolOrder.Default, ToolOrder.DefaultFirst);
 
     /// <summary>Open the bar where it was last left: true yes, false no, null not asked yet (asked the first time it is moved).</summary>
     public bool? InkBarRemember { get; set; }
@@ -60,7 +60,8 @@ public sealed class InkSettings
         s.InkTextTone = InkText.ClampTone(s.InkTextTone);
         s.InkPenSize = ScreenInk.ClampSize(s.InkPenSize);
         s.SaveFolder = (s.SaveFolder ?? "").Trim();
-        s.InkToolOrder = ToolOrder.Names(ToolOrder.Normalize(s.InkToolOrder));
+        var (order, first) = ToolOrder.Layout(s.InkToolOrder);
+        s.InkToolOrder = ToolOrder.Names(order, first);
         s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
         s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
         return s;

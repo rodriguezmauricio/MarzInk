@@ -130,7 +130,7 @@ internal sealed class InkSettingsWindow : Window
         });
         resetKeys.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(resetKeys);
-        stack.Children.Add(Note("Numbers 1 to 7 follow the tools' order on the bar (drag a tool to move it, or onto the other group to put that group first). Ctrl+Z, Ctrl+C, Ctrl+Enter, Ctrl+S, Esc and Delete stay as they are."));
+        stack.Children.Add(Note("Numbers 1 to 7 follow the tools' order on the bar (drag a tool to move it, even into the other group). Ctrl+Z, Ctrl+C, Ctrl+Enter, Ctrl+S, Esc and Delete stay as they are."));
 
         // How the bar and the layer open.
         stack.Children.Add(Heading("The bar"));
@@ -154,7 +154,7 @@ internal sealed class InkSettingsWindow : Window
             host.Settings.InkFrozen = on;
             host.SaveSoon();
         }));
-        stack.Children.Add(Note("Drag a tool to change its number, or onto the other group to swap the groups. Right-click the bar for every key."));
+        stack.Children.Add(Note("Drag a tool to change its number, even into the other group. Right-click the bar to swap the groups. Right-click the bar for every key."));
 
         var card = new Border
         {

@@ -97,7 +97,7 @@ internal sealed class InkFormatStrip : Border
 
     private static void On(Button b, bool on)
     {
-        b.Background = on ? Theme.ActiveFill : Brushes.Transparent;
+        b.Background = on ? Theme.ToolOn : Brushes.Transparent;
         b.Foreground = on ? Theme.Ember : Theme.Cream;
     }
 

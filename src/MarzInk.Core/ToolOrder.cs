@@ -17,8 +17,8 @@ public static class ToolOrder
 
     /// <summary>
     /// A saved order made safe: unknown names and repeats are dropped, and any numbered tool missing is added at the
-    /// end in its default place, so there are always all of them (a tool added later goes last). The drawing tools always
-    /// come before the shapes (each group keeps its own order), as the bar shows them in two groups. The old default
+    /// end in its default place, so there are always all of them (a tool added later goes last). Each group stays in one
+    /// piece, as the bar shows them in two wells: the group of the first tool comes first, each keeps its own order. The old default
     /// order, saved before the groups, becomes the new default.
     /// </summary>
     public static InkTool[] Normalize(IEnumerable<string>? saved)
@@ -30,7 +30,8 @@ public static class ToolOrder
         foreach (var t in Default)
             if (!order.Contains(t)) order.Add(t);
         if (order.SequenceEqual(OldDefault)) return Default.ToArray();
-        return order.Where(Draws).Concat(order.Where(t => !Draws(t))).ToArray();
+        bool drawFirst = Draws(order[0]);
+        return order.Where(t => Draws(t) == drawFirst).Concat(order.Where(t => Draws(t) != drawFirst)).ToArray();
     }
 
     public static List<string> Names(IEnumerable<InkTool> order) => order.Select(t => t.ToString()).ToList();
@@ -55,6 +56,13 @@ public static class ToolOrder
         list.RemoveAt(from);
         list.Insert(Math.Clamp(to, 0, list.Count), t);
         return list.ToArray();
+    }
+
+    /// <summary>The order with the two groups swapped (the shapes before the drawing tools, or back), each in its own order.</summary>
+    public static InkTool[] SwapGroups(IReadOnlyList<InkTool> order)
+    {
+        var first = Draws(order[0]);
+        return order.Where(t => Draws(t) != first).Concat(order.Where(t => Draws(t) == first)).ToArray();
     }
 
     /// <summary>The one word under a tool's icon on the bar.</summary>

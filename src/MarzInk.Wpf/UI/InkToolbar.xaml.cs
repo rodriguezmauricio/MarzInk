@@ -272,6 +272,14 @@ public partial class InkToolbar : Window
         DrawTools.Children.Clear();
         ShapeTools.Children.Clear();
         foreach (var tool in order) GroupOf(tool).Children.Add(ButtonOf(tool));
+        // The group that holds 1 comes first on the bar.
+        var (first, second) = ToolOrder.Draws(order[0]) ? (DrawWell, ShapeWell) : (ShapeWell, DrawWell);
+        int at = Tools.Children.IndexOf(CollapseButton) + 1;
+        if (Tools.Children.IndexOf(first) != at)
+        {
+            Tools.Children.Remove(first);
+            Tools.Children.Insert(at, first);
+        }
         foreach (var (button, tool) in NumberedButtons())
         {
             if (numbers.TryGetValue(button, out var badge)) badge.Text = $"{ToolOrder.NumberOf(order, tool)}";
@@ -281,7 +289,7 @@ public partial class InkToolbar : Window
                 InkTool.Balloon => $" or {ink.KeyOf(InkAction.Balloon)}", InkTool.Arrow => $" or {ink.KeyOf(InkAction.Arrow)}",
                 InkTool.Note => $" or {ink.KeyOf(InkAction.Note)}", InkTool.Text => $" or {ink.KeyOf(InkAction.Text)}", _ => "",
             };
-            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag in its group to change its number";
+            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to change its number";
         }
         SelectButton.ToolTip = $"Copy an area ({ink.KeyOf(InkAction.Select)})";
         PickButton.ToolTip = $"Pick a color ({ink.KeyOf(InkAction.Pick)})";
@@ -312,7 +320,19 @@ public partial class InkToolbar : Window
                 button.CaptureMouse();
                 button.Opacity = 0.6;
             }
-            // The slot under the pointer, along its group's row (or column when the bar stands up). A tool stays in its group.
+            // Over the other group's well: the two groups swap places, and their numbers with them.
+            var other = group == DrawTools ? ShapeWell : DrawWell;
+            var onOther = e.GetPosition(other);
+            if (onOther.X >= 0 && onOther.Y >= 0 && onOther.X < other.ActualWidth && onOther.Y < other.ActualHeight)
+            {
+                dragged = null;
+                reordering = false;
+                button.Opacity = 1;
+                button.ReleaseMouseCapture();
+                SwapGroups();
+                return;
+            }
+            // The slot under the pointer, along its group's row (or column when the bar stands up).
             double along = Vertical ? at.Y : at.X, size = Vertical ? button.ActualHeight : button.ActualWidth;
             int to = Math.Clamp((int)(along / Math.Max(1, size)), 0, group.Children.Count - 1);
             int from = group.Children.IndexOf(button);
@@ -335,6 +355,15 @@ public partial class InkToolbar : Window
             ArrangeTools();
             SetStatus($"{ToolOrder.Name(tool)} is now {ToolOrder.NumberOf(order, tool)}");
         };
+    }
+
+    /// <summary>Puts the other group first: its tools take the first numbers.</summary>
+    private void SwapGroups()
+    {
+        var order = ToolOrder.SwapGroups(ink.ToolOrder);
+        ink.SetToolOrder(order);
+        ArrangeTools();
+        SetStatus(ToolOrder.Draws(order[0]) ? "Drawing tools are now 1 to 4" : "Shapes are now 1 to 3");
     }
 
     private void On(Button button, bool on)
@@ -425,6 +454,7 @@ public partial class InkToolbar : Window
         Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
         Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
         Item("Next color", "Shift+1 to 5", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
+        Item(ToolOrder.Draws(order[0]) ? "Shapes first (1 to 3)" : "Drawing tools first (1 to 4)", "", SwapGroups);
         Line();
         Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));

@@ -39,7 +39,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Key | Does |
 |-----|------|
 | Ctrl+Alt+D | Open (press again: back to drawing, or close) |
-| 1 to 7 | Pen, highlighter, arrow, text, then frame, bubble, note (drag a tool inside its group to change its number) |
+| 1 to 7 | Pen, highlighter, arrow, text, then frame, bubble, note (numbers follow the bar: drag a tool to swap places, or onto the other group to put that group first) |
 | X | Text |
 | Ctrl+B / Ctrl+I / Ctrl+U | Bold, italic, underline (while typing a text) |
 | P / H | Pen / highlighter |

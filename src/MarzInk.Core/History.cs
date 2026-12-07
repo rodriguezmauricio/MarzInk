@@ -9,6 +9,9 @@ public sealed record ArrowData(double X1, double Y1, double X2, double Y2, strin
 /// <summary>One line drawn with the candle pen: its points (x, y, x, y...) and the line width it was drawn at.</summary>
 public sealed record CandleData(List<double> Points, double Width);
 
+/// <summary>One stamped candle pattern: its name and shape (four numbers a candle), where it sits (centre x, top y), its height and line width.</summary>
+public sealed record PatternData(string Name, List<double> Values, double X, double Top, double Height, double Width);
+
 /// <summary>
 /// One balloon, frame or sticky note, enough to put it back and edit it: for a balloon the tip (X1, Y1) and the body's
 /// corner (X2, Y2); for a frame the marked area's corners; for a note the card's corner; for a text its top left
@@ -26,6 +29,7 @@ public sealed class SessionData
     public List<ArrowData> Arrows { get; set; } = new();
     public List<NoteData> Notes { get; set; } = new();
     public List<CandleData> Candles { get; set; } = new();
+    public List<PatternData> Patterns { get; set; } = new();
 }
 
 /// <summary>One saved copy in the history folder.</summary>

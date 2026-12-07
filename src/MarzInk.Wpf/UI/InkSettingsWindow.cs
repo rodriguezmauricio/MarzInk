@@ -139,6 +139,48 @@ internal sealed class InkSettingsWindow : Window
         resetCandles.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(resetCandles);
 
+        // His own candle patterns (saved from the pattern menu): rename or remove.
+        stack.Children.Add(Heading("Your candle patterns"));
+        var patternList = new StackPanel();
+        stack.Children.Add(patternList);
+        void ShowPatterns()
+        {
+            patternList.Children.Clear();
+            var saved = host.Settings.InkCandlePatterns;
+            if (saved.Count == 0)
+            {
+                patternList.Children.Add(Note("None yet. Draw a candle line, then the pattern menu by the colors: Save my last candle line as a pattern."));
+                return;
+            }
+            foreach (var p in saved.ToList())
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+                var box = new TextBox
+                {
+                    Text = p.Name, Width = 200, FontSize = 14, Padding = new Thickness(6, 3, 6, 3), Background = Theme.Quiet,
+                    Foreground = Theme.Cream, CaretBrush = Theme.Cream, BorderThickness = new Thickness(0),
+                };
+                box.LostFocus += (_, _) =>
+                {
+                    var name = box.Text.Trim();
+                    if (name.Length == 0 || saved.Any(o => o != p && string.Equals(o.Name, name, StringComparison.OrdinalIgnoreCase))) { box.Text = p.Name; return; }
+                    if (name == p.Name) return;
+                    p.Name = name;
+                    host.SaveSoon();
+                };
+                var remove = Small("Remove", (_, _) =>
+                {
+                    saved.Remove(p);
+                    host.SaveSoon();
+                    ShowPatterns();
+                });
+                row.Children.Add(box);
+                row.Children.Add(remove);
+                patternList.Children.Add(row);
+            }
+        }
+        ShowPatterns();
+
         // Letter keys: click one, press a letter. A letter another tool had swaps with it.
         stack.Children.Add(Heading("Keys"));
         var grid = new UniformGrid { Columns = 2 };

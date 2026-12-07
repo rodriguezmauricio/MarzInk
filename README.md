@@ -14,7 +14,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
 - **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
-- **Candle pen** (key 4): drag a line and it turns into candlesticks that follow it, each opening where the last closed, with a pullback now and then; green up, red down (your own colors in Settings). Made-up candles to explain an idea, not prices.
+- **Candle pen** (key 4): drag a line and it turns into candlesticks that follow it, each opening where the last closed, with a pullback now and then; green up, red down (your own colors in Settings). Made-up candles to explain an idea, not prices. The menu by the colors stamps a named pattern (hammer, doji, engulfing, stars...) with a click, or saves your last candle line as your own pattern (rename it in Settings).
 - **Arrows stay editable**: with the arrow tool, press an arrow to move it or drag an end; a color or line size then goes to it, Backspace removes it.
 - **Text**: click and type on a see-through back that grows with the words, or drag a box first to set its size; the back is the pen color (yellow at first, black words), white or black. Title or plain text,
   bold, italic, underline, left, center or right.

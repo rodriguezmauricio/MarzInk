@@ -127,6 +127,7 @@ public partial class InkWindow : Window
         FinishNotes();
         if (PassThrough) SetPassThrough(false);
         if (t != InkTool.Select) CancelDrag();
+        if (t != InkTool.Arrow) Unpick();
         tool = t;
         SelectLayer.Visibility = t == InkTool.Select ? Visibility.Visible : Visibility.Collapsed;
         if (t == InkTool.Select) ShadeAround(null);
@@ -152,6 +153,7 @@ public partial class InkWindow : Window
             return;
         }
         color = index;
+        RecolorPicked(index);
         if (tool is InkTool.Select or InkTool.Pick) SetTool(InkTool.Pen);
         else SetTool(tool);
     }
@@ -209,6 +211,7 @@ public partial class InkWindow : Window
             manager.SaveSoon();
         }
         if (tool is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
+        ResizePicked();
         toolbar.Refresh();
         toolbar.SetStatus($"{ScreenInk.SizeNames[penSize]} line");
     }
@@ -241,6 +244,13 @@ public partial class InkWindow : Window
         }
         if (tool == InkTool.Arrow)
         {
+            if (TryGrabArrow(e.GetPosition(Ink)))
+            {
+                Ink.CaptureMouse();
+                e.Handled = true;
+                return;
+            }
+            Unpick();
             arrowOverNotes = !NoteLayer.IsHitTestVisible;
             BeginArrow(e.GetPosition(Ink));
             Ink.CaptureMouse();
@@ -265,6 +275,12 @@ public partial class InkWindow : Window
             ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
             return;
         }
+        if (editing && e.LeftButton == MouseButtonState.Pressed)
+        {
+            DragArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
+            return;
+        }
+        if (e.LeftButton != MouseButtonState.Pressed) HoverArrows(e.GetPosition(Ink));
         if (stroke == null || e.LeftButton != MouseButtonState.Pressed) return;
         NoteInputWait(e);
         ExtendStroke(e.GetPosition(Ink));
@@ -338,6 +354,7 @@ public partial class InkWindow : Window
     {
         if (placing != null) PlaceTo(e.GetPosition(Ink));
         else if (arrow != null) ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
+        else if (editing) DragArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
         else if (stroke != null) ExtendStroke(e.GetPosition(Ink));
         else return;
         Ink.ReleaseMouseCapture(); // ends the stroke or the placing through LostMouseCapture
@@ -348,6 +365,7 @@ public partial class InkWindow : Window
     {
         stroke = null;
         EndArrow();
+        EndArrowEdit();
         FinishPlacing();
     }
 
@@ -407,6 +425,7 @@ public partial class InkWindow : Window
         {
             if (pieces.Contains(stroke!)) stroke = null;
             foreach (var s in pieces.Where(Ink.Strokes.Contains).ToList()) Ink.Strokes.Remove(s);
+            UnpickIfGone();
         }
         else if (undone.Balloon is { } note)
         {
@@ -423,6 +442,7 @@ public partial class InkWindow : Window
         stroke = null;
         board.Clear();
         Ink.Strokes.Clear();
+        Unpick();
         NoteLayer.Children.Clear();
         Renumber();
     }
@@ -740,6 +760,8 @@ public partial class InkWindow : Window
             case Key.Escape when isRepeat: break; // a held Esc that left a text box mustn't go on to close
             case Key.Escape when placing != null: CancelPlacing(); break;
             case Key.Escape when arrow != null: CancelArrow(); break;
+            case Key.Escape when picked != null: Unpick(); break;
+            case Key.Back when picked != null: RemovePicked(); break;
             case Key.Escape when dragStart != null: CancelDrag(); break;
             case Key.Escape: Close(); break;
             case Key.Z when ctrl: Undo(); break;

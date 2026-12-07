@@ -3,6 +3,9 @@ namespace MarzInk.Core;
 /// <summary>The pieces of an arrow: a shaft that ends under the head, and the head's three corners.</summary>
 public readonly record struct ArrowShape(BalloonPoint Start, BalloonPoint ShaftEnd, BalloonPoint Tip, BalloonPoint Left, BalloonPoint Right);
 
+/// <summary>The part of a drawn arrow under the pointer: its tail, its head, or the line between them.</summary>
+public enum ArrowPart { None, Tail, Head, Body }
+
 /// <summary>The pure geometry of Draw on screen's arrow: a drag from the start to where the head points.</summary>
 public static class Arrows
 {
@@ -48,5 +51,44 @@ public static class Arrows
         if (length == 0) return end;
         double step = Math.PI / 4, angle = Math.Round(Math.Atan2(dy, dx) / step) * step;
         return new BalloonPoint(start.X + Math.Cos(angle) * length, start.Y + Math.Sin(angle) * length);
+    }
+
+    /// <summary>
+    /// Which part of the arrow from <paramref name="from"/> to <paramref name="to"/> (line <paramref name="width"/>) is
+    /// under <paramref name="at"/>: an end within a finger's reach takes that end, near the line moves the whole arrow.
+    /// The head wins over the tail on a very short arrow.
+    /// </summary>
+    public static ArrowPart HitPart(BalloonPoint from, BalloonPoint to, BalloonPoint at, double width)
+    {
+        double grab = Math.Max(12, width * 2 + 6);
+        if (Length(at, to) <= grab) return ArrowPart.Head;
+        if (Length(at, from) <= grab) return ArrowPart.Tail;
+        return DistanceToLine(from, to, at) <= Math.Max(8, width / 2 + 6) ? ArrowPart.Body : ArrowPart.None;
+    }
+
+    /// <summary>How far <paramref name="at"/> is from the segment between <paramref name="a"/> and <paramref name="b"/>.</summary>
+    public static double DistanceToLine(BalloonPoint a, BalloonPoint b, BalloonPoint at)
+    {
+        double dx = b.X - a.X, dy = b.Y - a.Y, lengthSquared = dx * dx + dy * dy;
+        if (lengthSquared == 0) return Length(a, at);
+        double t = Math.Clamp(((at.X - a.X) * dx + (at.Y - a.Y) * dy) / lengthSquared, 0, 1);
+        return Length(new BalloonPoint(a.X + t * dx, a.Y + t * dy), at);
+    }
+
+    /// <summary>
+    /// The arrow's ends after dragging <paramref name="part"/> by (<paramref name="dx"/>, <paramref name="dy"/>): the
+    /// line moves both ends, an end moves alone. <paramref name="snap"/> (Shift) keeps a moved end on the eight straight
+    /// directions from the other one.
+    /// </summary>
+    public static (BalloonPoint From, BalloonPoint To) Drag(ArrowPart part, BalloonPoint from, BalloonPoint to, double dx, double dy, bool snap = false)
+    {
+        BalloonPoint Move(BalloonPoint p) => new(p.X + dx, p.Y + dy);
+        return part switch
+        {
+            ArrowPart.Body => (Move(from), Move(to)),
+            ArrowPart.Head => (from, snap ? Snap(from, Move(to)) : Move(to)),
+            ArrowPart.Tail => (snap ? Snap(to, Move(from)) : Move(from), to),
+            _ => (from, to),
+        };
     }
 }

@@ -24,6 +24,13 @@ internal sealed class ArrowStroke : Stroke
     /// <summary>The head's tip moves to <paramref name="end"/>.</summary>
     public void PointTo(BalloonPoint end) => StylusPoints[1] = new StylusPoint(end.X, end.Y);
 
+    /// <summary>Both ends move (an arrow being edited).</summary>
+    public void SetEnds(BalloonPoint from, BalloonPoint to)
+    {
+        StylusPoints[0] = new StylusPoint(from.X, from.Y);
+        StylusPoints[1] = new StylusPoint(to.X, to.Y);
+    }
+
     /// <summary>A drag shorter than a few units is no arrow.</summary>
     public bool IsNothing => !Arrows.IsBigEnough(From, To);
 

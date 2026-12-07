@@ -257,6 +257,11 @@
                 <Button x:Name="SizeButton" Style="{StaticResource InkButton}" Click="Size_Click">
                     <ui:InkGlyph x:Name="SizeGlyph" Icon="Size1" />
                 </Button>
+                <Rectangle x:Name="PatternDivider" Style="{StaticResource Divider}" Margin="8,9" Visibility="Collapsed" />
+                <Button x:Name="PatternButton" Style="{StaticResource InkButton}" Width="Auto" Click="Pattern_Click" Visibility="Collapsed"
+                        ToolTip="What the candle pen makes: a line you drag, or a pattern you click to stamp">
+                    <TextBlock x:Name="PatternText" Text="Line" FontSize="12.5" Margin="10,0" VerticalAlignment="Center" />
+                </Button>
             </StackPanel>
         </Border>
         <!-- Asked once, the first time the bar is moved: open it there next time? -->

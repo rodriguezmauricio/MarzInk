@@ -262,6 +262,13 @@ public partial class InkWindow : Window
             e.Handled = true;
             return;
         }
+        if (tool == InkTool.Candles && CurrentPattern is { } pattern)
+        {
+            BeginStamp(pattern, e.GetPosition(Ink));
+            Ink.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
         NoteInputWait(e);
         BeginStroke(e.GetPosition(Ink));
         Ink.CaptureMouse();
@@ -278,6 +285,11 @@ public partial class InkWindow : Window
         if (arrow != null && e.LeftButton == MouseButtonState.Pressed)
         {
             ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
+            return;
+        }
+        if (stamp != null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            StampTo(e.GetPosition(Ink));
             return;
         }
         if (editing && e.LeftButton == MouseButtonState.Pressed)
@@ -369,6 +381,7 @@ public partial class InkWindow : Window
     private void Ink_LostMouseCapture(object sender, MouseEventArgs e)
     {
         stroke = null;
+        stamp = null;
         EndArrow();
         EndArrowEdit();
         FinishPlacing();
@@ -377,10 +390,58 @@ public partial class InkWindow : Window
     internal void EndStroke() => stroke = null;
     internal int StrokeCount => Ink.Strokes.Count;
 
-    /// <summary>The candle colors changed in Settings: every candle line draws again in them.</summary>
+    /// <summary>The candle colors changed in Settings: every candle line and pattern draws again in them.</summary>
     internal void RedrawCandles()
     {
-        foreach (var c in Ink.Strokes.OfType<CandleStroke>()) c.DrawingAttributes = c.DrawingAttributes.Clone();
+        foreach (var c in Ink.Strokes.Where(s => s is CandleStroke or PatternStroke)) c.DrawingAttributes = c.DrawingAttributes.Clone();
+    }
+
+    // ---------- Candle patterns (way B): pick one, click to stamp it, drag down to make it taller ----------
+
+    private PatternStroke? stamp; // being placed, the button still down
+    private double stampStartY;
+
+    /// <summary>The pattern the candle pen stamps, by name; null: it draws a candle line.</summary>
+    public string? PatternName { get; private set; }
+
+    internal CandlePattern? CurrentPattern => CandlePatterns.Find(PatternName, manager.Settings.InkCandlePatterns);
+
+    /// <summary>Picks what the candle pen does: a pattern's name, or null for the candle line. Takes the candle pen too.</summary>
+    public void SetPattern(string? name)
+    {
+        PatternName = CandlePatterns.Find(name, manager.Settings.InkCandlePatterns)?.Name;
+        SetTool(InkTool.Candles);
+    }
+
+    private void BeginStamp(CandlePattern pattern, Point at)
+    {
+        PatternStroke.PixelsPerDip = scale;
+        stampStartY = at.Y;
+        // A click centres the pattern on the pointer; a drag down from there sets its height.
+        stamp = new PatternStroke(pattern, new Point(at.X, at.Y - CandlePatterns.DefaultHeight / 2), CandlePatterns.DefaultHeight, Ink.DefaultDrawingAttributes.Clone());
+        current = new List<Stroke> { stamp };
+        board.Drew(current);
+        Ink.Strokes.Add(stamp);
+    }
+
+    private void StampTo(Point to)
+    {
+        if (stamp == null || to.Y - stampStartY < 12) return;
+        stamp.StylusPoints[0] = new StylusPoint(stamp.X, stampStartY);
+        stamp.StretchTo(to.Y);
+    }
+
+    /// <summary>His last candle line saved as a pattern of his own (its last candles); returns its name, or null when there is no line.</summary>
+    public string? SaveLastCandleLine()
+    {
+        if (Ink.Strokes.OfType<CandleStroke>().LastOrDefault() is not { } line) return null;
+        var saved = manager.Settings.InkCandlePatterns;
+        var name = CandlePatterns.NextName(saved.Select(p => p.Name).Concat(CandlePatterns.BuiltIn.Select(p => p.Name)));
+        if (CandlePatterns.From(name, Candles.Along(line.Path, line.DrawingAttributes.Width)) is not { } pattern) return null;
+        saved.Add(CandlePatterns.Save(pattern));
+        manager.SaveSoon();
+        Log.Info($"Draw on screen: saved candle pattern \"{name}\" ({pattern.Candles.Length} candles)");
+        return name;
     }
 
     /// <summary>

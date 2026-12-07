@@ -43,11 +43,13 @@ public partial class InkWindow
     /// <summary>Every arrow and note as data, and the free-hand strokes, as they are now.</summary>
     private SessionData Snapshot(DateTime when, out StrokeCollection freehand)
     {
-        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke)).Select(s => s.Clone()));
+        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke or PatternStroke)).Select(s => s.Clone()));
         var size = LayerSize;
         var session = new SessionData { When = when, Width = size.Width, Height = size.Height };
         foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
             session.Arrows.Add(new ArrowData(a.From.X, a.From.Y, a.To.X, a.To.Y, a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
+        foreach (var p in Ink.Strokes.OfType<PatternStroke>())
+            session.Patterns.Add(new PatternData(p.Pattern.Name, CandlePatterns.Save(p.Pattern).Values, p.X, p.Top, p.Height, p.DrawingAttributes.Width));
         foreach (var c in Ink.Strokes.OfType<CandleStroke>())
             session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width));
         foreach (var note in board.Balloons)
@@ -135,6 +137,11 @@ public partial class InkWindow
             for (int i = 0; i + 1 < c.Points.Count; i += 2) points.Add(new StylusPoint(c.Points[i] * sx, c.Points[i + 1] * sy));
             if (points.Count == 0) continue;
             restored.Add(new CandleStroke(points, new DrawingAttributes { Width = c.Width, Height = c.Width, FitToCurve = false }));
+        }
+        foreach (var p in session.Patterns ?? new())
+        {
+            if (CandlePatterns.Load(new SavedPattern { Name = p.Name, Values = p.Values }) is not { } shape) continue;
+            restored.Add(new PatternStroke(shape, new Point(p.X * sx, p.Top * sy), p.Height * sy, new DrawingAttributes { Width = p.Width, Height = p.Width, FitToCurve = false }));
         }
         if (restored.Count > 0)
         {

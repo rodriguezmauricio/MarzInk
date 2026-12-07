@@ -170,6 +170,8 @@ public partial class InkToolbar : Window
         PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Frame or InkTool.Balloon or InkTool.Text ? Visibility.Visible : Visibility.Collapsed;
         SizeButton.Visibility = SizeDivider.Visibility = notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
+        PatternButton.Visibility = PatternDivider.Visibility = ink.Tool == InkTool.Candles ? Visibility.Visible : Visibility.Collapsed;
+        PatternText.Text = ink.PatternName == null ? "Line  \u25BE" : $"{ink.PatternName}  \u25BE";
         SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} ({ink.KeyOf(InkAction.LineSize)})";
         On(ModeButton, ink.IsFrozen);
         ModeButton.ToolTip = ink.IsFrozen ? $"Back to live ({ink.KeyOf(InkAction.Freeze)})" : $"Freeze ({ink.KeyOf(InkAction.Freeze)})";
@@ -514,6 +516,36 @@ public partial class InkToolbar : Window
     private void Mode_Click(object sender, RoutedEventArgs e) => ink.SetFrozen(!ink.IsFrozen);
     private void Apps_Click(object sender, RoutedEventArgs e) => ink.SetPassThrough(!ink.PassThrough);
     private void Size_Click(object sender, RoutedEventArgs e) => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize));
+
+    /// <summary>The candle pen's menu: draw a line, stamp a known pattern or one of his, or save his last line as a pattern.</summary>
+    private void Pattern_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { Style = (Style)Resources["BarMenu"], PlacementTarget = PatternButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        void Item(string header, Action run, bool on = false, bool enabled = true)
+        {
+            var item = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = header, IsChecked = on, IsEnabled = enabled };
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+        }
+        void Line() => menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
+        Item("Line (drag)", () => ink.SetPattern(null), ink.PatternName == null);
+        Line();
+        foreach (var p in CandlePatterns.BuiltIn) Item(p.Name, () => ink.SetPattern(p.Name), ink.PatternName == p.Name);
+        var mine = ink.Host.Settings.InkCandlePatterns.Select(CandlePatterns.Load).Where(p => p != null).ToList();
+        if (mine.Count > 0)
+        {
+            Line();
+            foreach (var p in mine) Item(p!.Name, () => ink.SetPattern(p.Name), ink.PatternName == p.Name);
+        }
+        Line();
+        Item("Save my last candle line as a pattern", () =>
+        {
+            var name = ink.SaveLastCandleLine();
+            SetStatus(name == null ? "Draw a candle line first" : $"Saved as \"{name}\". Rename it in Settings");
+            if (name != null) ink.SetPattern(name);
+        });
+        menu.IsOpen = true;
+    }
     private void Save_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null, save: true);
     private void Close_Click(object sender, RoutedEventArgs e) => ink.Close();
 }

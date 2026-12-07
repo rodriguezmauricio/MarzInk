@@ -35,11 +35,13 @@ internal sealed class CandleStroke : Stroke
 
     public List<(double X, double Y)> Path => StylusPoints.Select(p => (p.X, p.Y)).ToList();
 
-    protected override void DrawCore(DrawingContext dc, DrawingAttributes attributes)
+    protected override void DrawCore(DrawingContext dc, DrawingAttributes attributes) => Paint(dc, Candles.Along(Path, attributes.Width), attributes.Width);
+
+    /// <summary>Draws candles: a wick and a body each, green up and red down (or his own colors).</summary>
+    internal static void Paint(DrawingContext dc, IEnumerable<Candle> candles, double width)
     {
-        double width = attributes.Width;
         double wick = Math.Clamp(width * 0.35, 1.2, 3);
-        foreach (var c in Candles.Along(Path, width))
+        foreach (var c in candles)
         {
             var brush = BrushOf(c.Up ? Candles.UpColor : Candles.DownColor);
             dc.DrawLine(new Pen(brush, wick), new Point(c.X, c.High), new Point(c.X, c.Low));

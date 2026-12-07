@@ -53,6 +53,9 @@ public sealed class InkSettings
     public string InkCandleUp { get; set; } = Candles.DefaultUp;
     public string InkCandleDown { get; set; } = Candles.DefaultDown;
 
+    /// <summary>Candle patterns he saved from his own lines (Pattern menu > Save my last candle line).</summary>
+    public List<SavedPattern> InkCandlePatterns { get; set; } = new();
+
     /// <summary>The user's letter keys (action name to letter, see <see cref="KeyMap"/>); missing ones are the usual keys.</summary>
     public Dictionary<string, string> InkKeys { get; set; } = KeyMap.ToSaved(KeyMap.Defaults);
 
@@ -82,6 +85,7 @@ public sealed class InkSettings
         s.InkToolOrder = ToolOrder.Names(order, first);
         s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
         s.InkCandleUp = ScreenInk.IsHex(s.InkCandleUp) ? s.InkCandleUp.Trim().ToUpperInvariant() : Candles.DefaultUp;
+        s.InkCandlePatterns = (s.InkCandlePatterns ?? new()).Where(p => CandlePatterns.Load(p) != null).Take(50).ToList();
         s.InkCandleDown = ScreenInk.IsHex(s.InkCandleDown) ? s.InkCandleDown.Trim().ToUpperInvariant() : Candles.DefaultDown;
         s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
         return s;

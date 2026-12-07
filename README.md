@@ -15,7 +15,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
 - **Arrows stay editable**: with the arrow tool, press an arrow to move it or drag an end; a color or line size then goes to it, Backspace removes it.
-- **Text**: click and type right on the screen, or drag a box first for a see-through back, white or black. Title or plain text,
+- **Text**: click and type on a see-through back that grows with the words, or drag a box first to set its size; white or black back. Title or plain text,
   bold, italic, underline, left, center or right.
 - **Live or frozen**: draw over moving apps, or freeze a still of the screen first.
 - **Use apps** without closing: clicks go through to the apps, your drawing stays. Hold Ctrl for a quick click, and

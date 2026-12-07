@@ -5,8 +5,8 @@ using MarzInk.Core;
 namespace MarzInk.UI;
 
 /// <summary>
-/// A text in Draw on screen (the text tool): a click types plain words right on the screen with a thin edge around the
-/// letters, a drag makes a box with a see-through back. Back and edge are white (the usual) or black (the strip's
+/// A text in Draw on screen (the text tool): a click types words on a back that grows with them, a drag makes a box of
+/// that size with the same see-through back. Back and edge are white (the usual) or black (the strip's
 /// last button); the words take the pen's hue, made to read on that back. Either can be a title or plain text, bold, italic,
 /// underlined, lined up left, center or right (the small strip by it while typing, or Ctrl+B, I, U). Its words take
 /// the pen's color (Shift+1 to 5 while typing). It takes no number and moves by dragging; a click types in it again.
@@ -37,6 +37,7 @@ internal sealed class InkLabel : InkNote
     private FormattedText layout;
     private Brush words = Brushes.White;
     private double draggedHeight;
+    private bool hugs; // a click's box: as wide as the words, not a dragged width
     private BalloonRect grabbedArea;
 
     public InkLabel(BalloonPoint anchor, int color, Func<Size> screen, double pixelsPerDip) : base(screen, pixelsPerDip)
@@ -53,7 +54,7 @@ internal sealed class InkLabel : InkNote
     /// <summary>The words' corner and, for a box, its size (for plain words: where they are, as laid out).</summary>
     public BalloonRect Area { get; private set; }
 
-    /// <summary>A box behind the words (dragged out), or plain words (a click).</summary>
+    /// <summary>A back behind the words: always for a new text (a click's back hugs the words); false only for plain words from older copies.</summary>
     public bool Boxed { get; private set; }
 
     public TextLook Look { get; private set; }
@@ -99,22 +100,23 @@ internal sealed class InkLabel : InkNote
     public override void PlaceAt(BalloonPoint pointer)
     {
         var size = screen();
-        bool box = TextLabels.IsBox(anchor, pointer);
-        if (box != Boxed)
+        // His ask (7 Dec 2026): a click gets a back too, one that grows with the words; a drag sets the box's size.
+        hugs = !TextLabels.IsBox(anchor, pointer);
+        if (!Boxed)
         {
-            Boxed = box;
-            SetInk(Color); // readable on the box, or as picked on the screen
+            Boxed = true;
+            SetInk(Color); // readable on the back
         }
-        if (Boxed)
+        if (hugs)
+        {
+            draggedHeight = 0;
+            Area = new BalloonRect(anchor.X, anchor.Y, 0, 0);
+        }
+        else
         {
             var area = TextLabels.Box(anchor, pointer, size.Width, size.Height);
             draggedHeight = area.Height;
             Area = area;
-        }
-        else
-        {
-            draggedHeight = 0;
-            Area = new BalloonRect(anchor.X, anchor.Y, 0, 0);
         }
         TextChanged();
     }
@@ -123,6 +125,7 @@ internal sealed class InkLabel : InkNote
     public void Restore(bool boxed, double width, double height)
     {
         Boxed = boxed;
+        hugs = false;
         draggedHeight = boxed ? height : 0;
         Area = Area with { Width = boxed ? width : 0, Height = draggedHeight };
         SetInk(Color);
@@ -135,11 +138,18 @@ internal sealed class InkLabel : InkNote
         Reposition();
     }
 
-    private double WrapWidth => Boxed ? Area.Width - 2 * TextLabels.Pad : TextLabels.WrapWidth(Area.X, screen().Width);
+    private double WrapWidth => Boxed && !hugs ? Area.Width - 2 * TextLabels.Pad : TextLabels.WrapWidth(Area.X, screen().Width);
 
     protected override void TextChanged()
     {
-        if (Boxed)
+        if (Boxed && hugs)
+        {
+            // The back hugs the words: as wide as the longest line (at least a few letters), wrapping at the screen's edge.
+            double w = Math.Min(Math.Max(Format(Text, 0).WidthIncludingTrailingWhitespace, FontSize * 3), WrapWidth);
+            layout = Format(Text, w);
+            Area = Area with { Width = w + 2 * TextLabels.Pad, Height = TextLabels.BoxHeight(0, layout.Height) };
+        }
+        else if (Boxed)
         {
             layout = Format(Text, WrapWidth);
             Area = Area with { Height = TextLabels.BoxHeight(draggedHeight, layout.Height) };
@@ -178,7 +188,7 @@ internal sealed class InkLabel : InkNote
     {
         if (editor != null)
         {
-            editor.Width = (Boxed ? WrapWidth : TextLabels.WrapWidth(Area.X, screen().Width)) + 4;
+            editor.Width = WrapWidth + 4;
             SetLeft(editor, TextOrigin.X - 2);
             SetTop(editor, TextOrigin.Y);
         }

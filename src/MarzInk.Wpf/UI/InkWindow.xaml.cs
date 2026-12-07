@@ -670,7 +670,7 @@ public partial class InkWindow : Window
         Hide();
         try
         {
-            string? saved = save ? SavePng(image) : null;
+            string? saved = save || manager.Settings.InkSaveEveryCopy ? SavePng(image) : null;
             if (save && saved == null)
             {
                 done = false;
@@ -682,16 +682,17 @@ public partial class InkWindow : Window
             RememberInHistory(shot, image);
             int frames = board.Balloons.OfType<InkFrame>().Count(), stickies = board.Balloons.OfType<InkSticky>().Count();
             Log.Info($"Draw on screen: copied {r.Width}x{r.Height} px with {Ink.Strokes.Count} stroke(s), {board.Balloons.Count - frames - stickies} balloon(s), {frames} frame(s) and {stickies} sticky note(s)");
-            if (saved != null)
+            string where = saved == null ? "" : ScreenInk.FriendlyFolder(System.IO.Path.GetDirectoryName(saved) ?? "", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+            if (save && saved != null)
             {
                 // Saving is a checkpoint: the drawing stays open to keep working on.
                 done = false;
                 Reappear();
-                toolbar.SetStatus($"Saved in {ScreenInk.FriendlyFolder(System.IO.Path.GetDirectoryName(saved) ?? "", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))} and copied. Right-click the bar to open it");
+                toolbar.SetStatus($"Saved in {where} and copied. Right-click the bar to open it");
                 return;
             }
             toolbar.ShowOn(screen, scale);
-            toolbar.SetStatus("Copied. Open it again from Recent (right-click)");
+            toolbar.SetStatus(saved != null ? $"Copied, and saved in {where}" : "Copied. Open it again from Recent (right-click)");
         }
         catch (Exception ex)
         {

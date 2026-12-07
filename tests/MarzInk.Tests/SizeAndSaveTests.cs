@@ -58,4 +58,13 @@ public class SizeAndSaveTests
         Assert.Equal(@"D:\Shots", ScreenInk.FriendlyFolder(@"D:\Shots", @"C:\Users\me\Pictures"));
         Assert.Equal(@"C:\Users\me\PicturesOld", ScreenInk.FriendlyFolder(@"C:\Users\me\PicturesOld", @"C:\Users\me\Pictures"));
     }
+
+    [Fact]
+    public void Every_copy_is_saved_unless_turned_off()
+    {
+        Assert.True(new InkSettings().InkSaveEveryCopy);
+        var store = new SettingsStore(Path.Combine(Path.GetTempPath(), "marzink-test-" + Guid.NewGuid().ToString("N")));
+        store.Save(new InkSettings { InkSaveEveryCopy = false });
+        Assert.False(store.Load().InkSaveEveryCopy);
+    }
 }

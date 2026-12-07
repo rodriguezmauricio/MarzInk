@@ -21,7 +21,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Use apps** without closing: clicks go through to the apps, your drawing stays. Hold Ctrl for a quick click, and
   the mouse wheel always scrolls the app under the pointer.
 - **Live means live**: videos and browsers keep playing under the drawing.
-- **Copy area** or **copy all** to the clipboard as an image, or **save** it as a PNG in Pictures\MarzInk. Right-click the bar to open that folder or the last 10 copies (%AppData%\MarzInk\history). MarzInk's own toolbar never shows up in the picture.
+- **Copy area** or **copy all** to the clipboard as an image, or **save** it as a PNG in Pictures\MarzInk. Every copy is saved there too (Settings can turn it off). Right-click the bar to open that folder or the last 10 copies (%AppData%\MarzInk\history). MarzInk's own toolbar never shows up in the picture.
 - **Three line sizes** for the pen, highlighter and arrows.
 - **Color picker** with a loupe, to grab any color on the screen.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.

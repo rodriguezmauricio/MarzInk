@@ -15,24 +15,56 @@ public static class ToolOrder
     /// <summary>The bar's two groups of numbered tools: what draws (pen, highlighter, arrow, text) and the shapes (frame, bubble, note).</summary>
     public static bool Draws(InkTool tool) => tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Text;
 
+    /// <summary>Between the two groups in a saved order: the tools before it sit in the first well, the rest in the second.</summary>
+    public const string Break = "|";
+
     /// <summary>
-    /// A saved order made safe: unknown names and repeats are dropped, and any numbered tool missing is added at the
-    /// end in its default place, so there are always all of them (a tool added later goes last). Each group stays in one
-    /// piece, as the bar shows them in two wells: the group of the first tool comes first, each keeps its own order. The old default
-    /// order, saved before the groups, becomes the new default.
+    /// A saved order made safe, with how many tools sit in the first group. Unknown names and repeats are dropped and any
+    /// numbered tool missing is added at the end, so there are always all of them; each group keeps at least one tool.
+    /// An order saved without a <see cref="Break"/> (before tools could move between groups) is split by kind: the
+    /// group of the first tool, then the other; the old out-of-the-box order becomes the new default.
     /// </summary>
-    public static InkTool[] Normalize(IEnumerable<string>? saved)
+    public static (InkTool[] Order, int First) Layout(IEnumerable<string>? saved)
     {
+        var names = (saved ?? Array.Empty<string>()).ToList();
+        int cut = names.IndexOf(Break);
         var order = new List<InkTool>();
-        foreach (var name in saved ?? Array.Empty<string>())
-            if (Enum.TryParse<InkTool>(name, ignoreCase: true, out var t) && Default.Contains(t) && !order.Contains(t))
+        int first = 0;
+        for (int i = 0; i < names.Count; i++)
+        {
+            if (i == cut) { first = order.Count; continue; }
+            if (Enum.TryParse<InkTool>(names[i], ignoreCase: true, out var t) && Default.Contains(t) && !order.Contains(t))
                 order.Add(t);
+        }
         foreach (var t in Default)
             if (!order.Contains(t)) order.Add(t);
-        if (order.SequenceEqual(OldDefault)) return Default.ToArray();
-        bool drawFirst = Draws(order[0]);
-        return order.Where(t => Draws(t) == drawFirst).Concat(order.Where(t => Draws(t) != drawFirst)).ToArray();
+        if (cut < 0)
+        {
+            if (order.SequenceEqual(OldDefault)) return (Default.ToArray(), DefaultFirst);
+            bool drawFirst = Draws(order[0]);
+            var grouped = order.Where(t => Draws(t) == drawFirst).Concat(order.Where(t => Draws(t) != drawFirst)).ToArray();
+            return (grouped, grouped.TakeWhile(t => Draws(t) == drawFirst).Count());
+        }
+        return (order.ToArray(), Math.Clamp(first, 1, order.Count - 1));
     }
+
+    /// <summary>How many tools the first group holds out of the box (pen, highlighter, arrow, text).</summary>
+    public const int DefaultFirst = 4;
+
+    /// <summary>The order of a saved list (see <see cref="Layout"/>), without its split.</summary>
+    public static InkTool[] Normalize(IEnumerable<string>? saved) => Layout(saved).Order;
+
+    /// <summary>The order to save, with the <see cref="Break"/> after the first <paramref name="first"/> tools.</summary>
+    public static List<string> Names(IEnumerable<InkTool> order, int first)
+    {
+        var names = Names(order);
+        names.Insert(Math.Clamp(first, 0, names.Count), Break);
+        return names;
+    }
+
+    /// <summary>The two groups swapped: the second group's tools come first and take the first numbers.</summary>
+    public static (InkTool[] Order, int First) SwapGroups(IReadOnlyList<InkTool> order, int first) =>
+        (order.Skip(first).Concat(order.Take(first)).ToArray(), order.Count - first);
 
     public static List<string> Names(IEnumerable<InkTool> order) => order.Select(t => t.ToString()).ToList();
 
@@ -56,13 +88,6 @@ public static class ToolOrder
         list.RemoveAt(from);
         list.Insert(Math.Clamp(to, 0, list.Count), t);
         return list.ToArray();
-    }
-
-    /// <summary>The order with the two groups swapped (the shapes before the drawing tools, or back), each in its own order.</summary>
-    public static InkTool[] SwapGroups(IReadOnlyList<InkTool> order)
-    {
-        var first = Draws(order[0]);
-        return order.Where(t => Draws(t) != first).Concat(order.Where(t => Draws(t) == first)).ToArray();
     }
 
     /// <summary>The one word under a tool's icon on the bar.</summary>

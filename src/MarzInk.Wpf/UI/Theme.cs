@@ -18,6 +18,11 @@ internal static class Theme
     public static readonly Brush Accent = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0x5B, 0x1F)));     // --acc
     public static readonly Brush OnAccent = Freeze(new SolidColorBrush(Color.FromRgb(0x0A, 0x09, 0x07)));   // --on-acc
     public static readonly Brush ActiveFill = Freeze(new SolidColorBrush(Color.FromArgb(0x24, 0xFF, 0x5B, 0x1F))); // --acc-soft
+    /// <summary>The tool that is on, on the bar and the strips: a light orange tint, so its ember icon and word stay
+    /// above 4.5:1 contrast (the 14% tint left the small word at 4.4).</summary>
+    public static readonly Brush ToolOn = Freeze(new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0x5B, 0x1F)));
+    /// <summary>A tool's number key in its corner: 5.4:1 on the bar's well (t4 was 3.5).</summary>
+    public static readonly Brush Number = Freeze(new SolidColorBrush(Color.FromRgb(0xA3, 0x9B, 0x85)));
     public static readonly Brush Quiet = Freeze(new SolidColorBrush(Color.FromArgb(0x29, 0xE9, 0xE1, 0xCF)));
     public static readonly Brush Line = Freeze(new SolidColorBrush(Color.FromArgb(0x1F, 0xE9, 0xE1, 0xCF)));
 

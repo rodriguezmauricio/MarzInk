@@ -187,8 +187,6 @@ public partial class InkToolbar : Window
         (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (NoteButton, InkTool.Note),
     };
 
-    /// <summary>The group a numbered tool sits in on the bar: drawing tools or shapes.</summary>
-    private StackPanel GroupOf(InkTool tool) => ToolOrder.Draws(tool) ? DrawTools : ShapeTools;
 
     // ---------- Faces: the icon, a short word under it, and the number key on the numbered tools ----------
 
@@ -229,7 +227,7 @@ public partial class InkToolbar : Window
         }
         if (numbered)
         {
-            number = new TextBlock { FontSize = 8.5, FontFamily = new FontFamily("Cascadia Mono, Consolas"), Foreground = Theme.Faint, IsHitTestVisible = false };
+            number = new TextBlock { FontSize = 8.5, FontFamily = new FontFamily("Cascadia Mono, Consolas"), Foreground = Theme.Number, IsHitTestVisible = false };
             numbers[button] = number;
             face.Children.Add(number);
         }
@@ -276,17 +274,11 @@ public partial class InkToolbar : Window
     public void ArrangeTools()
     {
         var order = ink.ToolOrder;
+        int split = ink.ToolGroupFirst;
         DrawTools.Children.Clear();
         ShapeTools.Children.Clear();
-        foreach (var tool in order) GroupOf(tool).Children.Add(ButtonOf(tool));
-        // The group that holds 1 comes first on the bar.
-        var (first, second) = ToolOrder.Draws(order[0]) ? (DrawWell, ShapeWell) : (ShapeWell, DrawWell);
-        int at = Tools.Children.IndexOf(CollapseButton) + 1;
-        if (Tools.Children.IndexOf(first) != at)
-        {
-            Tools.Children.Remove(first);
-            Tools.Children.Insert(at, first);
-        }
+        // The first group (keys 1 and on) is the first well, the rest the second; a tool can sit in either.
+        for (int i = 0; i < order.Length; i++) (i < split ? DrawTools : ShapeTools).Children.Add(ButtonOf(order[i]));
         foreach (var (button, tool) in NumberedButtons())
         {
             if (numbers.TryGetValue(button, out var badge)) badge.Text = $"{ToolOrder.NumberOf(order, tool)}";
@@ -296,7 +288,7 @@ public partial class InkToolbar : Window
                 InkTool.Balloon => $" or {ink.KeyOf(InkAction.Balloon)}", InkTool.Arrow => $" or {ink.KeyOf(InkAction.Arrow)}",
                 InkTool.Note => $" or {ink.KeyOf(InkAction.Note)}", InkTool.Text => $" or {ink.KeyOf(InkAction.Text)}", _ => "",
             };
-            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to change its number";
+            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to move it (also to the other group)";
         }
         SelectButton.ToolTip = $"Copy an area ({ink.KeyOf(InkAction.Select)})";
         PickButton.ToolTip = $"Pick a color ({ink.KeyOf(InkAction.Pick)})";
@@ -309,43 +301,42 @@ public partial class InkToolbar : Window
 
     private void HookDrag(Button button, InkTool tool)
     {
-        var group = GroupOf(tool);
+        StackPanel Group() => (StackPanel)button.Parent;
         button.PreviewMouseLeftButtonDown += (_, e) =>
         {
             dragged = button;
-            dragFrom = e.GetPosition(group);
+            dragFrom = e.GetPosition(this);
             reordering = false;
         };
         button.PreviewMouseMove += (_, e) =>
         {
             if (dragged != button || e.LeftButton != MouseButtonState.Pressed) return;
-            var at = e.GetPosition(group);
-            if (!reordering && (at - dragFrom).Length < 6) return;
+            if (!reordering && (e.GetPosition(this) - dragFrom).Length < 6) return;
             if (!reordering)
             {
                 reordering = true;
                 button.CaptureMouse();
                 button.Opacity = 0.6;
             }
-            // Over the other group's well: the two groups swap places, and their numbers with them.
-            var other = group == DrawTools ? ShapeWell : DrawWell;
-            var onOther = e.GetPosition(other);
-            if (onOther.X >= 0 && onOther.Y >= 0 && onOther.X < other.ActualWidth && onOther.Y < other.ActualHeight)
+            var group = Group();
+            // Over the other group's well: the tool moves into that group (a group always keeps one tool).
+            var other = group == DrawTools ? ShapeTools : DrawTools;
+            var otherWell = other == DrawTools ? DrawWell : ShapeWell;
+            var onOther = e.GetPosition(otherWell);
+            if (group.Children.Count > 1 && onOther.X >= 0 && onOther.Y >= 0 && onOther.X < otherWell.ActualWidth && onOther.Y < otherWell.ActualHeight)
             {
-                dragged = null;
-                reordering = false;
-                button.Opacity = 1;
-                button.ReleaseMouseCapture();
-                SwapGroups();
+                group.Children.Remove(button);
+                other.Children.Insert(SlotIn(other, e.GetPosition(other), button, other.Children.Count), button);
+                button.CaptureMouse(); // taking it out of the row drops the capture
                 return;
             }
             // The slot under the pointer, along its group's row (or column when the bar stands up).
-            double along = Vertical ? at.Y : at.X, size = Vertical ? button.ActualHeight : button.ActualWidth;
-            int to = Math.Clamp((int)(along / Math.Max(1, size)), 0, group.Children.Count - 1);
+            int to = SlotIn(group, e.GetPosition(group), button, group.Children.Count - 1);
             int from = group.Children.IndexOf(button);
             if (to == from) return;
             group.Children.RemoveAt(from);
             group.Children.Insert(to, button);
+            button.CaptureMouse();
         };
         button.PreviewMouseLeftButtonUp += (_, e) =>
         {
@@ -358,28 +349,37 @@ public partial class InkToolbar : Window
             button.ReleaseMouseCapture();
             var order = DrawTools.Children.OfType<Button>().Concat(ShapeTools.Children.OfType<Button>())
                 .Select(b => NumberedButtons().First(n => n.Button == b).Tool).ToArray();
-            ink.SetToolOrder(order);
+            ink.SetToolOrder(order, DrawTools.Children.Count);
             ArrangeTools();
             SetStatus($"{ToolOrder.Name(tool)} is now {ToolOrder.NumberOf(order, tool)}");
         };
     }
 
-    /// <summary>Puts the other group first: its tools take the first numbers.</summary>
+    /// <summary>The slot under <paramref name="at"/> in a group's row (or column), from 0 to <paramref name="last"/>.</summary>
+    private int SlotIn(StackPanel group, Point at, Button button, int last)
+    {
+        double along = Vertical ? at.Y : at.X, size = Vertical ? button.ActualHeight : button.ActualWidth;
+        return Math.Clamp((int)(along / Math.Max(1, size)), 0, Math.Max(0, last));
+    }
+
+    /// <summary>Puts the second group first: its tools take the first numbers.</summary>
     private void SwapGroups()
     {
-        var order = ToolOrder.SwapGroups(ink.ToolOrder);
-        ink.SetToolOrder(order);
+        var (order, first) = ToolOrder.SwapGroups(ink.ToolOrder, ink.ToolGroupFirst);
+        ink.SetToolOrder(order, first);
         ArrangeTools();
-        SetStatus(ToolOrder.Draws(order[0]) ? "Drawing tools are now 1 to 4" : "Shapes are now 1 to 3");
+        SetStatus($"Groups swapped: {ToolOrder.Name(order[0])} is now 1");
     }
 
     private void On(Button button, bool on)
     {
-        button.Background = on ? Theme.ActiveFill : Brushes.Transparent;
+        button.Background = on ? Theme.ToolOn : Brushes.Transparent;
         // The screen tools are quieter (grey) when off; the drawing tools and shapes are cream.
         bool quiet = button == SelectButton || button == PickButton || button == ModeButton || button == AppsButton;
         button.Foreground = on ? Theme.Ember : quiet ? Theme.Meta : Theme.Cream;
-        if (numbers.TryGetValue(button, out var badge)) badge.Foreground = on ? Theme.Ember : Theme.Faint;
+        if (numbers.TryGetValue(button, out var badge)) badge.Foreground = on ? Theme.Ember : Theme.Number;
+        // The word of the tool that is on reads at full strength (5.8:1 on the tint); the others are a little softer.
+        foreach (var face in faces.Where(f => f.Button == button && f.Word != null)) face.Word!.Opacity = on ? 1 : 0.8;
     }
 
     /// <summary>A short message under the tools, gone after a moment.</summary>
@@ -461,7 +461,7 @@ public partial class InkToolbar : Window
         Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
         Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
         Item("Next color", "Shift+1 to 5", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
-        Item(ToolOrder.Draws(order[0]) ? "Shapes first (1 to 3)" : "Drawing tools first (1 to 4)", "", SwapGroups);
+        Item("Swap the two groups", "", SwapGroups);
         Line();
         Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));

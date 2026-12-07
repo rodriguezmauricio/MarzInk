@@ -21,7 +21,7 @@ public partial class HelpWindow : Window
             ("Edit an arrow", "Arrow tool on, press an arrow: drag its line to move it or an end to point it elsewhere. A color or line size then goes to it; Backspace removes it."),
             ("Colors", "With a frame or bubble on, a color paints its line and box. The words turn dark or light to read."),
             ("Draw over", "Hold Shift and press on a frame or bubble: you draw over it instead of moving it."),
-            ("Numbers", "Numbers follow the bar: drag a tool to swap places (and numbers), or onto the other group to put that group first."),
+            ("Numbers", "Numbers follow the bar: drag a tool to a new place, even into the other group. Right-click the bar to swap the two groups."),
             ("Use apps", "Hold Ctrl to click the apps under the drawing. The wheel always scrolls them."),
             ("Closed by mistake?", "Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes)."),
             ("The bar", "Drag it by its dots; near an edge it snaps on. The arrow by the dots folds it. Settings: the slider icon."),

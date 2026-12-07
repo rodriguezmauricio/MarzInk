@@ -56,8 +56,8 @@ internal sealed class InkFormatStrip : Border
         }).ToArray();
 
         swatch = new Rectangle { Width = 14, Height = 14, RadiusX = 3, RadiusY = 3, StrokeThickness = 1, Stroke = Theme.Rim };
-        back = new Button { Style = buttonStyle, Width = 30, Height = 28, Content = swatch, ToolTip = "Back: white or black" };
-        back.Click += (_, _) => choose(look = look with { Dark = !look.Dark });
+        back = new Button { Style = buttonStyle, Width = 30, Height = 28, Content = swatch, ToolTip = "Back: its own color, white or black" };
+        back.Click += (_, _) => choose(look = TextLabels.NextBack(look));
 
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(title);
@@ -83,7 +83,7 @@ internal sealed class InkFormatStrip : Border
     private static Rectangle Divider() => new() { Width = 1, Fill = Theme.Line, Margin = new Thickness(4, 6, 4, 6) };
 
     /// <summary>Shows the strip with what is on.</summary>
-    public void Show(TextLook current)
+    public void Show(TextLook current, string inkHex)
     {
         look = current;
         On(title, look.Title);
@@ -91,7 +91,7 @@ internal sealed class InkFormatStrip : Border
         On(italic, look.Italic);
         On(underline, look.Underline);
         for (int i = 0; i < aligns.Length; i++) On(aligns[i], (int)look.Align == i);
-        swatch.Fill = look.Dark ? Swatch(InkText.Graphite) : Swatch(TextLabels.Paper);
+        swatch.Fill = Swatch(TextLabels.Ground(look, inkHex));
         Visibility = Visibility.Visible;
     }
 

@@ -16,7 +16,13 @@ public sealed class InkSettings
     public TextPlace InkTextPlace { get; set; } = TextPlace.Bottom;
 
     /// <summary>Which of <see cref="InkText.Tones"/> the words use (C cycles it). The last choice.</summary>
-    public int InkTextTone { get; set; }
+    public int InkTextTone { get; set; } = YellowTone;
+
+    /// <summary>Yellow, the usual color of every tool since 7 Dec 2026 (his ask): tone 2 for frames and balloons, pen color 1.</summary>
+    public const int YellowTone = 2, YellowColor = 1;
+
+    /// <summary>The one-time move to yellow was done (older settings files had orange frames as the usual).</summary>
+    public bool InkYellowDone { get; set; }
 
     /// <summary>Line size for the pen, highlighter and arrows (index into <see cref="ScreenInk.SizeNames"/>). The last choice.</summary>
     public int InkPenSize { get; set; } = ScreenInk.DefaultSize;
@@ -57,6 +63,11 @@ public sealed class InkSettings
     {
         s.InkHotkey = Hotkey.Normalize(s.InkHotkey, Hotkey.InkDefault);
         s.InkTextPlace = InkText.ValidPlace(s.InkTextPlace);
+        if (!s.InkYellowDone)
+        {
+            s.InkTextTone = YellowTone; // once: the old usual (orange) becomes yellow; later choices stay
+            s.InkYellowDone = true;
+        }
         s.InkTextTone = InkText.ClampTone(s.InkTextTone);
         s.InkPenSize = ScreenInk.ClampSize(s.InkPenSize);
         s.SaveFolder = (s.SaveFolder ?? "").Trim();

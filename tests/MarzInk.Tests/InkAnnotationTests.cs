@@ -132,13 +132,26 @@ public class InkAnnotationTests
     [Fact]
     public void The_choices_are_saved_and_a_damaged_one_is_put_right()
     {
-        var s = new InkSettings { InkTextPlace = (TextPlace)99, InkTextTone = 77 };
+        var s = new InkSettings { InkTextPlace = (TextPlace)99, InkTextTone = 77, InkYellowDone = true };
         InkSettings.Sanitize(s);
         Assert.Equal(TextPlace.Bottom, s.InkTextPlace);
         Assert.Equal(InkText.Tones.Length - 1, s.InkTextTone);
         var fresh = new InkSettings();
         Assert.Equal(TextPlace.Bottom, fresh.InkTextPlace);
-        Assert.Equal(0, fresh.InkTextTone);
+        Assert.Equal(InkSettings.YellowTone, fresh.InkTextTone);
+    }
+
+    [Fact]
+    public void Every_tool_starts_yellow_and_an_old_orange_choice_moves_once()
+    {
+        Assert.Equal("Yellow", InkText.ToneName(InkSettings.YellowTone));
+        Assert.Equal(ScreenInk.DefaultColors[InkSettings.YellowColor], InkText.Tones[InkSettings.YellowTone]);
+        Assert.Equal(InkText.Graphite, InkText.WordsOn(InkSettings.YellowTone)); // black words on the yellow box
+        var old = InkSettings.Sanitize(new InkSettings { InkTextTone = 0 }); // a file from before: orange
+        Assert.Equal(InkSettings.YellowTone, old.InkTextTone);
+        Assert.True(old.InkYellowDone);
+        old.InkTextTone = 4; // he picks blue later: it stays
+        Assert.Equal(4, InkSettings.Sanitize(old).InkTextTone);
     }
 
     // ---------- Text colors ----------

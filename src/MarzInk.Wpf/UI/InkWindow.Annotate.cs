@@ -17,7 +17,7 @@ public partial class InkWindow
     private BalloonPoint arrowStart;
 
     private readonly InkFormatStrip formatStrip;
-    private TextLook textLook;
+    private TextLook textLook = TextLabels.Usual;
 
     public TextPlace TextPlace => textPlace;
 
@@ -78,7 +78,7 @@ public partial class InkWindow
         if (typing is InkLabel { WordsBox: { } words } label)
         {
             strip.Visibility = Visibility.Collapsed;
-            formatStrip.Show(label.Look);
+            formatStrip.Show(label.Look, ScreenInk.Colors[label.Color]);
             formatStrip.PlaceBy(words, LayerSize);
             return;
         }

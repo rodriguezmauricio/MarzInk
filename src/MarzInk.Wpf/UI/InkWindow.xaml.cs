@@ -28,7 +28,7 @@ public partial class InkWindow : Window
     private double scale = 1;
     private BitmapSource? frozen;
     private InkTool tool = InkTool.Frame;
-    private int color;
+    private int color = InkSettings.YellowColor; // pen, marker, arrow and notes start yellow (his ask, 7 Dec 2026)
     private int penSize;
     private Point? dragStart;
     private bool done, interactive;

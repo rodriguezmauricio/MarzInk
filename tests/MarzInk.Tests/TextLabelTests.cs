@@ -79,4 +79,32 @@ public class TextLabelTests
         foreach (var hex in ScreenInk.DefaultColors.Append("#FFFFFF").Append("#000000").Append("#FFEB3B"))
             Assert.True(InkText.Contrast(TextLabels.Words(hex, look), TextLabels.Ground(look)) >= InkText.MinContrast, hex);
     }
+
+    [Fact]
+    public void A_new_text_sits_on_its_own_color_with_black_words_on_yellow()
+    {
+        Assert.True(TextLabels.Usual.Ink);
+        var yellow = ScreenInk.DefaultColors[InkSettings.YellowColor];
+        Assert.Equal(InkText.Graphite, TextLabels.Words(yellow, TextLabels.Usual));
+        Assert.Equal(TextLabels.Usual, TextLook.Parse(TextLabels.Usual.ToString()));
+        Assert.False(TextLook.Parse("bold").Ink); // older texts keep their white back
+    }
+
+    [Fact]
+    public void The_back_button_goes_color_white_black_and_round()
+    {
+        var look = TextLabels.Usual with { Bold = true };
+        var white = TextLabels.NextBack(look);
+        Assert.False(white.Ink || white.Dark);
+        var black = TextLabels.NextBack(white);
+        Assert.True(black.Dark && !black.Ink);
+        Assert.Equal(look, TextLabels.NextBack(black));
+    }
+
+    [Fact]
+    public void Every_pen_color_reads_on_its_own_back()
+    {
+        foreach (var hex in ScreenInk.DefaultColors.Append("#FFFFFF").Append("#000000").Append("#FFEB3B"))
+            Assert.True(InkText.Contrast(TextLabels.Words(hex, TextLabels.Usual), TextLabels.Ground(TextLabels.Usual, hex)) >= InkText.MinContrast, hex);
+    }
 }

@@ -248,6 +248,13 @@ public partial class InkToolbar : Window
             bool small = button == SettingsButton || button == CloseButton;
             button.Width = button == CopyAllButton ? (words ? 56 : 48) : small ? 30 : words ? 46 : 36;
             button.Height = words ? 48 : 36;
+            // The button's template centres its content at its own size, so the face must be as big as the button:
+            // otherwise the icon, the word and the number all pile up in the middle.
+            if (glyph.Parent is Grid face)
+            {
+                face.Width = button.Width;
+                face.Height = button.Height;
+            }
             glyph.HorizontalAlignment = HorizontalAlignment.Center;
             glyph.VerticalAlignment = words && word != null ? VerticalAlignment.Top : VerticalAlignment.Center;
             glyph.Margin = words && word != null ? new Thickness(0, 8, 0, 0) : new Thickness(0);

@@ -100,6 +100,45 @@ internal sealed class InkSettingsWindow : Window
         reset.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(reset);
 
+        // The candle pen's two colors (his ask, 7 Dec 2026): up and down.
+        stack.Children.Add(Heading("Candle colors"));
+        TextBox CandleRow(string name, string hex, Action<string> keep)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            var dot = new Rectangle { Width = 12, Height = 18, Fill = BrushOf(hex), Margin = new Thickness(3, 0, 13, 0), VerticalAlignment = VerticalAlignment.Center };
+            var box = new TextBox
+            {
+                Text = hex, Width = 96, FontSize = 14, Padding = new Thickness(6, 3, 6, 3), Background = Theme.Quiet,
+                Foreground = Theme.Cream, CaretBrush = Theme.Cream, BorderThickness = new Thickness(0), FontFamily = new FontFamily("Consolas"),
+            };
+            box.TextChanged += (_, _) =>
+            {
+                if (!ScreenInk.IsHex(box.Text)) { dot.Fill = Theme.Quiet; return; }
+                dot.Fill = BrushOf(box.Text.Trim());
+                keep(box.Text.Trim().ToUpperInvariant());
+                Candles.UseColors(host.Settings.InkCandleUp, host.Settings.InkCandleDown);
+                host.SaveSoon();
+                ink.RedrawCandles();
+            };
+            var dropper = new Button
+            {
+                Content = new InkGlyph { Icon = "Pick" }, Width = 30, Height = 28, Margin = new Thickness(8, 0, 0, 0), Background = Brushes.Transparent,
+                Foreground = Theme.Cream, BorderThickness = new Thickness(0), Cursor = Cursors.Hand, ToolTip = "Pick this color from the screen",
+            };
+            dropper.Click += (_, _) => PickFromScreen(box);
+            row.Children.Add(new TextBlock { Text = name, Width = 46, Foreground = Theme.Meta, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 });
+            row.Children.Add(dot);
+            row.Children.Add(box);
+            row.Children.Add(dropper);
+            stack.Children.Add(row);
+            return box;
+        }
+        var upBox = CandleRow("Up", host.Settings.InkCandleUp, hex => host.Settings.InkCandleUp = hex);
+        var downBox = CandleRow("Down", host.Settings.InkCandleDown, hex => host.Settings.InkCandleDown = hex);
+        var resetCandles = Small("Back to green and red", (_, _) => { upBox.Text = Candles.DefaultUp; downBox.Text = Candles.DefaultDown; });
+        resetCandles.HorizontalAlignment = HorizontalAlignment.Left;
+        stack.Children.Add(resetCandles);
+
         // Letter keys: click one, press a letter. A letter another tool had swaps with it.
         stack.Children.Add(Heading("Keys"));
         var grid = new UniformGrid { Columns = 2 };
@@ -130,7 +169,7 @@ internal sealed class InkSettingsWindow : Window
         });
         resetKeys.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(resetKeys);
-        stack.Children.Add(Note("Numbers 1 to 7 follow the tools' order on the bar (drag a tool to move it, even into the other group). Ctrl+Z, Ctrl+C, Ctrl+Enter, Ctrl+S, Esc and Delete stay as they are."));
+        stack.Children.Add(Note("Numbers 1 to 8 follow the tools' order on the bar (drag a tool to move it, even into the other group). Ctrl+Z, Ctrl+C, Ctrl+Enter, Ctrl+S, Esc and Delete stay as they are."));
 
         // How the bar and the layer open.
         stack.Children.Add(Heading("The bar"));

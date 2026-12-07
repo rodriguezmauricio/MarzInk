@@ -28,6 +28,8 @@ internal static class InkIcons
         ["Balloon"] = (G("M 5,3.5 H 15 C 16.1,3.5 17,4.4 17,5.5 V 11 C 17,12.1 16.1,13 15,13 H 9.5 L 6,16.5 V 13 H 5 C 3.9,13 3,12.1 3,11 V 5.5 C 3,4.4 3.9,3.5 5,3.5 Z"), null),
         // A curved arrow with a solid head, as an annotation arrow looks: unlike the straight tools beside it.
         ["Arrow"] = (G("M 3.5,15.5 C 5.5,9 9.5,6.6 13.4,7.4"), G("M 17,8.6 L 11.6,4.4 L 12.4,11.2 Z")),
+        // Two candlesticks, one taller: the candle pen.
+        ["Candles"] = (G("M 6.5,2.5 V 6 M 6.5,14.5 V 17.5 M 4.5,6 H 8.5 V 14.5 H 4.5 Z M 13.5,5 V 8.5 M 13.5,13 V 15.5 M 11.5,8.5 H 15.5 V 13 H 11.5 Z"), null),
         ["Note"] = (G("M 4,3.5 H 16 V 12 L 12,16.5 H 4 Z M 16,12 H 12 V 16.5 M 6.8,7 H 13.2 M 6.8,10 H 10.5"), null),
         // A dashed selection with the pointer that drags it out.
         ["Area"] = (G("M 2.5,4.5 V 2.5 H 4.5 M 7,2.5 H 9 M 11.5,2.5 H 13.5 V 4.5 M 13.5,7 V 8.5 M 2.5,7 V 9 M 2.5,11.5 V 13.5 H 4.5 M 7,13.5 H 8.5"),

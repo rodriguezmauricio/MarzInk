@@ -168,6 +168,9 @@
                         <Button x:Name="ArrowButton" Style="{StaticResource InkButton}" Click="Arrow_Click">
                             <ui:InkGlyph Icon="Arrow" />
                         </Button>
+                        <Button x:Name="CandlesButton" Style="{StaticResource InkButton}" Click="Candles_Click">
+                            <ui:InkGlyph Icon="Candles" />
+                        </Button>
                         <Button x:Name="TextButton" Style="{StaticResource InkButton}" Click="Text_Click">
                             <ui:InkGlyph Icon="Text" />
                         </Button>

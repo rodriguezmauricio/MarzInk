@@ -49,6 +49,10 @@ public sealed class InkSettings
     /// <summary>The five colors (Shift+1 to 5), as "#RRGGBB". Empty or broken: the usual ones.</summary>
     public List<string> InkColors { get; set; } = ScreenInk.DefaultColors.ToList();
 
+    /// <summary>The candle pen's colors, "#RRGGBB": a candle that went up, one that went down. Broken: the usual green and red.</summary>
+    public string InkCandleUp { get; set; } = Candles.DefaultUp;
+    public string InkCandleDown { get; set; } = Candles.DefaultDown;
+
     /// <summary>The user's letter keys (action name to letter, see <see cref="KeyMap"/>); missing ones are the usual keys.</summary>
     public Dictionary<string, string> InkKeys { get; set; } = KeyMap.ToSaved(KeyMap.Defaults);
 
@@ -74,6 +78,8 @@ public sealed class InkSettings
         var (order, first) = ToolOrder.Layout(s.InkToolOrder);
         s.InkToolOrder = ToolOrder.Names(order, first);
         s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
+        s.InkCandleUp = ScreenInk.IsHex(s.InkCandleUp) ? s.InkCandleUp.Trim().ToUpperInvariant() : Candles.DefaultUp;
+        s.InkCandleDown = ScreenInk.IsHex(s.InkCandleDown) ? s.InkCandleDown.Trim().ToUpperInvariant() : Candles.DefaultDown;
         s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
         return s;
     }

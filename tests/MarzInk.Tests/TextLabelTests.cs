@@ -56,7 +56,7 @@ public class TextLabelTests
     {
         Assert.Equal('X', KeyMap.Normalize(null)[InkAction.Text]);
         // An order saved before Text existed: it joins the drawing tools (and that old default is read as the new one).
-        Assert.Equal(4, ToolOrder.NumberOf(ToolOrder.Normalize(new[] { "Frame", "Balloon", "Arrow", "Note", "Pen", "Highlighter" }), InkTool.Text));
+        Assert.Equal(5, ToolOrder.NumberOf(ToolOrder.Normalize(new[] { "Frame", "Balloon", "Arrow", "Note", "Pen", "Highlighter" }), InkTool.Text));
     }
 
     [Fact]

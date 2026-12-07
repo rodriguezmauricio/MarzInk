@@ -157,6 +157,7 @@ public partial class InkToolbar : Window
         On(FrameButton, ink.Tool == InkTool.Frame);
         On(PickButton, ink.Tool == InkTool.Pick);
         On(ArrowButton, ink.Tool == InkTool.Arrow);
+        On(CandlesButton, ink.Tool == InkTool.Candles);
         On(NoteButton, ink.Tool == InkTool.Note);
         On(TextButton, ink.Tool == InkTool.Text);
         // Frames and balloons have a color of their own (C); the ink tools share the pen's.
@@ -166,7 +167,7 @@ public partial class InkToolbar : Window
         // The highlighter's band shows the color it will paint, so it never reads as the pen.
         HighlighterGlyph.SolidBrush = swatches.Count > 0 ? swatches[ScreenInk.ClampColor(ink.ColorIndex)].Fill : null;
         // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
-        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Frame or InkTool.Balloon or InkTool.Text ? Visibility.Visible : Visibility.Collapsed;
+        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Frame or InkTool.Balloon or InkTool.Text ? Visibility.Visible : Visibility.Collapsed;
         SizeButton.Visibility = SizeDivider.Visibility = notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} ({ink.KeyOf(InkAction.LineSize)})";
@@ -183,7 +184,7 @@ public partial class InkToolbar : Window
 
     private IEnumerable<(Button Button, InkTool Tool)> NumberedButtons() => new[]
     {
-        (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter), (ArrowButton, InkTool.Arrow), (TextButton, InkTool.Text),
+        (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter), (ArrowButton, InkTool.Arrow), (CandlesButton, InkTool.Candles), (TextButton, InkTool.Text),
         (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (NoteButton, InkTool.Note),
     };
 
@@ -500,6 +501,7 @@ public partial class InkToolbar : Window
     private void Select_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Select);
     private void Balloon_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Balloon);
     private void Arrow_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Arrow);
+    private void Candles_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Candles);
     private void Note_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Note);
     private void Text_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Text);
     private void Frame_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Frame);

@@ -6,6 +6,9 @@ namespace MarzInk.Core;
 /// <summary>One arrow, as drawn: where it starts, where its head points, its color and line width.</summary>
 public sealed record ArrowData(double X1, double Y1, double X2, double Y2, string Color, double Width);
 
+/// <summary>One line drawn with the candle pen: its points (x, y, x, y...) and the line width it was drawn at.</summary>
+public sealed record CandleData(List<double> Points, double Width);
+
 /// <summary>
 /// One balloon, frame or sticky note, enough to put it back and edit it: for a balloon the tip (X1, Y1) and the body's
 /// corner (X2, Y2); for a frame the marked area's corners; for a note the card's corner; for a text its top left
@@ -22,6 +25,7 @@ public sealed class SessionData
     public double Height { get; set; }
     public List<ArrowData> Arrows { get; set; } = new();
     public List<NoteData> Notes { get; set; } = new();
+    public List<CandleData> Candles { get; set; } = new();
 }
 
 /// <summary>One saved copy in the history folder.</summary>

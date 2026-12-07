@@ -7,13 +7,13 @@ namespace MarzInk.Core;
 public static class ToolOrder
 {
     /// <summary>The tools that have a number, as they come out of the box: the drawing tools first, then the shapes.</summary>
-    public static readonly InkTool[] Default = { InkTool.Pen, InkTool.Highlighter, InkTool.Arrow, InkTool.Text, InkTool.Frame, InkTool.Balloon, InkTool.Note };
+    public static readonly InkTool[] Default = { InkTool.Pen, InkTool.Highlighter, InkTool.Arrow, InkTool.Candles, InkTool.Text, InkTool.Frame, InkTool.Balloon, InkTool.Note };
 
     /// <summary>The out-of-the-box order before the bar was grouped (7 Dec 2026). A saved copy of it is read as the new default.</summary>
     public static readonly InkTool[] OldDefault = { InkTool.Frame, InkTool.Balloon, InkTool.Arrow, InkTool.Note, InkTool.Pen, InkTool.Highlighter, InkTool.Text };
 
-    /// <summary>The bar's two groups of numbered tools: what draws (pen, highlighter, arrow, text) and the shapes (frame, bubble, note).</summary>
-    public static bool Draws(InkTool tool) => tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Text;
+    /// <summary>The bar's two groups of numbered tools: what draws (pen, highlighter, arrow, candles, text) and the shapes (frame, bubble, note).</summary>
+    public static bool Draws(InkTool tool) => tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Text;
 
     /// <summary>Between the two groups in a saved order: the tools before it sit in the first well, the rest in the second.</summary>
     public const string Break = "|";
@@ -36,11 +36,20 @@ public static class ToolOrder
             if (Enum.TryParse<InkTool>(names[i], ignoreCase: true, out var t) && Default.Contains(t) && !order.Contains(t))
                 order.Add(t);
         }
+        if (cut < 0) first = order.Count;
+        // The candle pen came after (7 Dec 2026): an order saved before it gets it right after the arrow, in the arrow's group.
+        bool newCandles = !order.Contains(InkTool.Candles);
         foreach (var t in Default)
-            if (!order.Contains(t)) order.Add(t);
+            if (t != InkTool.Candles && !order.Contains(t)) order.Add(t);
+        if (cut < 0 && order.SequenceEqual(OldDefault)) return (Default.ToArray(), DefaultFirst);
+        if (newCandles)
+        {
+            int arrow = order.IndexOf(InkTool.Arrow);
+            order.Insert(arrow + 1, InkTool.Candles);
+            if (cut >= 0 && arrow < first) first++;
+        }
         if (cut < 0)
         {
-            if (order.SequenceEqual(OldDefault)) return (Default.ToArray(), DefaultFirst);
             bool drawFirst = Draws(order[0]);
             var grouped = order.Where(t => Draws(t) == drawFirst).Concat(order.Where(t => Draws(t) != drawFirst)).ToArray();
             return (grouped, grouped.TakeWhile(t => Draws(t) == drawFirst).Count());
@@ -48,8 +57,8 @@ public static class ToolOrder
         return (order.ToArray(), Math.Clamp(first, 1, order.Count - 1));
     }
 
-    /// <summary>How many tools the first group holds out of the box (pen, highlighter, arrow, text).</summary>
-    public const int DefaultFirst = 4;
+    /// <summary>How many tools the first group holds out of the box (pen, highlighter, arrow, candles, text).</summary>
+    public const int DefaultFirst = 5;
 
     /// <summary>The order of a saved list (see <see cref="Layout"/>), without its split.</summary>
     public static InkTool[] Normalize(IEnumerable<string>? saved) => Layout(saved).Order;
@@ -68,7 +77,7 @@ public static class ToolOrder
 
     public static List<string> Names(IEnumerable<InkTool> order) => order.Select(t => t.ToString()).ToList();
 
-    /// <summary>The tool on number key <paramref name="number"/> (1 to 7), or null.</summary>
+    /// <summary>The tool on number key <paramref name="number"/> (1 to 8), or null.</summary>
     public static InkTool? At(IReadOnlyList<InkTool> order, int number) =>
         number >= 1 && number <= order.Count ? order[number - 1] : null;
 
@@ -111,6 +120,7 @@ public static class ToolOrder
         InkTool.Pen => "Pen",
         InkTool.Highlighter => "Highlighter",
         InkTool.Text => "Text",
+        InkTool.Candles => "Candles",
         InkTool.Select => "Copy an area",
         _ => "Pick a color",
     };

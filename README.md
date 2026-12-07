@@ -14,6 +14,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
 - **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
+- **Candle pen** (key 4): drag a line and it turns into candlesticks that follow it, each opening where the last closed, with a pullback now and then; green up, red down (your own colors in Settings). Made-up candles to explain an idea, not prices.
 - **Arrows stay editable**: with the arrow tool, press an arrow to move it or drag an end; a color or line size then goes to it, Backspace removes it.
 - **Text**: click and type on a see-through back that grows with the words, or drag a box first to set its size; the back is the pen color (yellow at first, black words), white or black. Title or plain text,
   bold, italic, underline, left, center or right.
@@ -39,7 +40,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Key | Does |
 |-----|------|
 | Ctrl+Alt+D | Open (press again: back to drawing, or close) |
-| 1 to 7 | Pen, highlighter, arrow, text, then frame, bubble, note (numbers follow the bar: drag a tool anywhere, even into the other group; right-click > Swap the two groups) |
+| 1 to 8 | Pen, highlighter, arrow, candles, text, then frame, bubble, note (numbers follow the bar: drag a tool anywhere, even into the other group; right-click > Swap the two groups) |
 | X | Text |
 | Ctrl+B / Ctrl+I / Ctrl+U | Bold, italic, underline (while typing a text) |
 | P / H | Pen / highlighter |

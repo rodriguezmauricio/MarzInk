@@ -47,6 +47,7 @@ public partial class InkWindow : Window
         Background = Brushes.Transparent;
         SourceInitialized += (_, _) => MakeSeeThrough();
         ScreenInk.UseColors(manager.Settings.InkColors); // the user's own five, before the bar draws its dots
+        Candles.UseColors(manager.Settings.InkCandleUp, manager.Settings.InkCandleDown);
         toolbar = new InkToolbar(this);
         strip = new InkTextStrip((Style)toolbar.Resources["InkButton"], place => SetTextPlace(place, RememberChoices), tone => SetTextTone(tone, RememberChoices));
         StripLayer.Children.Add(strip);
@@ -376,6 +377,12 @@ public partial class InkWindow : Window
     internal void EndStroke() => stroke = null;
     internal int StrokeCount => Ink.Strokes.Count;
 
+    /// <summary>The candle colors changed in Settings: every candle line draws again in them.</summary>
+    internal void RedrawCandles()
+    {
+        foreach (var c in Ink.Strokes.OfType<CandleStroke>()) c.DrawingAttributes = c.DrawingAttributes.Clone();
+    }
+
     /// <summary>
     /// Points per piece of a long stroke. WPF re-smooths and redraws a whole stroke on every added point, and a
     /// scribble that crosses itself gets slower the longer it is: past ~5,000 points one point took seconds. A long
@@ -390,7 +397,10 @@ public partial class InkWindow : Window
     internal void BeginStroke(Point p)
     {
         strokesDrawn++;
-        stroke = new Stroke(new StylusPointCollection(new[] { new StylusPoint(p.X, p.Y) }), Ink.DefaultDrawingAttributes.Clone());
+        var start = new StylusPointCollection(new[] { new StylusPoint(p.X, p.Y) });
+        stroke = tool == InkTool.Candles
+            ? new CandleStroke(start, Ink.DefaultDrawingAttributes.Clone())
+            : new Stroke(start, Ink.DefaultDrawingAttributes.Clone());
         current = new List<Stroke> { stroke };
         board.Drew(current);
         Ink.Strokes.Add(stroke);
@@ -402,7 +412,7 @@ public partial class InkWindow : Window
         var last = stroke.StylusPoints[^1];
         // Closer than 1.5 units adds nothing visible, only cost.
         if (Math.Abs(last.X - p.X) + Math.Abs(last.Y - p.Y) < 1.5) return;
-        if (stroke.StylusPoints.Count >= PiecePoints)
+        if (stroke.StylusPoints.Count >= PiecePoints && stroke is not CandleStroke) // candles: one line, each opens where the last closed
         {
             stroke = new Stroke(new StylusPointCollection(new[] { last }), stroke.DrawingAttributes.Clone());
             current!.Add(stroke);
@@ -803,7 +813,7 @@ public partial class InkWindow : Window
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
             case >= Key.D1 and <= Key.D5 when shift: SetColor(key - Key.D1); break;
             // The numbered tools, in the order dragged on the bar (see ToolOrder).
-            case >= Key.D1 and <= Key.D7 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
+            case >= Key.D1 and <= Key.D8 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
             case >= Key.NumPad1 and <= Key.NumPad7 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;
             default: return false;
         }

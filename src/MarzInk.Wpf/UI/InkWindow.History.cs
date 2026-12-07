@@ -43,11 +43,13 @@ public partial class InkWindow
     /// <summary>Every arrow and note as data, and the free-hand strokes, as they are now.</summary>
     private SessionData Snapshot(DateTime when, out StrokeCollection freehand)
     {
-        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not ArrowStroke).Select(s => s.Clone()));
+        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke)).Select(s => s.Clone()));
         var size = LayerSize;
         var session = new SessionData { When = when, Width = size.Width, Height = size.Height };
         foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
             session.Arrows.Add(new ArrowData(a.From.X, a.From.Y, a.To.X, a.To.Y, a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
+        foreach (var c in Ink.Strokes.OfType<CandleStroke>())
+            session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width));
         foreach (var note in board.Balloons)
         {
             switch (note)
@@ -126,6 +128,13 @@ public partial class InkWindow
             var arrowStroke = new ArrowStroke(new Point(a.X1 * sx, a.Y1 * sy), new DrawingAttributes { Color = color, Width = a.Width, Height = a.Width, FitToCurve = false });
             arrowStroke.PointTo(new BalloonPoint(a.X2 * sx, a.Y2 * sy));
             restored.Add(arrowStroke);
+        }
+        foreach (var c in session.Candles ?? new())
+        {
+            var points = new StylusPointCollection();
+            for (int i = 0; i + 1 < c.Points.Count; i += 2) points.Add(new StylusPoint(c.Points[i] * sx, c.Points[i + 1] * sy));
+            if (points.Count == 0) continue;
+            restored.Add(new CandleStroke(points, new DrawingAttributes { Width = c.Width, Height = c.Width, FitToCurve = false }));
         }
         if (restored.Count > 0)
         {

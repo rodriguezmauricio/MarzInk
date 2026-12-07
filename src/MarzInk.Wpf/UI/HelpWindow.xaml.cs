@@ -18,6 +18,7 @@ public partial class HelpWindow : Window
             ("Remove one", "Hover it and click its ×."),
             ("Text", "Click and type: a back in the pen color grows with the words. Drag first to set the box size. The strip by it: title, B, I, U, line-up."),
             ("Arrow", "Drag from the tail to the point. Hold Shift to keep it straight."),
+            ("Candles", "Drag a line: it turns into candlesticks that follow it (green up, red down). Made-up candles to explain an idea, not prices. Line size sets how wide they are."),
             ("Edit an arrow", "Arrow tool on, press an arrow: drag its line to move it or an end to point it elsewhere. A color or line size then goes to it; Backspace removes it."),
             ("Colors", "With a frame or bubble on, a color paints its line and box. The words turn dark or light to read."),
             ("Draw over", "Hold Shift and press on a frame or bubble: you draw over it instead of moving it."),

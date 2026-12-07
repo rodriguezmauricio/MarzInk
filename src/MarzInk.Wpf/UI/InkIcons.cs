@@ -18,9 +18,10 @@ internal static class InkIcons
     {
         ["Grip"] = (null, Dots((7.5, 5), (12.5, 5), (7.5, 10), (12.5, 10), (7.5, 15), (12.5, 15))),
         ["Pen"] = (G("M 4.5,15.5 L 5.3,12.2 L 13.2,4.3 C 13.8,3.7 14.7,3.7 15.3,4.3 L 15.7,4.7 C 16.3,5.3 16.3,6.2 15.7,6.8 L 7.8,14.7 Z M 5.3,12.2 L 7.8,14.7 M 11.8,5.7 L 14.3,8.2"), null),
-        // A marker with a flat tip over the wide band it leaves.
-        ["Highlighter"] = (G("M 6.8,10.4 L 12.6,3.2 C 13,2.7 13.7,2.6 14.2,3 L 16.2,4.7 C 16.7,5.1 16.8,5.8 16.4,6.3 L 10.4,13.3 Z M 6.8,10.4 L 5,13.4 L 7.8,14.7 L 10.4,13.3"),
-                              G("M 2.5,16.2 H 17.5 V 18.6 H 2.5 Z")),
+        // A fat chisel marker over the wide band it leaves; the bar paints the band in the color in use, so it never
+        // reads as the pen.
+        ["Highlighter"] = (G("M 5.2,11.6 L 11.8,3.6 C 12.3,3 13.1,2.9 13.7,3.4 L 16.4,5.6 C 17,6.1 17.1,6.9 16.6,7.5 L 10,15.5 Z M 5.2,11.6 L 3.8,15.4 L 6.4,16.6 L 10,15.5"),
+                              G("M 2,17.2 H 18 V 19.4 H 2 Z")),
         // The marked area with its number badge on the corner, as a frame looks on screen.
         ["Frame"] = (G("M 5,6 H 17 V 16.5 H 5 Z"), Circle(5, 6, 2.8)),
         ["Balloon"] = (G("M 5,3.5 H 15 C 16.1,3.5 17,4.4 17,5.5 V 11 C 17,12.1 16.1,13 15,13 H 9.5 L 6,16.5 V 13 H 5 C 3.9,13 3,12.1 3,11 V 5.5 C 3,4.4 3.9,3.5 5,3.5 Z"), null),
@@ -107,6 +108,16 @@ public sealed class InkGlyph : FrameworkElement
     public static readonly DependencyProperty OutlineBrushProperty = DependencyProperty.Register(nameof(OutlineBrush), typeof(Brush), typeof(InkGlyph),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>The solid part's own color (the highlighter's band in the color in use). Null: Foreground.</summary>
+    public static readonly DependencyProperty SolidBrushProperty = DependencyProperty.Register(nameof(SolidBrush), typeof(Brush), typeof(InkGlyph),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public Brush? SolidBrush
+    {
+        get => (Brush?)GetValue(SolidBrushProperty);
+        set => SetValue(SolidBrushProperty, value);
+    }
+
     public Brush? OutlineBrush
     {
         get => (Brush?)GetValue(OutlineBrushProperty);
@@ -138,6 +149,6 @@ public sealed class InkGlyph : FrameworkElement
         var (outline, solid) = InkIcons.Get(Icon);
         if (outline != null)
             dc.DrawGeometry(null, new Pen(OutlineBrush ?? Foreground, InkIcons.Line) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, outline);
-        if (solid != null) dc.DrawGeometry(Foreground, null, solid);
+        if (solid != null) dc.DrawGeometry(SolidBrush ?? Foreground, null, solid);
     }
 }

@@ -55,7 +55,8 @@ public class TextLabelTests
     public void Text_has_its_own_letter_and_number()
     {
         Assert.Equal('X', KeyMap.Normalize(null)[InkAction.Text]);
-        Assert.Equal(7, ToolOrder.NumberOf(ToolOrder.Normalize(new[] { "Frame", "Balloon", "Arrow", "Note", "Pen", "Highlighter" }), InkTool.Text));
+        // An order saved before Text existed: it joins the drawing tools (and that old default is read as the new one).
+        Assert.Equal(4, ToolOrder.NumberOf(ToolOrder.Normalize(new[] { "Frame", "Balloon", "Arrow", "Note", "Pen", "Highlighter" }), InkTool.Text));
     }
 
     [Fact]

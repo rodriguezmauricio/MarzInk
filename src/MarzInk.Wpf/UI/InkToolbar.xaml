@@ -46,6 +46,19 @@
             <Setter Property="Fill" Value="#17E9E1CF" />
             <Setter Property="Margin" Value="10,11" />
         </Style>
+        <!-- A group of tools: drawing tools and shapes sit in a soft filled well, the rest in an outline well. -->
+        <Style x:Key="Well" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Background" Value="#0BE9E1CF" />
+            <Setter Property="BorderBrush" Value="#0DE9E1CF" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style x:Key="QuietWell" TargetType="Border" BasedOn="{StaticResource Well}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#10E9E1CF" />
+        </Style>
         <!-- The right-click menu: graphite glass like the bar, cream words, the key on the right in the t4 color. -->
         <Style x:Key="BarMenu" TargetType="ContextMenu">
             <Setter Property="OverridesDefaultStyle" Value="True" />
@@ -137,75 +150,89 @@
                     <ui:InkGlyph Icon="Grip" Foreground="#FF7A7360" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <!-- Folds the bar down to the tool in use (and the grip), and opens it again. -->
-                <Button x:Name="CollapseButton" Style="{StaticResource InkButton}" Width="26" ToolTip="Fold the bar" Click="Collapse_Click">
-                    <ui:InkGlyph x:Name="CollapseGlyph" Icon="Collapse" Foreground="#FFB5AD96" />
+                <Button x:Name="CollapseButton" Style="{StaticResource InkButton}" Width="24" ToolTip="Fold the bar" Click="Collapse_Click">
+                    <ui:InkGlyph x:Name="CollapseGlyph" Icon="Collapse" Foreground="#FF7A7360" />
                 </Button>
 
-                <!-- The numbered tools, keys 1 to 7 in this order. Drag one to another place to change its number
-                     (the order is remembered); InkToolbar puts them in the saved order. -->
-                <StackPanel x:Name="Numbered" Orientation="Horizontal">
-                    <Button x:Name="FrameButton" Style="{StaticResource InkButton}" Click="Frame_Click">
-                        <ui:InkGlyph Icon="Frame" />
-                    </Button>
-                    <Button x:Name="BalloonButton" Style="{StaticResource InkButton}" Click="Balloon_Click">
-                        <ui:InkGlyph Icon="Balloon" />
-                    </Button>
-                    <Button x:Name="ArrowButton" Style="{StaticResource InkButton}" Click="Arrow_Click">
-                        <ui:InkGlyph Icon="Arrow" />
-                    </Button>
-                    <Button x:Name="NoteButton" Style="{StaticResource InkButton}" Click="Note_Click">
-                        <ui:InkGlyph Icon="Note" />
-                    </Button>
-                    <Button x:Name="PenButton" Style="{StaticResource InkButton}" Click="Pen_Click">
-                        <ui:InkGlyph Icon="Pen" />
-                    </Button>
-                    <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" Click="Highlighter_Click">
-                        <ui:InkGlyph Icon="Highlighter" />
-                    </Button>
-                    <Button x:Name="TextButton" Style="{StaticResource InkButton}" Click="Text_Click">
-                        <ui:InkGlyph Icon="Text" />
-                    </Button>
-                </StackPanel>
-                <Rectangle Style="{StaticResource Divider}" />
+                <!-- The numbered tools, keys 1 to 7: the drawing tools, then the shapes, each group in its own soft well.
+                     Drag one inside its group to change its number (the order is remembered); InkToolbar puts them in
+                     the saved order, writes the number on each and, when on, a short word under each icon. -->
+                <Border x:Name="DrawWell" Style="{StaticResource Well}">
+                    <StackPanel x:Name="DrawTools" Orientation="Horizontal">
+                        <Button x:Name="PenButton" Style="{StaticResource InkButton}" Click="Pen_Click">
+                            <ui:InkGlyph Icon="Pen" />
+                        </Button>
+                        <Button x:Name="HighlighterButton" Style="{StaticResource InkButton}" Click="Highlighter_Click">
+                            <ui:InkGlyph x:Name="HighlighterGlyph" Icon="Highlighter" />
+                        </Button>
+                        <Button x:Name="ArrowButton" Style="{StaticResource InkButton}" Click="Arrow_Click">
+                            <ui:InkGlyph Icon="Arrow" />
+                        </Button>
+                        <Button x:Name="TextButton" Style="{StaticResource InkButton}" Click="Text_Click">
+                            <ui:InkGlyph Icon="Text" />
+                        </Button>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="ShapeWell" Style="{StaticResource Well}">
+                    <StackPanel x:Name="ShapeTools" Orientation="Horizontal">
+                        <Button x:Name="FrameButton" Style="{StaticResource InkButton}" Click="Frame_Click">
+                            <ui:InkGlyph Icon="Frame" />
+                        </Button>
+                        <Button x:Name="BalloonButton" Style="{StaticResource InkButton}" Click="Balloon_Click">
+                            <ui:InkGlyph Icon="Balloon" />
+                        </Button>
+                        <Button x:Name="NoteButton" Style="{StaticResource InkButton}" Click="Note_Click">
+                            <ui:InkGlyph Icon="Note" />
+                        </Button>
+                    </StackPanel>
+                </Border>
 
-                <!-- From the screen -->
-                <Button x:Name="SelectButton" Style="{StaticResource InkButton}" ToolTip="Copy an area (S)" Click="Select_Click">
-                    <ui:InkGlyph Icon="Area" />
-                </Button>
-                <Button x:Name="PickButton" Style="{StaticResource InkButton}" ToolTip="Pick a color (I)" Click="Pick_Click">
-                    <ui:InkGlyph Icon="Pick" />
-                </Button>
-                <Button x:Name="ModeButton" Style="{StaticResource InkButton}" Click="Mode_Click">
-                    <ui:InkGlyph Icon="Freeze" />
-                </Button>
-                <Button x:Name="AppsButton" Style="{StaticResource InkButton}" Click="Apps_Click">
-                    <ui:InkGlyph Icon="Apps" />
-                </Button>
-                <Rectangle Style="{StaticResource Divider}" />
+                <!-- From the screen: quieter, an outline well and grey icons. -->
+                <Border x:Name="ScreenWell" Style="{StaticResource QuietWell}">
+                    <StackPanel x:Name="ScreenTools" Orientation="Horizontal">
+                        <Button x:Name="SelectButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Copy an area (S)" Click="Select_Click">
+                            <ui:InkGlyph Icon="Area" />
+                        </Button>
+                        <Button x:Name="PickButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Pick a color (I)" Click="Pick_Click">
+                            <ui:InkGlyph Icon="Pick" />
+                        </Button>
+                        <Button x:Name="ModeButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" Click="Mode_Click">
+                            <ui:InkGlyph Icon="Freeze" />
+                        </Button>
+                        <Button x:Name="AppsButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" Click="Apps_Click">
+                            <ui:InkGlyph Icon="Apps" />
+                        </Button>
+                    </StackPanel>
+                </Border>
 
                 <!-- Fix -->
-                <Button Style="{StaticResource InkButton}" ToolTip="Undo (Ctrl+Z)" Click="Undo_Click">
-                    <ui:InkGlyph Icon="Undo" />
-                </Button>
-                <Button Style="{StaticResource InkButton}" ToolTip="Clear all (Delete)" Click="Clear_Click">
-                    <ui:InkGlyph Icon="Clear" />
-                </Button>
-                <Rectangle Style="{StaticResource Divider}" />
+                <Border x:Name="FixWell" Style="{StaticResource QuietWell}">
+                    <StackPanel x:Name="FixTools" Orientation="Horizontal">
+                        <Button x:Name="UndoButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Undo (Ctrl+Z)" Click="Undo_Click">
+                            <ui:InkGlyph Icon="Undo" />
+                        </Button>
+                        <Button x:Name="ClearButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Clear all (Delete)" Click="Clear_Click">
+                            <ui:InkGlyph Icon="Clear" />
+                        </Button>
+                    </StackPanel>
+                </Border>
 
-                <!-- Finish: save is quiet, copy is the one orange button. -->
-                <Button x:Name="SaveButton" Style="{StaticResource InkButton}" ToolTip="Save as PNG (Ctrl+S)" Click="Save_Click">
-                    <ui:InkGlyph Icon="Save" />
-                </Button>
-                <Button x:Name="CopyAllButton" Style="{StaticResource InkButton}" Width="44" Background="#FFFF5B1F" Foreground="#FF0A0907"
-                        Margin="2,0,0,0" Click="CopyAll_Click" ToolTip="Copy all (Ctrl+C or Ctrl+Enter)">
-                    <ui:InkGlyph Icon="Copy" />
-                </Button>
-                <Button x:Name="SettingsButton" Style="{StaticResource InkButton}" ToolTip="Settings: shortcut, your colors, the bar" Margin="2,0,0,0" Click="Settings_Click">
-                    <ui:InkGlyph Icon="Settings" Foreground="#FFB5AD96" />
-                </Button>
-                <Button x:Name="CloseButton" Style="{StaticResource InkButton}" ToolTip="Close (Esc)" Margin="2,0,0,0" Click="Close_Click">
-                    <ui:InkGlyph Icon="Close" Foreground="#FFB5AD96" />
-                </Button>
+                <!-- Finish: save is quiet, copy is the one orange button; settings and close are the faintest. -->
+                <StackPanel x:Name="FinishTools" Orientation="Horizontal" Margin="10,0,0,0">
+                    <Button x:Name="SaveButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Save as PNG (Ctrl+S)" Click="Save_Click">
+                        <ui:InkGlyph Icon="Save" />
+                    </Button>
+                    <Button x:Name="CopyAllButton" Style="{StaticResource InkButton}" Width="48" Background="#FFFF5B1F" Foreground="#FF0A0907"
+                            Margin="2,0,0,0" Click="CopyAll_Click" ToolTip="Copy all (Ctrl+C or Ctrl+Enter)">
+                        <ui:InkGlyph Icon="Copy" />
+                    </Button>
+                    <Button x:Name="SettingsButton" Style="{StaticResource InkButton}" Width="30" ToolTip="Settings: shortcut, your colors, the bar" Margin="8,0,0,0" Click="Settings_Click">
+                        <ui:InkGlyph Icon="Settings" Foreground="#FF7A7360" />
+                    </Button>
+                    <Button x:Name="CloseButton" Style="{StaticResource InkButton}" Width="30" ToolTip="Close (Esc)" Click="Close_Click">
+                        <ui:InkGlyph Icon="Close" Foreground="#FF7A7360" />
+                    </Button>
+                </StackPanel>
                 </StackPanel>
             </Grid>
         </Border>

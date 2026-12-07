@@ -26,6 +26,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
 - Undo, clear all, and it remembers your last choices.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
+- **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.
 - **Your bar**: drag it anywhere (it snaps to the screen's edges), fold it down to the tool in use, and have it open
   where you left it. **Settings** (slider icon): the shortcut, every letter key, your own five colors (typed or picked from the
   screen with the eyedropper), how the bar opens.
@@ -37,7 +38,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Key | Does |
 |-----|------|
 | Ctrl+Alt+D | Open (press again: back to drawing, or close) |
-| 1 to 7 | Frame, balloon, arrow, note, pen, highlighter, text (drag a tool on the bar to change its number) |
+| 1 to 7 | Pen, highlighter, arrow, text, then frame, bubble, note (drag a tool inside its group to change its number) |
 | X | Text |
 | Ctrl+B / Ctrl+I / Ctrl+U | Bold, italic, underline (while typing a text) |
 | P / H | Pen / highlighter |

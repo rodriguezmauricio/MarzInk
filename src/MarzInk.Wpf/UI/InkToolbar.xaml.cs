@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -26,8 +27,10 @@ public partial class InkToolbar : Window
         this.ink = ink;
         InitializeComponent();
         BuildSwatches();
+        DressButtons();
         foreach (var (button, tool) in NumberedButtons()) HookDrag(button, tool);
         ArrangeTools();
+        ApplyLabels();
         ToolTipService.SetShowOnDisabled(AppsButton, true);
         statusTimer.Tick += (_, _) =>
         {
@@ -132,10 +135,13 @@ public partial class InkToolbar : Window
         CollapseGlyph.Icon = folded ? "Expand" : "Collapse";
         CollapseButton.ToolTip = folded ? "Open the bar" : "Fold the bar";
         foreach (var child in Tools.Children.OfType<FrameworkElement>())
-            if (child != Grip && child != CollapseButton && child != Numbered)
+            if (child != Grip && child != CollapseButton && child != DrawWell && child != ShapeWell)
                 child.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;
         foreach (var (button, tool) in NumberedButtons())
             button.Visibility = !folded || tool == ink.Tool ? Visibility.Visible : Visibility.Collapsed;
+        // A group with none of its tools showing (folded on a tool of the other group, or on a screen tool) goes too.
+        DrawWell.Visibility = DrawTools.Children.OfType<UIElement>().Any(b => b.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+        ShapeWell.Visibility = ShapeTools.Children.OfType<UIElement>().Any(b => b.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
         if (folded) PenPanel.Visibility = Visibility.Collapsed;
     }
 
@@ -157,6 +163,8 @@ public partial class InkToolbar : Window
         bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon;
         int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
         for (int i = 0; i < swatches.Count; i++) swatches[i].Stroke = i == lit ? Theme.Cream : Theme.Quiet;
+        // The highlighter's band shows the color it will paint, so it never reads as the pen.
+        HighlighterGlyph.SolidBrush = swatches.Count > 0 ? swatches[ScreenInk.ClampColor(ink.ColorIndex)].Fill : null;
         // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
         PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Frame or InkTool.Balloon or InkTool.Text ? Visibility.Visible : Visibility.Collapsed;
         SizeButton.Visibility = SizeDivider.Visibility = notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
@@ -175,9 +183,85 @@ public partial class InkToolbar : Window
 
     private IEnumerable<(Button Button, InkTool Tool)> NumberedButtons() => new[]
     {
-        (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (ArrowButton, InkTool.Arrow),
-        (NoteButton, InkTool.Note), (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter), (TextButton, InkTool.Text),
+        (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter), (ArrowButton, InkTool.Arrow), (TextButton, InkTool.Text),
+        (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (NoteButton, InkTool.Note),
     };
+
+    /// <summary>The group a numbered tool sits in on the bar: drawing tools or shapes.</summary>
+    private StackPanel GroupOf(InkTool tool) => ToolOrder.Draws(tool) ? DrawTools : ShapeTools;
+
+    // ---------- Faces: the icon, a short word under it, and the number key on the numbered tools ----------
+
+    private readonly List<(Button Button, FrameworkElement Glyph, TextBlock? Word, TextBlock? Number)> faces = new();
+    private readonly Dictionary<Button, TextBlock> numbers = new();
+
+    /// <summary>Wraps each tool's icon with its word (and its number badge for the numbered tools).</summary>
+    private void DressButtons()
+    {
+        foreach (var (button, tool) in NumberedButtons()) Dress(button, ToolOrder.Label(tool), numbered: true);
+        Dress(SelectButton, ToolOrder.Label(InkTool.Select));
+        Dress(PickButton, ToolOrder.Label(InkTool.Pick));
+        Dress(ModeButton, "Freeze");
+        Dress(AppsButton, "Apps");
+        Dress(UndoButton, "Undo");
+        Dress(ClearButton, "Clear");
+        Dress(SaveButton, "Save");
+        Dress(CopyAllButton, "Copy");
+        Dress(SettingsButton, null);
+        Dress(CloseButton, null);
+    }
+
+    private void Dress(Button button, string? word, bool numbered = false)
+    {
+        var glyph = (FrameworkElement)button.Content;
+        button.Content = null;
+        var face = new Grid();
+        face.Children.Add(glyph);
+        TextBlock? label = null, number = null;
+        if (word != null)
+        {
+            label = new TextBlock { Text = word, FontSize = 9.5, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 5) };
+            // The word takes the icon's color (cream, grey, ember when on, dark on the orange button), a little softer.
+            label.SetBinding(TextBlock.ForegroundProperty, new Binding(nameof(Button.Foreground)) { Source = button });
+            if (button != CopyAllButton) label.Opacity = 0.8;
+            else label.FontWeight = FontWeights.Medium;
+            face.Children.Add(label);
+        }
+        if (numbered)
+        {
+            number = new TextBlock { FontSize = 8.5, FontFamily = new FontFamily("Cascadia Mono, Consolas"), Foreground = Theme.Faint, IsHitTestVisible = false };
+            numbers[button] = number;
+            face.Children.Add(number);
+        }
+        button.Content = face;
+        button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        button.VerticalContentAlignment = VerticalAlignment.Stretch;
+        faces.Add((button, glyph, label, number));
+    }
+
+    /// <summary>Words under the icons (a taller, wider bar) or icons only, from the settings.</summary>
+    public void ApplyLabels()
+    {
+        bool words = ink.Host.Settings.InkBarLabels;
+        foreach (var (button, glyph, word, number) in faces)
+        {
+            bool small = button == SettingsButton || button == CloseButton;
+            button.Width = button == CopyAllButton ? (words ? 56 : 48) : small ? 30 : words ? 46 : 36;
+            button.Height = words ? 48 : 36;
+            glyph.HorizontalAlignment = HorizontalAlignment.Center;
+            glyph.VerticalAlignment = words && word != null ? VerticalAlignment.Top : VerticalAlignment.Center;
+            glyph.Margin = words && word != null ? new Thickness(0, 8, 0, 0) : new Thickness(0);
+            if (word != null) word.Visibility = words ? Visibility.Visible : Visibility.Collapsed;
+            if (number != null)
+            {
+                number.HorizontalAlignment = HorizontalAlignment.Right;
+                number.VerticalAlignment = words ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+                number.Margin = words ? new Thickness(0, 3, 6, 0) : new Thickness(0, 0, 4, 1);
+            }
+        }
+        CollapseButton.Height = words ? 48 : 36;
+        placed = false;
+    }
 
     private Button ButtonOf(InkTool tool) => NumberedButtons().First(b => b.Tool == tool).Button;
 
@@ -185,17 +269,19 @@ public partial class InkToolbar : Window
     public void ArrangeTools()
     {
         var order = ink.ToolOrder;
-        Numbered.Children.Clear();
-        foreach (var tool in order) Numbered.Children.Add(ButtonOf(tool));
+        DrawTools.Children.Clear();
+        ShapeTools.Children.Clear();
+        foreach (var tool in order) GroupOf(tool).Children.Add(ButtonOf(tool));
         foreach (var (button, tool) in NumberedButtons())
         {
+            if (numbers.TryGetValue(button, out var badge)) badge.Text = $"{ToolOrder.NumberOf(order, tool)}";
             string letter = tool switch
             {
                 InkTool.Pen => $" or {ink.KeyOf(InkAction.Pen)}", InkTool.Highlighter => $" or {ink.KeyOf(InkAction.Highlighter)}",
                 InkTool.Balloon => $" or {ink.KeyOf(InkAction.Balloon)}", InkTool.Arrow => $" or {ink.KeyOf(InkAction.Arrow)}",
                 InkTool.Note => $" or {ink.KeyOf(InkAction.Note)}", InkTool.Text => $" or {ink.KeyOf(InkAction.Text)}", _ => "",
             };
-            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to change its number";
+            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag in its group to change its number";
         }
         SelectButton.ToolTip = $"Copy an area ({ink.KeyOf(InkAction.Select)})";
         PickButton.ToolTip = $"Pick a color ({ink.KeyOf(InkAction.Pick)})";
@@ -208,16 +294,17 @@ public partial class InkToolbar : Window
 
     private void HookDrag(Button button, InkTool tool)
     {
+        var group = GroupOf(tool);
         button.PreviewMouseLeftButtonDown += (_, e) =>
         {
             dragged = button;
-            dragFrom = e.GetPosition(Numbered);
+            dragFrom = e.GetPosition(group);
             reordering = false;
         };
         button.PreviewMouseMove += (_, e) =>
         {
             if (dragged != button || e.LeftButton != MouseButtonState.Pressed) return;
-            var at = e.GetPosition(Numbered);
+            var at = e.GetPosition(group);
             if (!reordering && (at - dragFrom).Length < 6) return;
             if (!reordering)
             {
@@ -225,13 +312,13 @@ public partial class InkToolbar : Window
                 button.CaptureMouse();
                 button.Opacity = 0.6;
             }
-            // The slot under the pointer, along the row (or the column when the bar stands up).
+            // The slot under the pointer, along its group's row (or column when the bar stands up). A tool stays in its group.
             double along = Vertical ? at.Y : at.X, size = Vertical ? button.ActualHeight : button.ActualWidth;
-            int to = Math.Clamp((int)(along / Math.Max(1, size)), 0, Numbered.Children.Count - 1);
-            int from = Numbered.Children.IndexOf(button);
+            int to = Math.Clamp((int)(along / Math.Max(1, size)), 0, group.Children.Count - 1);
+            int from = group.Children.IndexOf(button);
             if (to == from) return;
-            Numbered.Children.RemoveAt(from);
-            Numbered.Children.Insert(to, button);
+            group.Children.RemoveAt(from);
+            group.Children.Insert(to, button);
         };
         button.PreviewMouseLeftButtonUp += (_, e) =>
         {
@@ -242,16 +329,21 @@ public partial class InkToolbar : Window
             e.Handled = true;
             button.Opacity = 1;
             button.ReleaseMouseCapture();
-            var order = Numbered.Children.OfType<Button>().Select(b => NumberedButtons().First(n => n.Button == b).Tool).ToArray();
+            var order = DrawTools.Children.OfType<Button>().Concat(ShapeTools.Children.OfType<Button>())
+                .Select(b => NumberedButtons().First(n => n.Button == b).Tool).ToArray();
             ink.SetToolOrder(order);
+            ArrangeTools();
             SetStatus($"{ToolOrder.Name(tool)} is now {ToolOrder.NumberOf(order, tool)}");
         };
     }
 
-    private static void On(Button button, bool on)
+    private void On(Button button, bool on)
     {
         button.Background = on ? Theme.ActiveFill : Brushes.Transparent;
-        button.Foreground = on ? Theme.Ember : Theme.Cream;
+        // The screen tools are quieter (grey) when off; the drawing tools and shapes are cream.
+        bool quiet = button == SelectButton || button == PickButton || button == ModeButton || button == AppsButton;
+        button.Foreground = on ? Theme.Ember : quiet ? Theme.Meta : Theme.Cream;
+        if (numbers.TryGetValue(button, out var badge)) badge.Foreground = on ? Theme.Ember : Theme.Faint;
     }
 
     /// <summary>A short message under the tools, gone after a moment.</summary>
@@ -352,20 +444,18 @@ public partial class InkToolbar : Window
         Vertical = vertical;
         var o = vertical ? Orientation.Vertical : Orientation.Horizontal;
         Tools.Orientation = o;
-        Numbered.Orientation = o;
+        foreach (var panel in new[] { DrawTools, ShapeTools, ScreenTools, FixTools, FinishTools }) panel.Orientation = o;
         Grip.Width = vertical ? double.NaN : 22;
         Grip.Height = vertical ? 22 : double.NaN;
         Grip.LayoutTransform = vertical ? new RotateTransform(90) : Transform.Identity;
-        foreach (var child in Tools.Children.OfType<FrameworkElement>())
-        {
-            if (child is Rectangle r)
-            {
-                r.Width = vertical ? double.NaN : 1;
-                r.Height = vertical ? 1 : double.NaN;
-                r.Margin = vertical ? new Thickness(11, 10, 11, 10) : new Thickness(10, 11, 10, 11);
-            }
-            else if (child is Button b) b.Margin = vertical && b.Margin.Left > 0 ? new Thickness(0, 2, 0, 0) : !vertical && b.Margin.Top > 0 ? new Thickness(2, 0, 0, 0) : b.Margin;
-        }
+        // The groups' gaps turn with the bar: 6 between wells, 10 before the finish buttons.
+        foreach (var well in new[] { DrawWell, ShapeWell, ScreenWell, FixWell }) well.Margin = vertical ? new Thickness(0, 6, 0, 0) : new Thickness(6, 0, 0, 0);
+        FinishTools.Margin = vertical ? new Thickness(0, 10, 0, 0) : new Thickness(10, 0, 0, 0);
+        CopyAllButton.Margin = vertical ? new Thickness(0, 2, 0, 0) : new Thickness(2, 0, 0, 0);
+        SettingsButton.Margin = vertical ? new Thickness(0, 8, 0, 0) : new Thickness(8, 0, 0, 0);
+        // Standing up, every button takes the widest one's width, so the column is straight.
+        foreach (var (button, _, _, _) in faces)
+            button.HorizontalAlignment = vertical ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         placed = false; // place it again: top middle for a row, left middle for a column
     }
     private void Pen_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pen);

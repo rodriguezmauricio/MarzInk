@@ -597,6 +597,31 @@ public partial class InkWindow : Window
     /// <summary>The area as it would be copied: frozen, from the still copy; live, from a fresh capture under the ink.</summary>
     internal BitmapSource Snapshot(RectI area) => Compose(frozen ?? CaptureUnderneath(), area);
 
+    /// <summary>Opens a folder in Explorer (made first if it is not there yet), with Use apps on so it can be used under the ink. A failure only goes to the log and the status line.</summary>
+    internal void OpenFolder(string folder)
+    {
+        try
+        {
+            System.IO.Directory.CreateDirectory(folder);
+            // The layer sits on top of every window: let the folder be seen and used under the ink (Use apps).
+            if (IsFrozen) SetFrozen(false, remember: false);
+            if (!PassThrough) SetPassThrough(true);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
+            Log.Info($"Draw on screen: opened {folder}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Draw on screen: could not open a folder", ex);
+            toolbar.SetStatus("Couldn't open the folder. Details are in the log.");
+        }
+    }
+
+    /// <summary>Where Save puts pictures (Pictures\MarzInk unless changed in Settings).</summary>
+    internal string SavedFolder => manager.SaveFolder;
+
+    /// <summary>Where the last copies are kept (%AppData%\MarzInk\history, the last 10).</summary>
+    internal static string CopiesFolder => new HistoryStore().Directory;
+
     /// <summary>Writes the picture as a PNG with a time-stamped name; returns its path, or null when it could not.</summary>
     private string? SavePng(BitmapSource image)
     {
@@ -662,7 +687,7 @@ public partial class InkWindow : Window
                 // Saving is a checkpoint: the drawing stays open to keep working on.
                 done = false;
                 Reappear();
-                toolbar.SetStatus($"Saved in {System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(saved))} and copied");
+                toolbar.SetStatus($"Saved in {ScreenInk.FriendlyFolder(System.IO.Path.GetDirectoryName(saved) ?? "", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures))} and copied. Right-click the bar to open it");
                 return;
             }
             toolbar.ShowOn(screen, scale);

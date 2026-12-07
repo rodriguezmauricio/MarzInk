@@ -56,6 +56,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Ctrl+Z | Undo (on a fresh layer: bring back the drawing closed by mistake) |
 | Delete | Clear all |
 | Ctrl+C | Copy everything and close |
+| Ctrl+Enter | Same as Ctrl+C, also while typing in a text box |
 | Ctrl+S | Save as PNG, copy, and close |
 | Esc | Close |
 

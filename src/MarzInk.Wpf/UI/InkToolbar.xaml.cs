@@ -469,6 +469,8 @@ public partial class InkToolbar : Window
         Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
         Item("Copy all and close", "Ctrl+C / Ctrl+Enter", () => ink.CopyAndClose(null));
+        Item("Open saved pictures", "", () => ink.OpenFolder(ink.SavedFolder)).ToolTip = ink.SavedFolder;
+        Item("Open recent copies", "", () => ink.OpenFolder(InkWindow.CopiesFolder)).ToolTip = "The last 10 copies, one folder each";
         Line();
         Item(ink.Host.Settings.InkBarCollapsed ? "Open the bar" : "Fold the bar", "", () => Collapse_Click(this, new RoutedEventArgs()));
         Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));

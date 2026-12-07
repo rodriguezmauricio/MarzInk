@@ -20,7 +20,7 @@ public partial class HelpWindow : Window
             ("Arrow", "Drag from the tail to the point. Hold Shift to keep it straight."),
             ("Colors", "With a frame or bubble on, a color paints its line and box. The words turn dark or light to read."),
             ("Draw over", "Hold Shift and press on a frame or bubble: you draw over it instead of moving it."),
-            ("Numbers", "Drawing tools are 1 to 4, shapes 5 to 7. Drag a tool inside its group to change its number."),
+            ("Numbers", "Numbers follow the bar: drag a tool to swap places (and numbers), or onto the other group to put that group first."),
             ("Use apps", "Hold Ctrl to click the apps under the drawing. The wheel always scrolls them."),
             ("Closed by mistake?", "Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes)."),
             ("The bar", "Drag it by its dots; near an edge it snaps on. The arrow by the dots folds it. Settings: the slider icon."),

@@ -17,7 +17,8 @@ internal static class InkIcons
     private static readonly Dictionary<string, (Geometry? Outline, Geometry? Solid)> All = new()
     {
         ["Grip"] = (null, Dots((7.5, 5), (12.5, 5), (7.5, 10), (12.5, 10), (7.5, 15), (12.5, 15))),
-        ["Pen"] = (G("M 4.5,15.5 L 5.3,12.2 L 13.2,4.3 C 13.8,3.7 14.7,3.7 15.3,4.3 L 15.7,4.7 C 16.3,5.3 16.3,6.2 15.7,6.8 L 7.8,14.7 Z M 5.3,12.2 L 7.8,14.7 M 11.8,5.7 L 14.3,8.2"), null),
+        // A fountain-pen nib standing up: no other icon on the bar is upright, so it never reads as the arrow or the marker.
+        ["Pen"] = (G("M 7,3 H 13 L 14.5,9.5 L 10,17.5 L 5.5,9.5 Z M 10,17.5 V 12.3"), Circle(10, 10.6, 1.5)),
         // A fat chisel marker over the wide band it leaves; the bar paints the band in the color in use, so it never
         // reads as the pen.
         ["Highlighter"] = (G("M 5.2,11.6 L 11.8,3.6 C 12.3,3 13.1,2.9 13.7,3.4 L 16.4,5.6 C 17,6.1 17.1,6.9 16.6,7.5 L 10,15.5 Z M 5.2,11.6 L 3.8,15.4 L 6.4,16.6 L 10,15.5"),
@@ -25,18 +26,19 @@ internal static class InkIcons
         // The marked area with its number badge on the corner, as a frame looks on screen.
         ["Frame"] = (G("M 5,6 H 17 V 16.5 H 5 Z"), Circle(5, 6, 2.8)),
         ["Balloon"] = (G("M 5,3.5 H 15 C 16.1,3.5 17,4.4 17,5.5 V 11 C 17,12.1 16.1,13 15,13 H 9.5 L 6,16.5 V 13 H 5 C 3.9,13 3,12.1 3,11 V 5.5 C 3,4.4 3.9,3.5 5,3.5 Z"), null),
-        ["Arrow"] = (G("M 4,16 L 13.2,6.8"), G("M 16.5,3.5 L 14.8,10.2 L 9.8,5.2 Z")),
+        // A curved arrow with a solid head, as an annotation arrow looks: unlike the straight tools beside it.
+        ["Arrow"] = (G("M 3.5,15.5 C 5.5,9 9.5,6.6 13.4,7.4"), G("M 17,8.6 L 11.6,4.4 L 12.4,11.2 Z")),
         ["Note"] = (G("M 4,3.5 H 16 V 12 L 12,16.5 H 4 Z M 16,12 H 12 V 16.5 M 6.8,7 H 13.2 M 6.8,10 H 10.5"), null),
         // A dashed selection with the pointer that drags it out.
         ["Area"] = (G("M 2.5,4.5 V 2.5 H 4.5 M 7,2.5 H 9 M 11.5,2.5 H 13.5 V 4.5 M 13.5,7 V 8.5 M 2.5,7 V 9 M 2.5,11.5 V 13.5 H 4.5 M 7,13.5 H 8.5"),
                     G("M 10.5,9.5 V 18.2 L 12.6,16.2 L 14.1,19.2 L 15.7,18.4 L 14.2,15.5 H 17.2 Z")),
-        // An eyedropper: round bulb, collar, thin tube.
-        ["Pick"] = (G("M 10.3,6.1 L 13.9,9.7 M 11.4,7.2 L 5.3,13.3 L 4,16 L 6.7,14.7 L 12.8,8.6"), Circle(14.6, 5.4, 3)),
+        // Pick a color: a drop with a glint.
+        ["Pick"] = (G("M 10,2.8 C 12.6,6.2 15.2,9.2 15.2,12.2 C 15.2,15.1 12.9,17.3 10,17.3 C 7.1,17.3 4.8,15.1 4.8,12.2 C 4.8,9.2 7.4,6.2 10,2.8 Z M 7.6,12.6 C 7.7,13.9 8.6,14.8 9.8,15"), null),
         ["Undo"] = (G("M 7,4.5 L 3.5,8 L 7,11.5 M 3.5,8 H 12 C 14.5,8 16.5,10 16.5,12.25 C 16.5,14.5 14.5,16.5 12,16.5 H 8"), null),
         ["Clear"] = (G("M 3.5,5.5 H 16.5 M 8,5.5 V 3.5 H 12 V 5.5 M 5.2,5.5 L 6.2,16.8 H 13.8 L 14.8,5.5 M 8.6,8.6 V 13.8 M 11.4,8.6 V 13.8"), null),
         ["Copy"] = (G("M 7.5,7 H 15.5 C 16.1,7 16.5,7.4 16.5,8 V 16 C 16.5,16.6 16.1,17 15.5,17 H 7.5 C 6.9,17 6.5,16.6 6.5,16 V 8 C 6.5,7.4 6.9,7 7.5,7 Z M 3.5,13 V 4.5 C 3.5,3.9 3.9,3.5 4.5,3.5 H 13"), null),
-        // A still of the screen: the monitor with a pause sign.
-        ["Freeze"] = (G("M 2.5,3.5 H 17.5 V 13.5 H 2.5 Z M 10,13.5 V 16.5 M 7,16.5 H 13"), G("M 7.6,6.2 H 9.2 V 10.8 H 7.6 Z M 10.8,6.2 H 12.4 V 10.8 H 10.8 Z")),
+        // Freeze the screen: a snowflake.
+        ["Freeze"] = (G("M 10,2.5 V 17.5 M 3.5,6.25 L 16.5,13.75 M 3.5,13.75 L 16.5,6.25 M 8,3.8 L 10,5.6 L 12,3.8 M 8,16.2 L 10,14.4 L 12,16.2 M 3.6,9 L 6.1,8.4 L 5.4,5.9 M 16.4,11 L 13.9,11.6 L 14.6,14.1 M 3.6,11 L 6.1,11.6 L 5.4,14.1 M 16.4,9 L 13.9,8.4 L 14.6,5.9"), null),
         // Clicks go through to the app: a window with the pointer on it.
         ["Apps"] = (G("M 2.5,3.5 H 15.5 V 12.5 H 2.5 Z M 2.5,6 H 15.5"), G("M 9.5,8.5 V 18.2 L 11.6,16.2 L 13.1,19.2 L 14.7,18.4 L 13.2,15.5 H 16.2 Z")),
         // A tray with an arrow dropping into it: save to a file.

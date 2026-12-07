@@ -35,10 +35,29 @@ public class ToolOrderTests
     }
 
     [Fact]
-    public void A_dragged_order_keeps_each_group_order_with_drawing_first()
+    public void A_mixed_order_is_kept_in_two_groups_led_by_the_first_tools_group()
     {
         var order = ToolOrder.Normalize(new[] { "Note", "Text", "Frame", "Arrow", "Balloon", "Pen", "Highlighter" });
-        Assert.Equal(new[] { InkTool.Text, InkTool.Arrow, InkTool.Pen, InkTool.Highlighter, InkTool.Note, InkTool.Frame, InkTool.Balloon }, order);
+        Assert.Equal(new[] { InkTool.Note, InkTool.Frame, InkTool.Balloon, InkTool.Text, InkTool.Arrow, InkTool.Pen, InkTool.Highlighter }, order);
+    }
+
+    [Fact]
+    public void Swapping_the_groups_moves_the_numbers_with_them()
+    {
+        var swapped = ToolOrder.SwapGroups(ToolOrder.Default);
+        Assert.Equal(1, ToolOrder.NumberOf(swapped, InkTool.Frame));
+        Assert.Equal(2, ToolOrder.NumberOf(swapped, InkTool.Balloon));
+        Assert.Equal(4, ToolOrder.NumberOf(swapped, InkTool.Pen));
+        Assert.Equal(swapped, ToolOrder.Normalize(ToolOrder.Names(swapped)));
+        Assert.Equal(ToolOrder.Default, ToolOrder.SwapGroups(swapped));
+    }
+
+    [Fact]
+    public void Swapping_two_tools_swaps_their_numbers()
+    {
+        var swapped = ToolOrder.Normalize(ToolOrder.Names(ToolOrder.Move(ToolOrder.SwapGroups(ToolOrder.Default), 1, 0)));
+        Assert.Equal(1, ToolOrder.NumberOf(swapped, InkTool.Balloon));
+        Assert.Equal(2, ToolOrder.NumberOf(swapped, InkTool.Frame));
     }
 
     [Fact]

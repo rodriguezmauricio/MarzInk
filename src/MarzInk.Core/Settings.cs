@@ -76,6 +76,9 @@ public sealed class InkSettings
     /// <summary>The user's letter keys (action name to letter, see <see cref="KeyMap"/>); missing ones are the usual keys.</summary>
     public Dictionary<string, string> InkKeys { get; set; } = KeyMap.ToSaved(KeyMap.Defaults);
 
+    /// <summary>A rough pen stroke held still for half a second becomes a clean line, circle or arrow (his pick, 9 Dec 2026).</summary>
+    public bool InkHoldToSnap { get; set; } = true;
+
     /// <summary>The last copies show under the bar when the pen opens on an empty screen, one click to open one again (his ask, 9 Dec 2026).</summary>
     public bool InkShowRecent { get; set; } = true;
 

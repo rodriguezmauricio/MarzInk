@@ -285,6 +285,11 @@ internal sealed class InkSettingsWindow : Window
             host.SaveSoon();
             ink.Toolbar.ApplyLabels();
         }));
+        stack.Children.Add(Check("Hold the pen still to snap a rough line, circle or arrow clean", host.Settings.InkHoldToSnap, on =>
+        {
+            host.Settings.InkHoldToSnap = on;
+            host.SaveSoon();
+        }));
         stack.Children.Add(Check("Show recent drawings when it opens", host.Settings.InkShowRecent, on =>
         {
             host.Settings.InkShowRecent = on;

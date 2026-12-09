@@ -165,16 +165,18 @@ public partial class InkToolbar : Window
         On(CircleButton, ink.Tool == InkTool.Circle);
         On(LineButton, ink.Tool == InkTool.Line);
         On(StepsButton, ink.Tool == InkTool.Steps);
+        On(PathArrowButton, ink.Tool == InkTool.PathArrow);
+        On(PathBubbleButton, ink.Tool == InkTool.PathBubble);
         On(MoreButton, ink.ToolsInMore.Contains(ink.Tool));
         // Frames and balloons have a color of their own (C); the ink tools share the pen's.
-        bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon;
+        bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon or InkTool.PathBubble;
         int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
         for (int i = 0; i < swatches.Count; i++) swatches[i].Stroke = i == lit ? Theme.Cream : Theme.Quiet;
         // The highlighter's band shows the color it will paint, so it never reads as the pen.
         HighlighterGlyph.SolidBrush = swatches.Count > 0 ? swatches[ScreenInk.ClampColor(ink.ColorIndex)].Fill : null;
         // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
         PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Frame or InkTool.Balloon or InkTool.Text
-            or InkTool.Circle or InkTool.Line or InkTool.Steps ? Visibility.Visible : Visibility.Collapsed;
+            or InkTool.Circle or InkTool.Line or InkTool.Steps or InkTool.PathArrow or InkTool.PathBubble ? Visibility.Visible : Visibility.Collapsed;
         SizeButton.Visibility = SizeDivider.Visibility = notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         PatternButton.Visibility = PatternDivider.Visibility = ink.Tool == InkTool.Candles ? Visibility.Visible : Visibility.Collapsed;
@@ -196,6 +198,7 @@ public partial class InkToolbar : Window
         (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter), (ArrowButton, InkTool.Arrow), (CandlesButton, InkTool.Candles), (TextButton, InkTool.Text),
         (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (NoteButton, InkTool.Note),
         (LineButton, InkTool.Line), (CircleButton, InkTool.Circle), (StepsButton, InkTool.Steps),
+        (PathArrowButton, InkTool.PathArrow), (PathBubbleButton, InkTool.PathBubble),
     };
 
 
@@ -533,6 +536,8 @@ public partial class InkToolbar : Window
     private void Circle_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Circle);
     private void Line_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Line);
     private void Steps_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Steps);
+    private void PathArrow_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.PathArrow);
+    private void PathBubble_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.PathBubble);
     private void More_Click(object sender, RoutedEventArgs e) => OpenMore();
 
     // ---------- More: every tool, a star puts it on the bar or takes it off ----------

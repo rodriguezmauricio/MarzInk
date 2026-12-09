@@ -34,6 +34,23 @@ internal sealed class InkBalloon : InkNote
     public BalloonPoint Tip { get; private set; }
     public BalloonRect Body { get; private set; }
 
+    /// <summary>The tail's line as drawn (path bubble), from the tip to the body's middle; null: a straight pointer.</summary>
+    private List<BalloonPoint>? drawnPath;
+
+    /// <summary>
+    /// A path bubble's tail as it runs now, from the tip to the body's middle: the drawn line bent to follow the tip and
+    /// the body wherever they were dragged. Null for a plain balloon.
+    /// </summary>
+    public List<BalloonPoint>? Path => drawnPath == null ? null
+        : Paths.Warp(drawnPath, Tip, new BalloonPoint(Body.X + Body.Width / 2, Body.Y + Body.Height / 2));
+
+    /// <summary>Makes the tail follow <paramref name="path"/> (from the tip to where the body goes), or straight again with null.</summary>
+    public void SetPath(IReadOnlyList<BalloonPoint>? path)
+    {
+        drawnPath = path is { Count: >= 2 } ? path.ToList() : null;
+        Reposition();
+    }
+
     /// <summary>A balloon without words is nothing.</summary>
     public override bool IsNothing => IsEmpty;
 
@@ -84,7 +101,7 @@ internal sealed class InkBalloon : InkNote
     private void Paint(DrawingContext dc, bool withText)
     {
         var body = new Rect(Body.X, Body.Y, Body.Width, Body.Height);
-        var pointer = Balloons.Tail(Body, Tip) is { } tail ? Triangle(tail) : null;
+        var pointer = Path is { } path ? PathTail(path) : Balloons.Tail(Body, Tip) is { } tail ? Triangle(tail) : null;
         dc.DrawRoundedRectangle(null, Halo, body, Balloons.CornerRadius, Balloons.CornerRadius);
         if (pointer != null) dc.DrawGeometry(null, Halo, pointer);
         dc.DrawRoundedRectangle(BoxBrush, Rim, body, Balloons.CornerRadius, Balloons.CornerRadius);
@@ -93,6 +110,20 @@ internal sealed class InkBalloon : InkNote
         DrawBadge(dc, new Point(Body.X + 3, Body.Y + 3));
 
         if (withText && Text.Length > 0) dc.DrawText(layout, TextOrigin);
+    }
+
+    /// <summary>A tail along the drawn line: thin at the tip, as wide as a plain pointer where it meets the body.</summary>
+    private Geometry? PathTail(List<BalloonPoint> path)
+    {
+        var outside = Paths.UntilInside(path, Body);
+        if (outside.Count < 2) return null;
+        // A few units on into the body, so the tail covers the body's edge where they meet, like the plain pointer.
+        var a = outside[^2];
+        var b = outside[^1];
+        double dx = b.X - a.X, dy = b.Y - a.Y, l = Math.Sqrt(dx * dx + dy * dy);
+        if (l > 0) outside.Add(new BalloonPoint(b.X + dx / l * 4, b.Y + dy / l * 4));
+        var ribbon = Paths.Ribbon(Paths.Simplify(outside, 0.8), 1.5, Balloons.TailHalfWidth);
+        return ribbon.Count < 3 ? null : PathArrowStroke.Smooth(ribbon, closed: true);
     }
 
     private Point TextOrigin => new(Body.X + Balloons.PadX, Body.Y + (Body.Height - layout.Height) / 2);

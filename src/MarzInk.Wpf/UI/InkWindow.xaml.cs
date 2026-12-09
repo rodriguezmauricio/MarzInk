@@ -134,7 +134,7 @@ public partial class InkWindow : Window
         if (t == InkTool.Select) ShadeAround(null);
         PickLayer.Visibility = t == InkTool.Pick ? Visibility.Visible : Visibility.Collapsed;
         UpdatePicking();
-        Ink.Cursor = t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.Frame or InkTool.Arrow or InkTool.Note or InkTool.Circle or InkTool.Line or InkTool.Steps ? Cursors.Cross : Cursors.Pen;
+        Ink.Cursor = t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.PathBubble or InkTool.Frame or InkTool.Arrow or InkTool.PathArrow or InkTool.Note or InkTool.Circle or InkTool.Line or InkTool.Steps ? Cursors.Cross : Cursors.Pen;
         if (t is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
         toolbar.Refresh();
     }
@@ -148,7 +148,7 @@ public partial class InkWindow : Window
     {
         index = Math.Clamp(index, 0, ScreenInk.Colors.Length - 1);
         if (typing is InkLabel label) label.SetInk(index); // the words being typed take it too
-        if (tool is InkTool.Frame or InkTool.Balloon || typing is { TakesTextColor: true })
+        if (tool is InkTool.Frame or InkTool.Balloon or InkTool.PathBubble || typing is { TakesTextColor: true })
         {
             SetTextTone(index + 1, RememberChoices);
             return;
@@ -247,7 +247,7 @@ public partial class InkWindow : Window
     {
         if (tool == InkTool.Select) return;
         if (EndTyping()) { e.Handled = true; return; } // a click away only finishes the typing: no stray dot, balloon or frame
-        if (tool is InkTool.Balloon or InkTool.Frame or InkTool.Note or InkTool.Text)
+        if (tool is InkTool.Balloon or InkTool.PathBubble or InkTool.Frame or InkTool.Note or InkTool.Text)
         {
             BeginPlacing(e.GetPosition(Ink));
             Ink.CaptureMouse();
@@ -265,6 +265,14 @@ public partial class InkWindow : Window
             Unpick();
             arrowOverNotes = !NoteLayer.IsHitTestVisible;
             BeginArrow(e.GetPosition(Ink));
+            Ink.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+        if (tool == InkTool.PathArrow)
+        {
+            NoteInputWait(e);
+            BeginPathArrow(e.GetPosition(Ink));
             Ink.CaptureMouse();
             e.Handled = true;
             return;
@@ -299,6 +307,12 @@ public partial class InkWindow : Window
         if (arrow != null && e.LeftButton == MouseButtonState.Pressed)
         {
             ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
+            return;
+        }
+        if (pathArrow != null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            NoteInputWait(e);
+            PathArrowTo(e.GetPosition(Ink));
             return;
         }
         if (shape != null && e.LeftButton == MouseButtonState.Pressed)
@@ -391,6 +405,7 @@ public partial class InkWindow : Window
         if (placing != null) PlaceTo(e.GetPosition(Ink));
         else if (arrow != null) ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
         else if (shape != null) ShapeTo(e.GetPosition(Ink), snap: ShiftHeld);
+        else if (pathArrow != null) PathArrowTo(e.GetPosition(Ink));
         else if (editing) DragArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
         else if (stroke != null) ExtendStroke(e.GetPosition(Ink));
         else return;
@@ -404,6 +419,7 @@ public partial class InkWindow : Window
         stamp = null;
         EndArrow();
         EndShape();
+        EndPathArrow();
         EndArrowEdit();
         FinishPlacing();
     }
@@ -905,6 +921,7 @@ public partial class InkWindow : Window
             case Key.Escape when placing != null: CancelPlacing(); break;
             case Key.Escape when arrow != null: CancelArrow(); break;
             case Key.Escape when shape != null: CancelShape(); break;
+            case Key.Escape when pathArrow != null: CancelPathArrow(); break;
             case Key.Escape when picked != null: Unpick(); break;
             case Key.Back when picked != null: RemovePicked(); break;
             case Key.Escape when dragStart != null: CancelDrag(); break;

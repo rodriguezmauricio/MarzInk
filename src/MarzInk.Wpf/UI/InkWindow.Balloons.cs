@@ -48,14 +48,17 @@ public partial class InkWindow
     }
 
     /// <summary>The button went down with the balloon or frame tool: a new one starts at <paramref name="at"/>.</summary>
-    internal InkNote BeginPlacing(Point at) =>
-        placing = tool switch
+    internal InkNote BeginPlacing(Point at)
+    {
+        bubblePath = tool == InkTool.PathBubble ? new List<BalloonPoint> { new(at.X, at.Y) } : null;
+        return placing = tool switch
         {
             InkTool.Frame => AddFrame(at),
             InkTool.Note => AddSticky(at),
             InkTool.Text => AddLabel(at),
             _ => AddBalloon(at, at),
         };
+    }
 
     /// <summary>A new, empty text at <paramref name="at"/> in the current pen color and the last look; a drag makes it a box.</summary>
     internal InkLabel AddLabel(Point at)
@@ -66,7 +69,11 @@ public partial class InkWindow
     }
 
     /// <summary>The pointer moved with the button still down.</summary>
-    internal void PlaceTo(Point at) => placing?.PlaceAt(new BalloonPoint(at.X, at.Y));
+    internal void PlaceTo(Point at)
+    {
+        placing?.PlaceAt(new BalloonPoint(at.X, at.Y));
+        if (placing is InkBalloon balloon) BubblePathTo(balloon, at);
+    }
 
     /// <summary>Puts the cursor in a balloon or a frame's caption.</summary>
     internal void EditNote(InkNote note)
@@ -143,6 +150,7 @@ public partial class InkWindow
     {
         if (placing is not { } note) return;
         placing = null;
+        if (note is InkBalloon balloon) EndBubblePath(balloon);
         if (note is InkFrame && note.IsNothing) Discard(note);
         else EditNote(note);
     }
@@ -151,6 +159,7 @@ public partial class InkWindow
     {
         if (placing is not { } note) return;
         placing = null;
+        bubblePath = null;
         Discard(note);
         if (Ink.IsMouseCaptured) Ink.ReleaseMouseCapture();
     }

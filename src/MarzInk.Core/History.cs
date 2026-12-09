@@ -24,7 +24,10 @@ public sealed record PatternData(string Name, List<double> Values, double X, dou
 /// (X1, Y1) and, when it has a box, the box's size (X2, Y2), with its <see cref="TextLook"/> and pen color (Paper).
 /// </summary>
 public sealed record NoteData(string Kind, double X1, double Y1, double X2, double Y2, string Text, string? TextColor = null,
-    TextPlace Place = TextPlace.Bottom, int Paper = 0, string? Look = null, bool Boxed = false);
+    TextPlace Place = TextPlace.Bottom, int Paper = 0, string? Look = null, bool Boxed = false, List<double>? Path = null);
+
+/// <summary>One path arrow: its points (x, y, x, y...) from the start to the head, its color and line width.</summary>
+public sealed record PathData(List<double> Points, string Color, double Width);
 
 /// <summary>What a copy held: the screen size it was drawn on (WPF units) and every arrow and note. Free-hand ink goes in its own file.</summary>
 public sealed class SessionData
@@ -37,6 +40,7 @@ public sealed class SessionData
     public List<CandleData> Candles { get; set; } = new();
     public List<PatternData> Patterns { get; set; } = new();
     public List<ShapeData> Shapes { get; set; } = new();
+    public List<PathData> PathArrows { get; set; } = new();
 }
 
 /// <summary>One saved copy in the history folder.</summary>

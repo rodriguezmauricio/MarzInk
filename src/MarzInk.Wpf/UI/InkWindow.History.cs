@@ -43,7 +43,7 @@ public partial class InkWindow
     /// <summary>Every arrow and note as data, and the free-hand strokes, as they are now.</summary>
     private SessionData Snapshot(DateTime when, out StrokeCollection freehand)
     {
-        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke or PatternStroke or ShapeStroke)).Select(s => s.Clone()));
+        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke or PatternStroke or ShapeStroke or PathArrowStroke)).Select(s => s.Clone()));
         var size = LayerSize;
         var session = new SessionData { When = when, Width = size.Width, Height = size.Height };
         foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
@@ -52,6 +52,8 @@ public partial class InkWindow
             session.Patterns.Add(new PatternData(p.Pattern.Name, CandlePatterns.Save(p.Pattern).Values, p.X, p.Top, p.Height, p.DrawingAttributes.Width));
         foreach (var h in Ink.Strokes.OfType<ShapeStroke>())
             session.Shapes.Add(new ShapeData(h.Kind, h.From.X, h.From.Y, h.To.X, h.To.Y, h.DrawingAttributes.Color.ToString(), h.DrawingAttributes.Width, h.Number));
+        foreach (var a in Ink.Strokes.OfType<PathArrowStroke>())
+            session.PathArrows.Add(new PathData(a.Path.SelectMany(p => new[] { p.X, p.Y }).ToList(), a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
         foreach (var c in Ink.Strokes.OfType<CandleStroke>())
             session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width));
         foreach (var note in board.Balloons)
@@ -62,7 +64,8 @@ public partial class InkWindow
                     session.Notes.Add(new NoteData("Frame", f.Area.X, f.Area.Y, f.Area.Right, f.Area.Bottom, f.Text, f.TextColorHex, f.Place));
                     break;
                 case InkBalloon b:
-                    session.Notes.Add(new NoteData("Balloon", b.Tip.X, b.Tip.Y, b.Body.X, b.Body.Y, b.Text, b.TextColorHex));
+                    session.Notes.Add(new NoteData("Balloon", b.Tip.X, b.Tip.Y, b.Body.X, b.Body.Y, b.Text, b.TextColorHex,
+                        Path: b.Path?.SelectMany(p => new[] { p.X, p.Y }).ToList()));
                     break;
                 case InkSticky n:
                     session.Notes.Add(new NoteData("Sticky", n.Body.X, n.Body.Y, 0, 0, n.Text, Paper: n.Paper));
@@ -139,6 +142,12 @@ public partial class InkWindow
             var restoredShape = new ShapeStroke(h.Kind, new Point(h.X1 * sx, h.Y1 * sy), new DrawingAttributes { Color = color, Width = h.Width, Height = h.Width, FitToCurve = false }, h.Number);
             restoredShape.SetEnds(new BalloonPoint(h.X1 * sx, h.Y1 * sy), new BalloonPoint(h.X2 * sx, h.Y2 * sy));
             restored.Add(restoredShape);
+        }
+        foreach (var a in session.PathArrows ?? new())
+        {
+            var color = ColorConverter.ConvertFromString(a.Color) is Color k ? k : Colors.Red;
+            var points = Enumerable.Range(0, a.Points.Count / 2).Select(i => new BalloonPoint(a.Points[2 * i] * sx, a.Points[2 * i + 1] * sy)).ToList();
+            if (points.Count >= 2) restored.Add(new PathArrowStroke(points, new DrawingAttributes { Color = color, Width = a.Width, Height = a.Width, FitToCurve = false }));
         }
         foreach (var c in session.Candles ?? new())
         {
@@ -221,6 +230,8 @@ public partial class InkWindow
                 var balloon = AddBalloon(new Point(n.X1 * sx, n.Y1 * sy), new Point(n.X2 * sx, n.Y2 * sy));
                 balloon.SetText(n.Text);
                 balloon.MoveBody(n.X2 * sx, n.Y2 * sy);
+                if (n.Path is { Count: >= 4 } saved)
+                    balloon.SetPath(Enumerable.Range(0, saved.Count / 2).Select(i => new BalloonPoint(saved[2 * i] * sx, saved[2 * i + 1] * sy)).ToList());
                 note = balloon;
                 break;
             case "Sticky":

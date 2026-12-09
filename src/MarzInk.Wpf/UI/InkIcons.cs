@@ -30,6 +30,17 @@ internal static class InkIcons
         ["Arrow"] = (G("M 3.5,15.5 C 5.5,9 9.5,6.6 13.4,7.4"), G("M 17,8.6 L 11.6,4.4 L 12.4,11.2 Z")),
         // Two candlesticks, one taller: the candle pen.
         ["Candles"] = (G("M 6.5,2.5 V 6 M 6.5,14.5 V 17.5 M 4.5,6 H 8.5 V 14.5 H 4.5 Z M 13.5,5 V 8.5 M 13.5,13 V 15.5 M 11.5,8.5 H 15.5 V 13 H 11.5 Z"), null),
+        // An ellipse: the circle tool.
+        ["Circle"] = (G("M 3,10 A 7,6 0 1 1 17,10 A 7,6 0 1 1 3,10 Z"), null),
+        // A straight line between two end dots: the line tool.
+        ["Line"] = (G("M 4.5,15.5 L 15.5,4.5"), Dots(1.7, (4.5, 15.5), (15.5, 4.5))),
+        // A round badge with a 1 in it: numbered steps.
+        ["Steps"] = (G("M 3,10 A 7,7 0 1 1 17,10 A 7,7 0 1 1 3,10 Z M 8.6,7.4 L 10.4,6.4 V 13.6"), null),
+        // Nine dots: More, every tool that is not on the bar.
+        ["More"] = (null, Dots(1.5, (5, 5), (10, 5), (15, 5), (5, 10), (10, 10), (15, 10), (5, 15), (10, 15), (15, 15))),
+        // A star: on the bar (filled) or not (outline), in the More menu.
+        ["Star"] = (G("M 10,2.5 L 12.2,7.2 L 17.3,7.7 L 13.5,11.1 L 14.6,16.2 L 10,13.6 L 5.4,16.2 L 6.5,11.1 L 2.7,7.7 L 7.8,7.2 Z"), null),
+        ["StarOn"] = (null, G("M 10,2.5 L 12.2,7.2 L 17.3,7.7 L 13.5,11.1 L 14.6,16.2 L 10,13.6 L 5.4,16.2 L 6.5,11.1 L 2.7,7.7 L 7.8,7.2 Z")),
         ["Note"] = (G("M 4,3.5 H 16 V 12 L 12,16.5 H 4 Z M 16,12 H 12 V 16.5 M 6.8,7 H 13.2 M 6.8,10 H 10.5"), null),
         // A dashed selection with the pointer that drags it out.
         ["Area"] = (G("M 2.5,4.5 V 2.5 H 4.5 M 7,2.5 H 9 M 11.5,2.5 H 13.5 V 4.5 M 13.5,7 V 8.5 M 2.5,7 V 9 M 2.5,11.5 V 13.5 H 4.5 M 7,13.5 H 8.5"),

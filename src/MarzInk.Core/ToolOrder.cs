@@ -12,8 +12,95 @@ public static class ToolOrder
     /// <summary>The out-of-the-box order before the bar was grouped (7 Dec 2026). A saved copy of it is read as the new default.</summary>
     public static readonly InkTool[] OldDefault = { InkTool.Frame, InkTool.Balloon, InkTool.Arrow, InkTool.Note, InkTool.Pen, InkTool.Highlighter, InkTool.Text };
 
-    /// <summary>The bar's two groups of numbered tools: what draws (pen, highlighter, arrow, candles, text) and the shapes (frame, bubble, note).</summary>
-    public static bool Draws(InkTool tool) => tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Text;
+    /// <summary>The bar's two groups of numbered tools: what draws (pen, highlighter, arrow, candles, text, line) and the shapes (frame, bubble, circle, steps, note).</summary>
+    public static bool Draws(InkTool tool) => tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Text or InkTool.Line;
+
+    /// <summary>Every tool that can sit on the bar, as the More menu lists them: the drawing tools, then the shapes.</summary>
+    public static readonly InkTool[] Catalog =
+    {
+        InkTool.Pen, InkTool.Highlighter, InkTool.Arrow, InkTool.Candles, InkTool.Text, InkTool.Line,
+        InkTool.Frame, InkTool.Balloon, InkTool.Circle, InkTool.Steps, InkTool.Note,
+    };
+
+    /// <summary>The bar of a new user: a short one (his rule, 9 Dec 2026: only favorites on the bar). The rest wait in More.</summary>
+    public static readonly InkTool[] NewUserBar = { InkTool.Pen, InkTool.Highlighter, InkTool.Arrow, InkTool.Text, InkTool.Frame, InkTool.Balloon, InkTool.Circle };
+
+    /// <summary>How many of <see cref="NewUserBar"/> sit in the first group (pen, highlighter, arrow, text).</summary>
+    public const int NewUserFirst = 4;
+
+    /// <summary>Tools that came after favorites: a saved bar that has never seen them gets them in More, not on the bar.</summary>
+    public static readonly InkTool[] StartInMore = { InkTool.Line, InkTool.Steps };
+
+    /// <summary>
+    /// The bar with favorites: its tools in order, how many sit in the first group, and the tools kept in More.
+    /// <paramref name="inMore"/> null is a bar saved before favorites (every numbered tool on it, see <see cref="Layout(IEnumerable{string}?)"/>).
+    /// Unknown names and repeats are dropped; a tool on both lists stays on the bar; a tool on neither goes to More when it
+    /// is one of <see cref="StartInMore"/>, otherwise to the end of the bar. The bar always keeps one tool; a group may be
+    /// empty (its well hides).
+    /// </summary>
+    public static (InkTool[] Order, int First, InkTool[] More) Arrange(IEnumerable<string>? saved, IEnumerable<string>? inMore)
+    {
+        if (inMore == null)
+        {
+            var (o, f) = Layout(saved);
+            return (o, f, Catalog.Where(t => !o.Contains(t)).ToArray());
+        }
+        var names = (saved ?? Array.Empty<string>()).ToList();
+        int cut = names.IndexOf(Break);
+        var order = new List<InkTool>();
+        int first = 0;
+        for (int i = 0; i < names.Count; i++)
+        {
+            if (i == cut) { first = order.Count; continue; }
+            if (Enum.TryParse<InkTool>(names[i], ignoreCase: true, out var t) && Catalog.Contains(t) && !order.Contains(t)) order.Add(t);
+        }
+        if (cut < 0)
+        {
+            bool drawFirst = order.Count == 0 || Draws(order[0]);
+            order = order.Where(t => Draws(t) == drawFirst).Concat(order.Where(t => Draws(t) != drawFirst)).ToList();
+            first = order.TakeWhile(t => Draws(t) == drawFirst).Count();
+        }
+        var more = new List<InkTool>();
+        foreach (var n in inMore)
+            if (Enum.TryParse<InkTool>(n, ignoreCase: true, out var t) && Catalog.Contains(t) && !order.Contains(t) && !more.Contains(t)) more.Add(t);
+        foreach (var t in Catalog)
+        {
+            if (order.Contains(t) || more.Contains(t)) continue;
+            if (StartInMore.Contains(t)) more.Add(t);
+            else order.Add(t);
+        }
+        if (order.Count == 0)
+        {
+            more.Remove(InkTool.Pen);
+            order.Add(InkTool.Pen);
+            first = 1;
+        }
+        return (order.ToArray(), Math.Clamp(first, 0, order.Count), Catalog.Where(more.Contains).ToArray());
+    }
+
+    /// <summary>The bar with <paramref name="tool"/> added (at the end of its kind's group) or taken off; the bar never goes empty.</summary>
+    public static (InkTool[] Order, int First) Toggle(IReadOnlyList<InkTool> order, int first, InkTool tool)
+    {
+        var list = order.ToList();
+        int at = list.IndexOf(tool);
+        if (at >= 0)
+        {
+            if (list.Count == 1) return (list.ToArray(), first);
+            list.RemoveAt(at);
+            return (list.ToArray(), at < first ? first - 1 : first);
+        }
+        if (!Catalog.Contains(tool)) return (list.ToArray(), first);
+        // A drawing tool joins the group that holds the drawing tools (the first one when neither does); a shape the other.
+        bool drawGroupFirst = list.Take(first).Any(Draws) || !list.Skip(first).Any(Draws);
+        bool intoFirst = Draws(tool) == drawGroupFirst;
+        if (intoFirst)
+        {
+            list.Insert(first, tool);
+            return (list.ToArray(), first + 1);
+        }
+        list.Add(tool);
+        return (list.ToArray(), first);
+    }
 
     /// <summary>Between the two groups in a saved order: the tools before it sit in the first well, the rest in the second.</summary>
     public const string Break = "|";
@@ -77,14 +164,17 @@ public static class ToolOrder
 
     public static List<string> Names(IEnumerable<InkTool> order) => order.Select(t => t.ToString()).ToList();
 
-    /// <summary>The tool on number key <paramref name="number"/> (1 to 8), or null.</summary>
+    /// <summary>The tool on number key <paramref name="number"/> (1 to 9), or null.</summary>
     public static InkTool? At(IReadOnlyList<InkTool> order, int number) =>
-        number >= 1 && number <= order.Count ? order[number - 1] : null;
+        number >= 1 && number <= Math.Min(order.Count, MaxNumber) ? order[number - 1] : null;
+
+    /// <summary>The highest number key: 1 to 9 for the first nine tools on the bar.</summary>
+    public const int MaxNumber = 9;
 
     /// <summary>The number key of <paramref name="tool"/>, or null when it has none.</summary>
     public static int? NumberOf(IReadOnlyList<InkTool> order, InkTool tool)
     {
-        for (int i = 0; i < order.Count; i++) if (order[i] == tool) return i + 1;
+        for (int i = 0; i < order.Count && i < MaxNumber; i++) if (order[i] == tool) return i + 1;
         return null;
     }
 
@@ -107,6 +197,7 @@ public static class ToolOrder
         InkTool.Highlighter => "Marker",
         InkTool.Select => "Area",
         InkTool.Pick => "Color",
+        InkTool.Steps => "Steps",
         _ => Name(tool),
     };
 
@@ -122,6 +213,9 @@ public static class ToolOrder
         InkTool.Text => "Text",
         InkTool.Candles => "Candles",
         InkTool.Select => "Copy an area",
+        InkTool.Circle => "Circle",
+        InkTool.Line => "Line",
+        InkTool.Steps => "Numbered steps",
         _ => "Pick a color",
     };
 }

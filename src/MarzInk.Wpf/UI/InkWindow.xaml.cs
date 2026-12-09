@@ -134,7 +134,7 @@ public partial class InkWindow : Window
         if (t == InkTool.Select) ShadeAround(null);
         PickLayer.Visibility = t == InkTool.Pick ? Visibility.Visible : Visibility.Collapsed;
         UpdatePicking();
-        Ink.Cursor = t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.Frame or InkTool.Arrow or InkTool.Note ? Cursors.Cross : Cursors.Pen;
+        Ink.Cursor = t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.Frame or InkTool.Arrow or InkTool.Note or InkTool.Circle or InkTool.Line or InkTool.Steps ? Cursors.Cross : Cursors.Pen;
         if (t is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
         toolbar.Refresh();
     }
@@ -172,21 +172,28 @@ public partial class InkWindow : Window
         RefreshTools();
     }
 
-    /// <summary>The numbered tools in the order on the bar: key 1 is the first.</summary>
-    public InkTool[] ToolOrder => MarzInk.Core.ToolOrder.Layout(manager.Settings.InkToolOrder).Order;
+    /// <summary>The tools on the bar (his favorites), in order: key 1 is the first.</summary>
+    public InkTool[] ToolOrder => Bar.Order;
 
     /// <summary>How many of <see cref="ToolOrder"/> sit in the bar's first group; the rest are in the second.</summary>
-    public int ToolGroupFirst => MarzInk.Core.ToolOrder.Layout(manager.Settings.InkToolOrder).First;
+    public int ToolGroupFirst => Bar.First;
+
+    /// <summary>The tools kept off the bar, in the More menu.</summary>
+    public InkTool[] ToolsInMore => Bar.More;
+
+    private (InkTool[] Order, int First, InkTool[] More) Bar => MarzInk.Core.ToolOrder.Arrange(manager.Settings.InkToolOrder, manager.Settings.InkToolsInMore);
 
     /// <summary>A new order dragged on the bar (the first <paramref name="first"/> tools in the first group), kept for next time (not in the self-test).</summary>
     public void SetToolOrder(IReadOnlyList<InkTool> order, int first)
     {
-        var (safe, split) = MarzInk.Core.ToolOrder.Layout(MarzInk.Core.ToolOrder.Names(order, first));
+        var more = MarzInk.Core.ToolOrder.Names(MarzInk.Core.ToolOrder.Catalog.Where(t => !order.Contains(t)));
+        var (safe, split, inMore) = MarzInk.Core.ToolOrder.Arrange(MarzInk.Core.ToolOrder.Names(order, first), more);
         var names = MarzInk.Core.ToolOrder.Names(safe, split);
-        Log.Info($"Draw on screen: tool order {string.Join(", ", names)}");
+        Log.Info($"Draw on screen: tool order {string.Join(", ", names)}; in More: {string.Join(", ", inMore)}");
         if (RememberChoices)
         {
             manager.Settings.InkToolOrder = names;
+            manager.Settings.InkToolsInMore = MarzInk.Core.ToolOrder.Names(inMore);
             manager.SaveSoon();
         }
         toolbar.ArrangeTools();
@@ -262,6 +269,13 @@ public partial class InkWindow : Window
             e.Handled = true;
             return;
         }
+        if (IsShapeTool(tool))
+        {
+            BeginShape(e.GetPosition(Ink));
+            Ink.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
         if (tool == InkTool.Candles && CurrentPattern is { } pattern)
         {
             BeginStamp(pattern, e.GetPosition(Ink));
@@ -285,6 +299,11 @@ public partial class InkWindow : Window
         if (arrow != null && e.LeftButton == MouseButtonState.Pressed)
         {
             ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
+            return;
+        }
+        if (shape != null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            ShapeTo(e.GetPosition(Ink), snap: ShiftHeld);
             return;
         }
         if (stamp != null && e.LeftButton == MouseButtonState.Pressed)
@@ -371,6 +390,7 @@ public partial class InkWindow : Window
     {
         if (placing != null) PlaceTo(e.GetPosition(Ink));
         else if (arrow != null) ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
+        else if (shape != null) ShapeTo(e.GetPosition(Ink), snap: ShiftHeld);
         else if (editing) DragArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
         else if (stroke != null) ExtendStroke(e.GetPosition(Ink));
         else return;
@@ -383,6 +403,7 @@ public partial class InkWindow : Window
         stroke = null;
         stamp = null;
         EndArrow();
+        EndShape();
         EndArrowEdit();
         FinishPlacing();
     }
@@ -883,6 +904,7 @@ public partial class InkWindow : Window
             case Key.Escape when isRepeat: break; // a held Esc that left a text box mustn't go on to close
             case Key.Escape when placing != null: CancelPlacing(); break;
             case Key.Escape when arrow != null: CancelArrow(); break;
+            case Key.Escape when shape != null: CancelShape(); break;
             case Key.Escape when picked != null: Unpick(); break;
             case Key.Back when picked != null: RemovePicked(); break;
             case Key.Escape when dragStart != null: CancelDrag(); break;
@@ -898,8 +920,8 @@ public partial class InkWindow : Window
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
             case >= Key.D1 and <= Key.D5 when shift: SetColor(key - Key.D1); break;
             // The numbered tools, in the order dragged on the bar (see ToolOrder).
-            case >= Key.D1 and <= Key.D8 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
-            case >= Key.NumPad1 and <= Key.NumPad7 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;
+            case >= Key.D1 and <= Key.D9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
+            case >= Key.NumPad1 and <= Key.NumPad9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;
             default: return false;
         }
         return true;

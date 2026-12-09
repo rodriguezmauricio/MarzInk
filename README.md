@@ -31,6 +31,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Color picker** with a loupe, to grab any color on the screen.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
 - **Open recent as it opens**: on an empty screen the last five copies show under the bar; one click opens one again, editable, right there. The first press on the screen hides them (also right-click the bar > Open recent; Settings can turn the strip off).
+- **Eraser** (E, or the button beside Undo): sweep over a line and the whole line goes (pen, marker, arrow, candles, circle, line). One sweep is one Undo. Bubbles, frames and notes keep their own X.
 - Undo, redo, clear all, and it remembers your last choices.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.
@@ -61,6 +62,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | U | Use apps: the drawing stays, clicks and typing go to the apps under it (the shortcut again: back to drawing) |
 | Hold Ctrl | Use apps only while Ctrl is held (live only) |
 | Mouse wheel | Scrolls the app under the pointer (live only) |
+| E | Eraser on or off (off: back to the tool you had) |
 | Ctrl+Z | Undo (on a fresh layer: bring back the drawing closed by mistake) |
 | Ctrl+Y or Ctrl+Shift+Z | Redo what Undo took back (until you draw something new) |
 | Delete | Clear all |

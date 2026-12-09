@@ -168,6 +168,8 @@ public partial class InkToolbar : Window
         On(PathArrowButton, ink.Tool == InkTool.PathArrow);
         On(PathBubbleButton, ink.Tool == InkTool.PathBubble);
         On(MoreButton, ink.ToolsInMore.Contains(ink.Tool));
+        On(EraserButton, ink.Tool == InkTool.Eraser);
+        EraserButton.ToolTip = $"Eraser ({ink.KeyOf(InkAction.Eraser)}): sweep over a line to take it, Undo brings it back";
         // Frames and balloons have a color of their own (C); the ink tools share the pen's.
         bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon or InkTool.PathBubble;
         int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
@@ -644,6 +646,7 @@ public partial class InkToolbar : Window
     };
     private void Pick_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pick);
     private void CopyAll_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null);
+    private void Eraser_Click(object sender, RoutedEventArgs e) => ink.ToggleEraser();
     private void Undo_Click(object sender, RoutedEventArgs e) => ink.Undo();
     private void Redo_Click(object sender, RoutedEventArgs e) => ink.Redo();
     private void Clear_Click(object sender, RoutedEventArgs e) => ink.ClearInk();

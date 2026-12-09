@@ -267,6 +267,9 @@
                 <!-- Fix -->
                 <Border x:Name="FixWell" Style="{StaticResource QuietWell}">
                     <StackPanel x:Name="FixTools" Orientation="Horizontal">
+                        <Button x:Name="EraserButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" Click="Eraser_Click">
+                            <ui:InkGlyph Icon="Eraser" />
+                        </Button>
                         <Button x:Name="UndoButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Undo (Ctrl+Z)" Click="Undo_Click">
                             <ui:InkGlyph Icon="Undo" />
                         </Button>

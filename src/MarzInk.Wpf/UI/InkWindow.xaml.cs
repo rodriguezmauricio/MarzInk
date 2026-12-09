@@ -91,6 +91,8 @@ public partial class InkWindow : Window
         if (takeForeground) TakeForeground();
         StartStallWatch();
         if (startWith == null && CanBringBack) toolbar.SetStatus("Closed by mistake? Ctrl+Z brings your last drawing back");
+        // Opened fresh: the last copies wait under the bar, one click away, until the first press on the layer.
+        if (startWith == null && interactive && manager.Settings.InkShowRecent) toolbar.ShowRecent(RecentCopies());
         Log.Info($"Draw on screen opened {(IsFrozen ? "frozen" : "live")} on a {screen.Width}x{screen.Height} screen");
     }
 
@@ -238,6 +240,7 @@ public partial class InkWindow : Window
 
     private void Ink_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        toolbar.HideRecent(); // the first press on the layer: drawing starts, the recent strip goes
         if (tool == InkTool.Select) return;
         if (EndTyping()) { e.Handled = true; return; } // a click away only finishes the typing: no stray dot, balloon or frame
         if (tool is InkTool.Balloon or InkTool.Frame or InkTool.Note or InkTool.Text)

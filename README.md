@@ -26,6 +26,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Three line sizes** for the pen, highlighter and arrows.
 - **Color picker** with a loupe, to grab any color on the screen.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
+- **Open recent as it opens**: on an empty screen the last five copies show under the bar; one click opens one again, editable, right there. The first press on the screen hides them (also right-click the bar > Open recent; Settings can turn the strip off).
 - Undo, redo, clear all, and it remembers your last choices.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.

@@ -470,6 +470,15 @@ public partial class InkToolbar : Window
         Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
         Item("Copy all and close", "Ctrl+C / Ctrl+Enter", () => ink.CopyAndClose(null));
+        var recent = InkWindow.RecentCopies();
+        if (recent.Count > 0)
+        {
+            var open = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = "Open recent", IsEnabled = !ink.HasDrawing,
+                ToolTip = ink.HasDrawing ? "Clear or copy this drawing first" : "Your last copies, editable" };
+            open.Click += (_, _) => ShowRecent(recent, force: true);
+            ToolTipService.SetShowOnDisabled(open, true);
+            menu.Items.Add(open);
+        }
         Item("Open saved pictures", "", () => ink.OpenFolder(ink.SavedFolder)).ToolTip = ink.SavedFolder;
         Item("Open recent copies", "", () => ink.OpenFolder(InkWindow.CopiesFolder)).ToolTip = "The last 10 copies, one folder each";
         Line();
@@ -548,6 +557,62 @@ public partial class InkToolbar : Window
         });
         menu.IsOpen = true;
     }
+    // ---------- Open recent: the last copies under the bar ----------
+
+    /// <summary>Shows up to five of the last copies under the bar, newest first; nothing when there are none.</summary>
+    public void ShowRecent(IReadOnlyList<HistoryEntry> entries, bool force = false)
+    {
+        RecentItems.Children.Clear();
+        var now = DateTime.Now;
+        foreach (var entry in entries.Take(5))
+        {
+            var face = new StackPanel { Margin = new Thickness(4, 2, 4, 2) };
+            if (Thumbnail(entry.Thumbnail) is { } picture)
+                face.Children.Add(new Border { CornerRadius = new CornerRadius(6), ClipToBounds = true, BorderBrush = Theme.Line, BorderThickness = new Thickness(1),
+                    Child = new Image { Source = picture, Width = 112, Height = 63, Stretch = Stretch.UniformToFill } });
+            face.Children.Add(new TextBlock { Text = HistoryStore.Label(entry.When, now), FontSize = 10.5, Foreground = Theme.Meta, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+            var button = new Button { Style = (Style)Resources["InkButton"], Width = double.NaN, Height = double.NaN, Content = face, ToolTip = "Open it again, editable" };
+            var chosen = entry;
+            button.Click += (_, _) =>
+            {
+                if (!ink.OpenHere(chosen)) SetStatus(ink.HasDrawing ? "Clear or copy this drawing first" : "Couldn't open that copy. Details are in the log.");
+            };
+            RecentItems.Children.Add(button);
+        }
+        RecentPanel.Visibility = RecentItems.Children.Count > 0 && (force || !ink.HasDrawing) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public void HideRecent()
+    {
+        if (RecentPanel.Visibility != Visibility.Visible) return;
+        RecentPanel.Visibility = Visibility.Collapsed;
+        RecentItems.Children.Clear();
+    }
+
+    private void RecentHide_Click(object sender, RoutedEventArgs e) => HideRecent();
+
+    /// <summary>A small copy of a thumbnail, read whole so the file isn't held open (old copies get deleted).</summary>
+    private static System.Windows.Media.Imaging.BitmapImage? Thumbnail(string path)
+    {
+        try
+        {
+            if (!System.IO.File.Exists(path)) return null;
+            var image = new System.Windows.Media.Imaging.BitmapImage();
+            image.BeginInit();
+            image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 224;
+            image.UriSource = new Uri(path);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"History: no thumbnail {path}: {ex.Message}");
+            return null;
+        }
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null, save: true);
     private void Close_Click(object sender, RoutedEventArgs e) => ink.Close();
 }

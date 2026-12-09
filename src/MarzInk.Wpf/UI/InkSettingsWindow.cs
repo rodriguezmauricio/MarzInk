@@ -211,7 +211,7 @@ internal sealed class InkSettingsWindow : Window
         });
         resetKeys.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(resetKeys);
-        stack.Children.Add(Note("Numbers 1 to 8 follow the tools' order on the bar (drag a tool to move it, even into the other group). Ctrl+Z, Ctrl+C, Ctrl+Enter, Ctrl+S, Esc and Delete stay as they are."));
+        stack.Children.Add(Note("Numbers 1 to 8 follow the tools' order on the bar (drag a tool to move it, even into the other group). Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z, Ctrl+C, Ctrl+Enter, Ctrl+S, Esc and Delete stay as they are."));
 
         // How the bar and the layer open.
         stack.Children.Add(Heading("The bar"));

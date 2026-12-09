@@ -510,6 +510,28 @@ public partial class InkWindow : Window
         }
     }
 
+    /// <summary>Brings back the newest thing Undo took back (a stroke, a balloon or frame, or a removal). Drawing,
+    /// making or removing anything new ends what is left to redo.</summary>
+    public void Redo()
+    {
+        FinishNotes();
+        if (board.Redo() is not { } redone)
+        {
+            toolbar.SetStatus("Nothing to redo");
+            return;
+        }
+        if (redone.Stroke is { } pieces)
+        {
+            foreach (var s in pieces.Where(s => !Ink.Strokes.Contains(s))) Ink.Strokes.Add(s);
+        }
+        else if (redone.Balloon is { } note)
+        {
+            if (redone.Restored) NoteLayer.Children.Insert(Math.Min(board.NumberOf(note) - 1, NoteLayer.Children.Count), note);
+            else NoteLayer.Children.Remove(note);
+            Renumber();
+        }
+    }
+
     /// <summary>Removes all ink, balloons and frames.</summary>
     public void ClearInk()
     {
@@ -865,6 +887,8 @@ public partial class InkWindow : Window
             case Key.Back when picked != null: RemovePicked(); break;
             case Key.Escape when dragStart != null: CancelDrag(); break;
             case Key.Escape: Close(); break;
+            case Key.Z when ctrl && shift: Redo(); break;
+            case Key.Y when ctrl: Redo(); break;
             case Key.Z when ctrl: Undo(); break;
             case Key.C when ctrl: CopyAndClose(null); break;
             case Key.S when ctrl: CopyAndClose(null, save: true); break;

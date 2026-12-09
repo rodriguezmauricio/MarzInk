@@ -49,13 +49,13 @@ public partial class InkWindow
         foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
             session.Arrows.Add(new ArrowData(a.From.X, a.From.Y, a.To.X, a.To.Y, a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
         foreach (var p in Ink.Strokes.OfType<PatternStroke>())
-            session.Patterns.Add(new PatternData(p.Pattern.Name, CandlePatterns.Save(p.Pattern).Values, p.X, p.Top, p.Height, p.DrawingAttributes.Width));
+            session.Patterns.Add(new PatternData(p.Pattern.Name, CandlePatterns.Save(p.Pattern).Values, p.X, p.Top, p.Height, p.DrawingAttributes.Width, p.Kind.ToString()));
         foreach (var h in Ink.Strokes.OfType<ShapeStroke>())
             session.Shapes.Add(new ShapeData(h.Kind, h.From.X, h.From.Y, h.To.X, h.To.Y, h.DrawingAttributes.Color.ToString(), h.DrawingAttributes.Width, h.Number));
         foreach (var a in Ink.Strokes.OfType<PathArrowStroke>())
             session.PathArrows.Add(new PathData(a.Path.SelectMany(p => new[] { p.X, p.Y }).ToList(), a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
         foreach (var c in Ink.Strokes.OfType<CandleStroke>())
-            session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width));
+            session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width, c.Kind.ToString(), c.Seed));
         foreach (var note in board.Balloons)
             if (DataOf(note) is { } data) session.Notes.Add(data);
         return session;
@@ -186,12 +186,12 @@ public partial class InkWindow
             var points = new StylusPointCollection();
             for (int i = 0; i + 1 < c.Points.Count; i += 2) points.Add(new StylusPoint(c.Points[i] * sx, c.Points[i + 1] * sy));
             if (points.Count == 0) continue;
-            restored.Add(new CandleStroke(points, new DrawingAttributes { Width = c.Width, Height = c.Width, FitToCurve = false }));
+            restored.Add(new CandleStroke(points, new DrawingAttributes { Width = c.Width, Height = c.Width, FitToCurve = false }, Charts.Parse(c.Kind), c.Seed));
         }
         foreach (var p in session.Patterns ?? new())
         {
             if (CandlePatterns.Load(new SavedPattern { Name = p.Name, Values = p.Values }) is not { } shape) continue;
-            restored.Add(new PatternStroke(shape, new Point(p.X * sx, p.Top * sy), p.Height * sy, new DrawingAttributes { Width = p.Width, Height = p.Width, FitToCurve = false }));
+            restored.Add(new PatternStroke(shape, new Point(p.X * sx, p.Top * sy), p.Height * sy, new DrawingAttributes { Width = p.Width, Height = p.Width, FitToCurve = false }, Charts.Parse(p.Kind)));
         }
         if (restored.Count > 0)
         {

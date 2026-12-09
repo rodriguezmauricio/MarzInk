@@ -21,9 +21,31 @@ internal sealed class CandleStroke : Stroke
         return brush;
     }
 
-    public CandleStroke(StylusPointCollection points, DrawingAttributes attributes) : base(points, attributes)
+    public CandleStroke(StylusPointCollection points, DrawingAttributes attributes, ChartKind kind = ChartKind.Candles, uint? seed = null) : base(points, attributes)
     {
+        Kind = kind;
+        Seed = seed ?? (points.Count > 0 ? Candles.SeedOf((points[0].X, points[0].Y)) : 1u);
     }
+
+    /// <summary>How this chart is drawn (right-click > Chart type). Each chart keeps its own.</summary>
+    public ChartKind Kind { get; private set; }
+
+    /// <summary>Fixed when drawn, so adjusting the line later bends the same candles instead of making new ones.</summary>
+    public uint Seed { get; }
+
+    /// <summary>The candles as drawn now.</summary>
+    public List<Candle> Chart => Candles.Along(Path, DrawingAttributes.Width, Seed);
+
+    /// <summary>Switches the chart type and draws it again.</summary>
+    public void SetKind(ChartKind kind)
+    {
+        Kind = kind;
+        DrawingAttributes = DrawingAttributes.Clone();
+    }
+
+    /// <summary>The adjusted line: the chart follows it.</summary>
+    public void SetPath(IReadOnlyList<(double X, double Y)> path) =>
+        StylusPoints = new StylusPointCollection(path.Select(p => new StylusPoint(p.X, p.Y)));
 
     private static Brush Frozen(string hex)
     {
@@ -37,8 +59,8 @@ internal sealed class CandleStroke : Stroke
 
     protected override void DrawCore(DrawingContext dc, DrawingAttributes attributes)
     {
-        var candles = Candles.Along(Path, attributes.Width);
-        Paint(dc, candles, attributes.Width);
+        var candles = Candles.Along(Path, attributes.Width, Seed);
+        Paint(dc, candles, attributes.Width, Kind);
         PaintAverages(dc, candles, attributes.Width);
     }
 
@@ -71,9 +93,57 @@ internal sealed class CandleStroke : Stroke
         return g;
     }
 
-    /// <summary>Draws candles: a wick and a body each, green up and red down (or his own colors).</summary>
-    internal static void Paint(DrawingContext dc, IEnumerable<Candle> candles, double width)
+    /// <summary>Draws the chart as <paramref name="kind"/>: candles, OHLC bars, a close line or a filled area.</summary>
+    internal static void Paint(DrawingContext dc, IReadOnlyList<Candle> candles, double width, ChartKind kind)
     {
+        if (candles.Count == 0) return;
+        switch (kind)
+        {
+            case ChartKind.Bars:
+                double stick = Math.Clamp(width * 0.4, 1.4, 3.2);
+                foreach (var c in candles)
+                {
+                    var pen = new Pen(BrushOf(c.Up ? Candles.UpColor : Candles.DownColor), stick) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
+                    double tick = c.Width / 2;
+                    dc.DrawLine(pen, new Point(c.X, c.High), new Point(c.X, c.Low));
+                    dc.DrawLine(pen, new Point(c.X - tick, c.Open), new Point(c.X, c.Open));
+                    dc.DrawLine(pen, new Point(c.X, c.Close), new Point(c.X + tick, c.Close));
+                }
+                return;
+            case ChartKind.Line:
+            case ChartKind.Area:
+                var points = Charts.ClosePoints(candles);
+                bool up = candles[^1].Close <= candles[0].Open;
+                var color = BrushOf(up ? Candles.UpColor : Candles.DownColor);
+                var line = new Pen(color, Math.Clamp(width * 0.55, 2, 4)) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+                if (kind == ChartKind.Area)
+                {
+                    double floor = Charts.AreaFloor(candles);
+                    var fill = new StreamGeometry();
+                    using (var g = fill.Open())
+                    {
+                        g.BeginFigure(new Point(points[0].X, floor), true, true);
+                        foreach (var p in points) g.LineTo(new Point(p.X, p.Y), false, true);
+                        g.LineTo(new Point(points[^1].X, floor), false, true);
+                    }
+                    fill.Freeze();
+                    var (r, gr, b) = InkText.Parse(up ? Candles.UpColor : Candles.DownColor);
+                    double top = candles.Min(c => c.High);
+                    var shade = new LinearGradientBrush(Color.FromArgb(0x66, r, gr, b), Color.FromArgb(0x08, r, gr, b), new Point(0, 0), new Point(0, 1))
+                    { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, top), EndPoint = new Point(0, floor) };
+                    shade.Freeze();
+                    dc.DrawGeometry(shade, null, fill);
+                }
+                var path = new StreamGeometry();
+                using (var g = path.Open())
+                {
+                    g.BeginFigure(new Point(points[0].X, points[0].Y), false, false);
+                    foreach (var p in points.Skip(1)) g.LineTo(new Point(p.X, p.Y), true, true);
+                }
+                path.Freeze();
+                dc.DrawGeometry(null, line, path);
+                return;
+        }
         double wick = Math.Clamp(width * 0.35, 1.2, 3);
         foreach (var c in candles)
         {

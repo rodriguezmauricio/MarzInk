@@ -132,6 +132,7 @@ public partial class InkWindow : Window
         if (PassThrough) SetPassThrough(false);
         if (t != InkTool.Select) CancelDrag();
         if (t != InkTool.Arrow) Unpick();
+        EndAdjust();
         tool = t;
         SelectLayer.Visibility = t == InkTool.Select ? Visibility.Visible : Visibility.Collapsed;
         if (t == InkTool.Select) ShadeAround(null);
@@ -249,6 +250,7 @@ public partial class InkWindow : Window
     private void Ink_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         toolbar.HideRecent(); // the first press on the layer: drawing starts, the recent strip goes
+        if (AdjustPress(e.GetPosition(Ink))) { e.Handled = true; return; } // adjusting a chart's line: a dot or done
         if (tool == InkTool.Select) return;
         if (EndTyping()) { e.Handled = true; return; } // a click away only finishes the typing: no stray dot, balloon or frame
         if (tool is InkTool.Balloon or InkTool.PathBubble or InkTool.Frame or InkTool.Note or InkTool.Text)
@@ -312,6 +314,11 @@ public partial class InkWindow : Window
 
     private void Ink_PreviewMouseMove(object sender, MouseEventArgs e)
     {
+        if (adjustGrab >= 0 && e.LeftButton == MouseButtonState.Pressed)
+        {
+            AdjustTo(e.GetPosition(Ink));
+            return;
+        }
         if (placing != null && e.LeftButton == MouseButtonState.Pressed)
         {
             PlaceTo(e.GetPosition(Ink));
@@ -421,7 +428,8 @@ public partial class InkWindow : Window
 
     private void Ink_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (placing != null) PlaceTo(e.GetPosition(Ink));
+        if (adjustGrab >= 0) AdjustTo(e.GetPosition(Ink));
+        else if (placing != null) PlaceTo(e.GetPosition(Ink));
         else if (arrow != null) ArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
         else if (shape != null) ShapeTo(e.GetPosition(Ink), snap: ShiftHeld);
         else if (pathArrow != null) PathArrowTo(e.GetPosition(Ink));
@@ -436,6 +444,7 @@ public partial class InkWindow : Window
     private void Ink_LostMouseCapture(object sender, MouseEventArgs e)
     {
         StopHold();
+        adjustGrab = -1;
         stroke = null;
         stamp = null;
         EndErase();
@@ -477,7 +486,7 @@ public partial class InkWindow : Window
         PatternStroke.PixelsPerDip = scale;
         stampStartY = at.Y;
         // A click centres the pattern on the pointer; a drag down from there sets its height.
-        stamp = new PatternStroke(pattern, new Point(at.X, at.Y - CandlePatterns.DefaultHeight / 2), CandlePatterns.DefaultHeight, Ink.DefaultDrawingAttributes.Clone());
+        stamp = new PatternStroke(pattern, new Point(at.X, at.Y - CandlePatterns.DefaultHeight / 2), CandlePatterns.DefaultHeight, Ink.DefaultDrawingAttributes.Clone(), Charts.Parse(manager.Settings.InkChartKind));
         current = new List<Stroke> { stamp };
         board.Drew(current);
         Ink.Strokes.Add(stamp);
@@ -519,7 +528,7 @@ public partial class InkWindow : Window
         strokesDrawn++;
         var start = new StylusPointCollection(new[] { new StylusPoint(p.X, p.Y) });
         stroke = tool == InkTool.Candles
-            ? new CandleStroke(start, Ink.DefaultDrawingAttributes.Clone())
+            ? new CandleStroke(start, Ink.DefaultDrawingAttributes.Clone(), Charts.Parse(manager.Settings.InkChartKind))
             : new Stroke(start, Ink.DefaultDrawingAttributes.Clone());
         current = new List<Stroke> { stroke };
         board.Drew(current);
@@ -608,6 +617,7 @@ public partial class InkWindow : Window
         board.Clear();
         Ink.Strokes.Clear();
         Unpick();
+        EndAdjust();
         NoteLayer.Children.Clear();
         Renumber();
     }
@@ -954,6 +964,7 @@ public partial class InkWindow : Window
             case Key.Escape when shape != null: CancelShape(); break;
             case Key.Escape when pathArrow != null: CancelPathArrow(); break;
             case Key.Escape when picked != null: Unpick(); break;
+            case Key.Escape when adjusting != null: EndAdjust(); break;
             case Key.Back when picked != null: RemovePicked(); break;
             case Key.Escape when dragStart != null: CancelDrag(); break;
             case Key.Escape: Close(); break;

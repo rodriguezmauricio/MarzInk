@@ -10,7 +10,7 @@
         <!-- EditingMode None: InkCanvas only shows the strokes. Drawing is plain mouse handling in code (see BeginStroke). -->
         <InkCanvas x:Name="Ink" Background="Transparent" EditingMode="None" UseCustomCursor="True" Cursor="Pen"
                    PreviewMouseLeftButtonDown="Ink_PreviewMouseLeftButtonDown" PreviewMouseMove="Ink_PreviewMouseMove"
-                   PreviewMouseLeftButtonUp="Ink_PreviewMouseLeftButtonUp" LostMouseCapture="Ink_LostMouseCapture" />
+                   PreviewMouseLeftButtonUp="Ink_PreviewMouseLeftButtonUp" PreviewMouseRightButtonUp="Ink_PreviewMouseRightButtonUp" LostMouseCapture="Ink_LostMouseCapture" />
         <!-- Speech balloons (InkBalloon) and frames (InkFrame). No background: only what they draw catches the mouse. -->
         <Canvas x:Name="NoteLayer" />
         <!-- The small strip of caption places and text colors by the words being typed (InkTextStrip). -->

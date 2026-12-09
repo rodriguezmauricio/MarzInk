@@ -47,7 +47,8 @@ public static class Candles
     /// The candles along <paramref name="path"/> (the dragged points, in order): one each <see cref="Spacing"/> of
     /// sideways travel, each closing near the line's height there. Fewer than two candles' worth of line: none yet.
     /// </summary>
-    public static List<Candle> Along(IReadOnlyList<(double X, double Y)> path, double lineWidth)
+    /// <param name="seed">The chart's own seed (see <see cref="SeedOf"/>), so an adjusted line keeps its candles; null: from the first point.</param>
+    public static List<Candle> Along(IReadOnlyList<(double X, double Y)> path, double lineWidth, uint? seed = null)
     {
         var result = new List<Candle>();
         if (path.Count < 2) return result;
@@ -72,7 +73,7 @@ public static class Candles
             carried = len - (at - step);
         }
         if (marks.Count < 2) return result;
-        uint seed = Seed(path[0]);
+        uint noise = seed ?? SeedOf(path[0]);
         double open = marks[0].Y;
         bool pulledBack = false;
         for (int i = 1; i < marks.Count; i++)
@@ -82,20 +83,20 @@ public static class Candles
             double close;
             // Like a day-trade chart (his ask): now and then one candle goes the other way, a small pullback, and the
             // next one catches up with the line. Never two in a row, so the trend he drew still reads.
-            if (!pulledBack && i > 1 && i < marks.Count - 1 && Math.Abs(toward) > 2 && Noise(ref seed) < PullbackShare)
+            if (!pulledBack && i > 1 && i < marks.Count - 1 && Math.Abs(toward) > 2 && Noise(ref noise) < PullbackShare)
             {
-                close = open - Math.Sign(toward) * (step * (0.25 + 0.35 * Noise(ref seed)) + Math.Abs(toward) * 0.2);
+                close = open - Math.Sign(toward) * (step * (0.25 + 0.35 * Noise(ref noise)) + Math.Abs(toward) * 0.2);
                 pulledBack = true;
             }
             else
             {
-                close = y + (Noise(ref seed) - 0.5) * step * 0.5;
+                close = y + (Noise(ref noise) - 0.5) * step * 0.5;
                 pulledBack = false;
             }
-            if (Math.Abs(close - open) < 1.5) close = open + (Noise(ref seed) < 0.5 ? -1.5 : 1.5); // never a flat nothing
+            if (Math.Abs(close - open) < 1.5) close = open + (Noise(ref noise) < 0.5 ? -1.5 : 1.5); // never a flat nothing
             double move = Math.Abs(close - open);
-            double above = 2 + Noise(ref seed) * (move * 0.45 + step * 0.35);
-            double below = 2 + Noise(ref seed) * (move * 0.45 + step * 0.35);
+            double above = 2 + Noise(ref noise) * (move * 0.45 + step * 0.35);
+            double below = 2 + Noise(ref noise) * (move * 0.45 + step * 0.35);
             double x0 = x - step / 2; // the candle sits in the middle of the piece of line it stands for
             result.Add(new Candle(x0, open, close, Math.Min(open, close) - above, Math.Max(open, close) + below, body));
             open = close;
@@ -103,7 +104,8 @@ public static class Candles
         return result;
     }
 
-    private static uint Seed((double X, double Y) start) =>
+    /// <summary>The seed a line starting at <paramref name="start"/> gets: the same start, the same candles.</summary>
+    public static uint SeedOf((double X, double Y) start) =>
         (uint)((int)Math.Round(start.X) * 73856093 ^ (int)Math.Round(start.Y) * 19349663) | 1;
 
     /// <summary>A number from 0 to 1, the next of a fixed sequence (xorshift).</summary>

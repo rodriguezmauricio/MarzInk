@@ -16,11 +16,24 @@ internal sealed class PatternStroke : Stroke
 {
     private static readonly Typeface Face = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
-    public PatternStroke(CandlePattern pattern, Point top, double height, DrawingAttributes attributes)
+    public PatternStroke(CandlePattern pattern, Point top, double height, DrawingAttributes attributes, ChartKind kind = ChartKind.Candles)
         : base(new StylusPointCollection(new[] { new StylusPoint(top.X, top.Y), new StylusPoint(top.X, top.Y + height) }), attributes)
     {
         Pattern = pattern;
+        Kind = kind;
     }
+
+    /// <summary>How this pattern is drawn (right-click > Chart type).</summary>
+    public ChartKind Kind { get; private set; }
+
+    public void SetKind(ChartKind kind)
+    {
+        Kind = kind;
+        DrawingAttributes = DrawingAttributes.Clone();
+    }
+
+    /// <summary>The candles as drawn now.</summary>
+    public List<Candle> Chart => CandlePatterns.Place(Pattern, X, Top, Height, DrawingAttributes.Width);
 
     public CandlePattern Pattern { get; }
 
@@ -37,7 +50,7 @@ internal sealed class PatternStroke : Stroke
     protected override void DrawCore(DrawingContext dc, DrawingAttributes attributes)
     {
         var candles = CandlePatterns.Place(Pattern, X, Top, Height, attributes.Width);
-        CandleStroke.Paint(dc, candles, attributes.Width);
+        CandleStroke.Paint(dc, candles, attributes.Width, Kind);
         // The name on a yellow tag with black letters, as every tool's usual look (his ask).
         var text = new FormattedText(Pattern.Name, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face, 13, Brushes.Black, PixelsPerDip);
         double w = text.Width + 16, h = text.Height + 6, y = candles.Max(c => c.Low) + 8;

@@ -323,6 +323,28 @@
                 </Button>
             </StackPanel>
         </Border>
+        <!-- The last copies, when the pen opens on an empty screen: a click opens one again, editable. Gone at the first press. -->
+        <Border x:Name="RecentPanel" HorizontalAlignment="Center" Margin="0,8,0,0" CornerRadius="16" Background="#EB1C1E22"
+                BorderThickness="1" Padding="10,6,6,8" Visibility="Collapsed">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#33D2DCEB" Offset="0" />
+                    <GradientStop Color="#0FD2DCEB" Offset="1" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="30" ShadowDepth="10" Direction="270" Opacity="0.5" Color="#FF000000" />
+            </Border.Effect>
+            <StackPanel>
+                <DockPanel Margin="2,0,0,6">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource InkButton}" Width="24" Height="20" ToolTip="Hide (Settings: Show recent drawings when it opens)" Click="RecentHide_Click">
+                        <ui:InkGlyph Icon="Close" Foreground="#FF7A7360" />
+                    </Button>
+                    <TextBlock Text="Open recent" Foreground="#FFA39B85" FontSize="11" VerticalAlignment="Center" />
+                </DockPanel>
+                <StackPanel x:Name="RecentItems" Orientation="Horizontal" />
+            </StackPanel>
+        </Border>
         <!-- Asked once, the first time the bar is moved: open it there next time? -->
         <Border x:Name="AskPanel" HorizontalAlignment="Center" Margin="0,8,0,0" CornerRadius="14" Background="#EB1C1E22"
                 BorderBrush="#33D2DCEB" BorderThickness="1" Padding="14,6,6,6" Visibility="Collapsed">

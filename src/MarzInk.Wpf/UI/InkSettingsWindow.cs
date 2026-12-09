@@ -139,6 +139,61 @@ internal sealed class InkSettingsWindow : Window
         resetCandles.HorizontalAlignment = HorizontalAlignment.Left;
         stack.Children.Add(resetCandles);
 
+        // Moving averages over candle lines (his ask, 9 Dec 2026): on/off, length, exponential or simple, color.
+        stack.Children.Add(Heading("Moving averages on candles"));
+        void Changed()
+        {
+            host.Settings.InkCandleAverages = Averages.Sanitize(host.Settings.InkCandleAverages);
+            Averages.Use(host.Settings.InkCandleAverages);
+            host.SaveSoon();
+            ink.RedrawCandles();
+        }
+        foreach (var spec in host.Settings.InkCandleAverages.ToList())
+        {
+            var avg = spec;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            var on = new CheckBox { IsChecked = avg.On, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), Cursor = Cursors.Hand, ToolTip = "Show it" };
+            on.Checked += (_, _) => { avg.On = true; Changed(); };
+            on.Unchecked += (_, _) => { avg.On = false; Changed(); };
+            var kind = Small(avg.Exponential ? "EMA" : "SMA", (_, _) => { });
+            kind.Width = 52;
+            kind.Margin = new Thickness(0);
+            kind.ToolTip = "Exponential (EMA) or simple (SMA): click to switch";
+            kind.Click += (_, _) => { avg.Exponential = !avg.Exponential; kind.Content = avg.Exponential ? "EMA" : "SMA"; Changed(); };
+            var period = new TextBox
+            {
+                Text = $"{avg.Period}", Width = 52, FontSize = 14, Padding = new Thickness(6, 3, 6, 3), Background = Theme.Quiet,
+                Foreground = Theme.Cream, CaretBrush = Theme.Cream, BorderThickness = new Thickness(0), FontFamily = new FontFamily("Consolas"),
+                ToolTip = "How many candles it averages (2 to 200)",
+            };
+            period.LostFocus += (_, _) =>
+            {
+                if (int.TryParse(period.Text.Trim(), out var n)) avg.Period = Math.Clamp(n, 2, 200);
+                period.Text = $"{avg.Period}";
+                Changed();
+            };
+            var dot = new Rectangle { Width = 12, Height = 18, Fill = BrushOf(avg.Color), Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var color = new TextBox
+            {
+                Text = avg.Color, Width = 96, FontSize = 14, Padding = new Thickness(6, 3, 6, 3), Background = Theme.Quiet,
+                Foreground = Theme.Cream, CaretBrush = Theme.Cream, BorderThickness = new Thickness(0), FontFamily = new FontFamily("Consolas"),
+            };
+            color.TextChanged += (_, _) =>
+            {
+                if (!ScreenInk.IsHex(color.Text)) { dot.Fill = Theme.Quiet; return; }
+                dot.Fill = BrushOf(color.Text.Trim());
+                avg.Color = color.Text.Trim().ToUpperInvariant();
+                Changed();
+            };
+            row.Children.Add(on);
+            row.Children.Add(kind);
+            row.Children.Add(period);
+            row.Children.Add(dot);
+            row.Children.Add(color);
+            stack.Children.Add(row);
+        }
+        stack.Children.Add(Note("Over every candle line, from its first candle. Also on and off in the candle menu by the colors."));
+
         // His own candle patterns (saved from the pattern menu): rename or remove.
         stack.Children.Add(Heading("Your candle patterns"));
         var patternList = new StackPanel();
@@ -233,6 +288,11 @@ internal sealed class InkSettingsWindow : Window
         stack.Children.Add(Check("Hold the pen still to snap a rough line, circle or arrow clean", host.Settings.InkHoldToSnap, on =>
         {
             host.Settings.InkHoldToSnap = on;
+            host.SaveSoon();
+        }));
+        stack.Children.Add(Check("Show recent drawings when it opens", host.Settings.InkShowRecent, on =>
+        {
+            host.Settings.InkShowRecent = on;
             host.SaveSoon();
         }));
         stack.Children.Add(Check("Save every copy as a PNG too", host.Settings.InkSaveEveryCopy, on =>

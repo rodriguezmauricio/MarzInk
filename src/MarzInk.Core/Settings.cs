@@ -67,6 +67,9 @@ public sealed class InkSettings
     public string InkCandleUp { get; set; } = Candles.DefaultUp;
     public string InkCandleDown { get; set; } = Candles.DefaultDown;
 
+    /// <summary>Moving averages over candle lines (up to three; see <see cref="Averages"/>).</summary>
+    public List<AverageSpec> InkCandleAverages { get; set; } = Averages.Defaults();
+
     /// <summary>Candle patterns he saved from his own lines (Pattern menu > Save my last candle line).</summary>
     public List<SavedPattern> InkCandlePatterns { get; set; } = new();
 
@@ -75,6 +78,9 @@ public sealed class InkSettings
 
     /// <summary>A rough pen stroke held still for half a second becomes a clean line, circle or arrow (his pick, 9 Dec 2026).</summary>
     public bool InkHoldToSnap { get; set; } = true;
+
+    /// <summary>The last copies show under the bar when the pen opens on an empty screen, one click to open one again (his ask, 9 Dec 2026).</summary>
+    public bool InkShowRecent { get; set; } = true;
 
     /// <summary>Every copy also goes into the save folder as a PNG, so none is lost after the last 10 (his choice, 7 Dec 2026).</summary>
     public bool InkSaveEveryCopy { get; set; } = true;
@@ -114,6 +120,7 @@ public sealed class InkSettings
         s.InkCandlePatterns = (s.InkCandlePatterns ?? new()).Where(p => CandlePatterns.Load(p) != null).Take(50).ToList();
         s.InkCandleDown = ScreenInk.IsHex(s.InkCandleDown) ? s.InkCandleDown.Trim().ToUpperInvariant() : Candles.DefaultDown;
         s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
+        s.InkCandleAverages = Averages.Sanitize(s.InkCandleAverages);
         return s;
     }
 }

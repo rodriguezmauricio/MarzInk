@@ -118,6 +118,44 @@ public partial class InkWindow
         return true;
     }
 
+    /// <summary>
+    /// Opens a copy from the history right here, on the layer that is open: its screen as a still and everything on it
+    /// editable. Only on an empty layer (nothing would be lost); false when it can't.
+    /// </summary>
+    internal bool OpenHere(HistoryEntry entry)
+    {
+        if (HasDrawing) return false;
+        if (HistoryStore.ReadSession(entry) is not { } session) return false;
+        BitmapSource background;
+        try { background = Load(entry.Background); }
+        catch (Exception ex)
+        {
+            Log.Error($"History: could not read {entry.Background}", ex);
+            return false;
+        }
+        if (PassThrough) SetPassThrough(false);
+        ShowFrozen(background);
+        StrokeCollection? strokes = null;
+        try
+        {
+            if (System.IO.File.Exists(entry.Ink))
+            {
+                using var file = System.IO.File.OpenRead(entry.Ink);
+                strokes = new StrokeCollection(file);
+            }
+        }
+        catch (Exception ex) { Log.Warn($"History: ink not restored: {ex.Message}"); }
+        Restore(session, strokes);
+        toolbar.HideRecent();
+        toolbar.Refresh();
+        toolbar.SetStatus($"Opened {HistoryStore.Label(entry.When, DateTime.Now)}");
+        Log.Info($"Draw on screen: opened {entry.Folder} from the recent strip or menu");
+        return true;
+    }
+
+    /// <summary>The last copies, newest first, for the recent strip and menu.</summary>
+    internal static IReadOnlyList<HistoryEntry> RecentCopies() => new HistoryStore().List();
+
     /// <summary>Puts strokes, arrows and notes back on the layer, stretched when this monitor's size differs.</summary>
     private void Restore(SessionData session, StrokeCollection? strokes)
     {

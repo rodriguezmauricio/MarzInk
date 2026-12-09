@@ -14,7 +14,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
 - **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
-- **Candle pen** (key 4): drag a line and it turns into candlesticks that follow it, each opening where the last closed, with a pullback now and then; green up, red down (your own colors in Settings). Made-up candles to explain an idea, not prices. The menu by the colors stamps a named pattern (hammer, doji, engulfing, stars...) with a click, or saves your last candle line as your own pattern (rename it in Settings).
+- **Candle pen** (key 4): drag a line and it turns into candlesticks that follow it, each opening where the last closed, with a pullback now and then; green up, red down (your own colors in Settings). Made-up candles to explain an idea, not prices. Moving averages ride over them (EMA 9 and EMA 21 at first; turn each on or off in the same menu, set up to three with length, EMA or SMA and color in Settings). The menu by the colors stamps a named pattern (hammer, doji, engulfing, stars...) with a click, or saves your last candle line as your own pattern (rename it in Settings).
 - **Circle, line and numbered steps**: drag a circle (Shift: perfect circle) or a straight line (Shift: the eight straight directions); click to drop numbered badges 1, 2, 3... (drag while placing to move one). Pen color and line size, one undo step each.
 - **Path arrow and path bubble**: draw any line and it becomes an arrow with its head where you stopped, or a speech bubble whose tail follows the line (drag the bubble or its tip later and the tail bends along). Both wait in More until you star them.
 - **Hold to snap**: draw a rough line, loop or one-stroke arrow with the pen and keep the pointer still for half a second: it becomes a clean line, circle or arrow (Ctrl+Z takes it back; Settings can turn it off).
@@ -30,6 +30,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Three line sizes** for the pen, highlighter and arrows.
 - **Color picker** with a loupe, to grab any color on the screen.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
+- **Open recent as it opens**: on an empty screen the last five copies show under the bar; one click opens one again, editable, right there. The first press on the screen hides them (also right-click the bar > Open recent; Settings can turn the strip off).
 - Undo, redo, clear all, and it remembers your last choices.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.

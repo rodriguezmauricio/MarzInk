@@ -190,6 +190,10 @@ public partial class InkToolbar : Window
         AppsButton.IsEnabled = !ink.IsFrozen;
         // Drawing again has no key of its own: the layer is hidden then, and the way back is the global shortcut.
         AppsButton.ToolTip = ink.IsFrozen ? $"Use apps ({ink.KeyOf(InkAction.UseApps)}): only while live" : ink.PassThrough ? "Draw again (the shortcut)" : $"Use apps ({ink.KeyOf(InkAction.UseApps)}, or hold Ctrl)";
+        On(LockButton, ink.DrawingsLocked);
+        LockButton.ToolTip = ink.DrawingsLocked
+            ? $"Drawings locked ({ink.KeyOf(InkAction.Lock)}): every press draws, even on a frame or an arrow. Press to edit them again"
+            : $"Lock drawings ({ink.KeyOf(InkAction.Lock)}): draw over frames, notes and arrows without grabbing them";
         ApplyFold();
     }
 
@@ -218,6 +222,7 @@ public partial class InkToolbar : Window
         Dress(MoreButton, "More");
         Dress(ModeButton, "Freeze");
         Dress(AppsButton, "Apps");
+        Dress(LockButton, "Lock");
         Dress(UndoButton, "Undo");
         Dress(RedoButton, "Redo");
         Dress(ClearButton, "Clear");
@@ -397,7 +402,7 @@ public partial class InkToolbar : Window
     {
         button.Background = on ? Theme.ToolOn : Brushes.Transparent;
         // The screen tools are quieter (grey) when off; the drawing tools and shapes are cream.
-        bool quiet = button == SelectButton || button == PickButton || button == ModeButton || button == AppsButton;
+        bool quiet = button == SelectButton || button == PickButton || button == ModeButton || button == AppsButton || button == LockButton;
         button.Foreground = on ? Theme.Ember : quiet ? Theme.Meta : Theme.Cream;
         if (numbers.TryGetValue(button, out var badge)) badge.Foreground = on ? Theme.Ember : Theme.Number;
         // The word of the tool that is on reads at full strength (5.8:1 on the tint); the others are a little softer.
@@ -485,6 +490,7 @@ public partial class InkToolbar : Window
         Item("Pick a color", ink.KeyOf(InkAction.Pick), () => ink.SetTool(InkTool.Pick), ink.Tool == InkTool.Pick);
         Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", ink.KeyOf(InkAction.Freeze), () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
         Item("Use apps", ink.KeyOf(InkAction.UseApps), () => ink.SetPassThrough(true)).IsEnabled = !ink.IsFrozen;
+        Item(ink.DrawingsLocked ? "Edit drawings again" : "Lock drawings (draw over them)", ink.KeyOf(InkAction.Lock), ink.ToggleLock, ink.DrawingsLocked);
         Line();
         Item("Highlighter", $"{ink.KeyOf(InkAction.Highlighter)} or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
         Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
@@ -647,6 +653,8 @@ public partial class InkToolbar : Window
     private void Pick_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pick);
     private void CopyAll_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null);
     private void Eraser_Click(object sender, RoutedEventArgs e) => ink.ToggleEraser();
+
+    private void Lock_Click(object sender, RoutedEventArgs e) => ink.ToggleLock();
     private void Undo_Click(object sender, RoutedEventArgs e) => ink.Undo();
     private void Redo_Click(object sender, RoutedEventArgs e) => ink.Redo();
     private void Clear_Click(object sender, RoutedEventArgs e) => ink.ClearInk();

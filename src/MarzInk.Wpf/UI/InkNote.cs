@@ -53,6 +53,15 @@ internal abstract class InkNote : Canvas
 
     public event Action<InkNote>? RemoveRequested;
 
+    /// <summary>Pressed with Alt held: a copy is made and the drag moves the copy (see <see cref="DragFrom"/>).</summary>
+    public event Action<InkNote, MouseButtonEventArgs>? DuplicateRequested;
+
+    /// <summary>A copy made with Alt was let go without moving: it would only sit unseen on top of the first, so it goes.</summary>
+    public event Action<InkNote>? CopyNotMoved;
+
+    /// <summary>Alt is down (asked of Windows too, as the layer may not have the keyboard).</summary>
+    private static bool AltHeld => Keyboard.Modifiers.HasFlag(ModifierKeys.Alt) || (Shell.NativeMethods.GetAsyncKeyState(0x12) & 0x8000) != 0;
+
     /// <summary>It moved or changed size: what floats by its words (the strip of choices) follows.</summary>
     public event Action<InkNote>? Moved;
 
@@ -280,8 +289,23 @@ internal abstract class InkNote : Canvas
     {
         base.OnMouseLeftButtonDown(e);
         e.Handled = true;
+        if (AltHeld && DuplicateRequested != null)
+        {
+            DuplicateRequested(this, e);
+            return;
+        }
         Grab(e, clickEdits: true);
     }
+
+    /// <summary>A copy just made in this one's place takes over the press: the drag moves the copy (a click leaves it on top).</summary>
+    internal bool DragFrom(MouseButtonEventArgs e)
+    {
+        Grab(e, clickEdits: false);
+        isFreshCopy = true;
+        return Dragging;
+    }
+
+    private bool isFreshCopy;
 
     /// <summary>Starts a drag. <paramref name="clickEdits"/>: letting go without moving asks to type in it (not for a handle).</summary>
     protected void Grab(MouseButtonEventArgs e, bool clickEdits)
@@ -315,9 +339,11 @@ internal abstract class InkNote : Canvas
         base.OnMouseLeftButtonUp(e);
         if (!Dragging) return;
         e.Handled = true;
-        bool click = !moved && mayClick;
+        bool click = !moved && mayClick, unmovedCopy = !moved && isFreshCopy;
+        isFreshCopy = false;
         ReleaseMouseCapture();
         if (click) EditRequested?.Invoke(this);
+        if (unmovedCopy) CopyNotMoved?.Invoke(this);
     }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
@@ -325,6 +351,7 @@ internal abstract class InkNote : Canvas
         base.OnLostMouseCapture(e);
         if (!ReferenceEquals(e.OriginalSource, this)) return; // the text box's own selecting
         Dragging = false;
+        isFreshCopy = false;
         ShowChrome();
     }
 

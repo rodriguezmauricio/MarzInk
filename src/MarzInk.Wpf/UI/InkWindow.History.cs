@@ -57,26 +57,20 @@ public partial class InkWindow
         foreach (var c in Ink.Strokes.OfType<CandleStroke>())
             session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width));
         foreach (var note in board.Balloons)
-        {
-            switch (note)
-            {
-                case InkFrame f:
-                    session.Notes.Add(new NoteData("Frame", f.Area.X, f.Area.Y, f.Area.Right, f.Area.Bottom, f.Text, f.TextColorHex, f.Place));
-                    break;
-                case InkBalloon b:
-                    session.Notes.Add(new NoteData("Balloon", b.Tip.X, b.Tip.Y, b.Body.X, b.Body.Y, b.Text, b.TextColorHex,
-                        Path: b.Path?.SelectMany(p => new[] { p.X, p.Y }).ToList()));
-                    break;
-                case InkSticky n:
-                    session.Notes.Add(new NoteData("Sticky", n.Body.X, n.Body.Y, 0, 0, n.Text, Paper: n.Paper));
-                    break;
-                case InkLabel l:
-                    session.Notes.Add(new NoteData("Text", l.Area.X, l.Area.Y, l.Area.Width, l.Area.Height, l.Text, Paper: l.Color, Look: l.Look.ToString(), Boxed: l.Boxed));
-                    break;
-            }
-        }
+            if (DataOf(note) is { } data) session.Notes.Add(data);
         return session;
     }
+
+    /// <summary>One note as data: what history keeps of it, and what an Alt-drag copy is made from.</summary>
+    private static NoteData? DataOf(InkNote note) => note switch
+    {
+        InkFrame f => new NoteData("Frame", f.Area.X, f.Area.Y, f.Area.Right, f.Area.Bottom, f.Text, f.TextColorHex, f.Place),
+        InkBalloon b => new NoteData("Balloon", b.Tip.X, b.Tip.Y, b.Body.X, b.Body.Y, b.Text, b.TextColorHex,
+            Path: b.Path?.SelectMany(p => new[] { p.X, p.Y }).ToList()),
+        InkSticky n => new NoteData("Sticky", n.Body.X, n.Body.Y, 0, 0, n.Text, Paper: n.Paper),
+        InkLabel l => new NoteData("Text", l.Area.X, l.Area.Y, l.Area.Width, l.Area.Height, l.Text, Paper: l.Color, Look: l.Look.ToString(), Boxed: l.Boxed),
+        _ => null,
+    };
 
     private static void WritePng(BitmapSource image, string path)
     {
@@ -253,7 +247,7 @@ public partial class InkWindow
         return true;
     }
 
-    private void RestoreNote(NoteData n, double sx, double sy)
+    private InkNote? RestoreNote(NoteData n, double sx, double sy)
     {
         InkNote note;
         switch (n.Kind)
@@ -285,10 +279,11 @@ public partial class InkWindow
                 note = label;
                 break;
             default:
-                return;
+                return null;
         }
         note.SetText(n.Text);
         if (n.TextColor != null) note.SetTextColor(n.TextColor);
+        return note;
     }
 
     private static BitmapSource Load(string path)

@@ -38,6 +38,8 @@ public partial class InkWindow
         note.Pressed += pressed => { if (typing != pressed) EndTyping(); };
         note.EditRequested += EditNote;
         note.RemoveRequested += RemoveNote;
+        note.DuplicateRequested += DuplicateNote;
+        note.CopyNotMoved += DropUnmovedCopy;
         note.Moved += moved => { if (moved == typing) UpdateStrip(); };
         note.SetTextColor(InkText.Tones[textTone]);
         note.PlaceAt(new BalloonPoint(pointer.X, pointer.Y));

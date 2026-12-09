@@ -54,12 +54,17 @@ public partial class InkWindow
         PlaceArrowDots();
     }
 
-    private void EndArrowEdit() => editing = false;
+    private void EndArrowEdit()
+    {
+        editing = false;
+        EndArrowCopy();
+    }
 
     /// <summary>With the arrow tool and no button down: the pointer shows what a press on an arrow would do.</summary>
     private void HoverArrows(Point at)
     {
         if (tool != InkTool.Arrow) return;
+        if (drawingsLocked) { Ink.Cursor = Cursors.Cross; return; }
         Ink.Cursor = ArrowAt(at)?.Part switch
         {
             ArrowPart.Body => Cursors.SizeAll,

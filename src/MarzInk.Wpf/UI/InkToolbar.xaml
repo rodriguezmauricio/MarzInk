@@ -261,6 +261,9 @@
                         <Button x:Name="AppsButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" Click="Apps_Click">
                             <ui:InkGlyph Icon="Apps" />
                         </Button>
+                        <Button x:Name="LockButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" Click="Lock_Click">
+                            <ui:InkGlyph Icon="Lock" />
+                        </Button>
                     </StackPanel>
                 </Border>
 

@@ -57,4 +57,23 @@ public class KeyMapTests
         Assert.Equal("P", s.InkKeys["Pen"]);
         Assert.Equal(Enum.GetValues<InkAction>().Length, s.InkKeys.Count);
     }
+
+    [Fact]
+    public void Lock_is_L_and_an_old_saved_map_gets_it_too()
+    {
+        Assert.Equal('L', KeyMap.Normalize(null)[InkAction.Lock]);
+        // A settings file from before the lock lists every other action: the lock still gets its usual L.
+        var old = KeyMap.ToSaved(KeyMap.Normalize(null));
+        old.Remove("Lock");
+        Assert.Equal('L', KeyMap.Normalize(old)[InkAction.Lock]);
+    }
+
+    [Fact]
+    public void Lock_takes_a_free_letter_when_L_is_already_someone_elses()
+    {
+        var map = KeyMap.Normalize(new Dictionary<string, string> { ["Pen"] = "L" });
+        Assert.Equal('L', map[InkAction.Pen]);
+        Assert.NotEqual('L', map[InkAction.Lock]);
+        Assert.Equal(map.Count, map.Values.Distinct().Count());
+    }
 }

@@ -58,6 +58,8 @@ internal static class InkIcons
         ["Redo"] = (G("M 13,4.5 L 16.5,8 L 13,11.5 M 16.5,8 H 8 C 5.5,8 3.5,10 3.5,12.25 C 3.5,14.5 5.5,16.5 8,16.5 H 12"), null),
         ["Clear"] = (G("M 3.5,5.5 H 16.5 M 8,5.5 V 3.5 H 12 V 5.5 M 5.2,5.5 L 6.2,16.8 H 13.8 L 14.8,5.5 M 8.6,8.6 V 13.8 M 11.4,8.6 V 13.8"), null),
         ["Copy"] = (G("M 7.5,7 H 15.5 C 16.1,7 16.5,7.4 16.5,8 V 16 C 16.5,16.6 16.1,17 15.5,17 H 7.5 C 6.9,17 6.5,16.6 6.5,16 V 8 C 6.5,7.4 6.9,7 7.5,7 Z M 3.5,13 V 4.5 C 3.5,3.9 3.9,3.5 4.5,3.5 H 13"), null),
+        // Lock the drawings: a padlock. On, a press always draws a new one, even on a frame's line or an arrow.
+        ["Lock"] = (G("M 6.5,9.5 V 7 C 6.5,4.8 8.1,3.2 10,3.2 C 11.9,3.2 13.5,4.8 13.5,7 V 9.5 M 4.8,9.5 H 15.2 V 17 H 4.8 Z"), Circle(10, 13.2, 1.3)),
         // Freeze the screen: a snowflake.
         ["Freeze"] = (G("M 10,2.5 V 17.5 M 3.5,6.25 L 16.5,13.75 M 3.5,13.75 L 16.5,6.25 M 8,3.8 L 10,5.6 L 12,3.8 M 8,16.2 L 10,14.4 L 12,16.2 M 3.6,9 L 6.1,8.4 L 5.4,5.9 M 16.4,11 L 13.9,11.6 L 14.6,14.1 M 3.6,11 L 6.1,11.6 L 5.4,14.1 M 16.4,9 L 13.9,8.4 L 14.6,5.9"), null),
         // Clicks go through to the app: a window with the pointer on it.

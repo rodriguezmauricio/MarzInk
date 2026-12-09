@@ -260,15 +260,16 @@ public partial class InkWindow : Window
         }
         if (tool == InkTool.Arrow)
         {
-            if (TryGrabArrow(e.GetPosition(Ink)))
+            var at = e.GetPosition(Ink);
+            if (!drawingsLocked && (AltHeld ? TryCopyArrow(at) : TryGrabArrow(at)))
             {
                 Ink.CaptureMouse();
                 e.Handled = true;
                 return;
             }
             Unpick();
-            arrowOverNotes = !NoteLayer.IsHitTestVisible;
-            BeginArrow(e.GetPosition(Ink));
+            arrowOverNotes = shiftOver; // begun with Shift to draw over the notes: Shift doesn't also keep it straight
+            BeginArrow(at);
             Ink.CaptureMouse();
             e.Handled = true;
             return;
@@ -993,6 +994,7 @@ public partial class InkWindow : Window
             case InkAction.Note: SetTool(InkTool.Note); break;
             case InkAction.Text: SetTool(InkTool.Text); break;
             case InkAction.Eraser: ToggleEraser(); break;
+            case InkAction.Lock: ToggleLock(); break;
             case InkAction.Freeze: SetFrozen(!IsFrozen); break;
             case InkAction.UseApps: SetPassThrough(true); break;
             case InkAction.LineSize: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;

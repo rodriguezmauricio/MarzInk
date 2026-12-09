@@ -94,6 +94,7 @@ public partial class InkWindow
     private void UnpickIfGone()
     {
         if (picked != null && !Ink.Strokes.Contains(picked)) Unpick();
+        EndAdjustIfGone();
     }
 
     private static Ellipse Dot() => new()

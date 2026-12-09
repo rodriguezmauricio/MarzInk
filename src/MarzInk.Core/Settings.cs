@@ -70,6 +70,9 @@ public sealed class InkSettings
     /// <summary>Moving averages over candle lines (up to three; see <see cref="Averages"/>).</summary>
     public List<AverageSpec> InkCandleAverages { get; set; } = Averages.Defaults();
 
+    /// <summary>How new candle charts are drawn (<see cref="ChartKind"/> name): the type last picked on a chart's right-click menu.</summary>
+    public string InkChartKind { get; set; } = nameof(ChartKind.Candles);
+
     /// <summary>Candle patterns he saved from his own lines (Pattern menu > Save my last candle line).</summary>
     public List<SavedPattern> InkCandlePatterns { get; set; } = new();
 
@@ -121,6 +124,7 @@ public sealed class InkSettings
         s.InkCandleDown = ScreenInk.IsHex(s.InkCandleDown) ? s.InkCandleDown.Trim().ToUpperInvariant() : Candles.DefaultDown;
         s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
         s.InkCandleAverages = Averages.Sanitize(s.InkCandleAverages);
+        s.InkChartKind = Charts.Parse(s.InkChartKind).ToString();
         return s;
     }
 }

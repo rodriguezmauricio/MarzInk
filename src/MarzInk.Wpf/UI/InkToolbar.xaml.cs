@@ -695,6 +695,8 @@ public partial class InkToolbar : Window
             SetStatus(name == null ? "Draw a candle line first" : $"Saved as \"{name}\". Rename it in Settings");
             if (name != null) ink.SetPattern(name);
         });
+        Line();
+        Item("Tip: right-click a chart for its type, indicators and Adjust line", () => { }, enabled: false);
         menu.IsOpen = true;
     }
     // ---------- Open recent: the last copies under the bar ----------

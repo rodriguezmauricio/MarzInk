@@ -51,6 +51,8 @@ internal static class InkIcons
                     G("M 10.5,9.5 V 18.2 L 12.6,16.2 L 14.1,19.2 L 15.7,18.4 L 14.2,15.5 H 17.2 Z")),
         // Pick a color: a drop with a glint.
         ["Pick"] = (G("M 10,2.8 C 12.6,6.2 15.2,9.2 15.2,12.2 C 15.2,15.1 12.9,17.3 10,17.3 C 7.1,17.3 4.8,15.1 4.8,12.2 C 4.8,9.2 7.4,6.2 10,2.8 Z M 7.6,12.6 C 7.7,13.9 8.6,14.8 9.8,15"), null),
+        // A tilted block eraser over the line it wipes, its rubbing end solid: the eraser.
+        ["Eraser"] = (G("M 2.8,12.2 L 10.8,4.2 L 15.6,9 L 7.6,17 Z M 9.5,17.5 H 17.5"), G("M 2.8,12.2 L 6,9 L 10.8,13.8 L 7.6,17 Z")),
         ["Undo"] = (G("M 7,4.5 L 3.5,8 L 7,11.5 M 3.5,8 H 12 C 14.5,8 16.5,10 16.5,12.25 C 16.5,14.5 14.5,16.5 12,16.5 H 8"), null),
         // Undo turned around.
         ["Redo"] = (G("M 13,4.5 L 16.5,8 L 13,11.5 M 16.5,8 H 8 C 5.5,8 3.5,10 3.5,12.25 C 3.5,14.5 5.5,16.5 8,16.5 H 12"), null),

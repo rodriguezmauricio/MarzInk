@@ -137,7 +137,7 @@ public partial class InkWindow : Window
         if (t == InkTool.Select) ShadeAround(null);
         PickLayer.Visibility = t == InkTool.Pick ? Visibility.Visible : Visibility.Collapsed;
         UpdatePicking();
-        Ink.Cursor = t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.PathBubble or InkTool.Frame or InkTool.Arrow or InkTool.PathArrow or InkTool.Note or InkTool.Circle or InkTool.Line or InkTool.Steps ? Cursors.Cross : Cursors.Pen;
+        Ink.Cursor = t == InkTool.Eraser ? EraserCursor : t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.PathBubble or InkTool.Frame or InkTool.Arrow or InkTool.PathArrow or InkTool.Note or InkTool.Circle or InkTool.Line or InkTool.Steps ? Cursors.Cross : Cursors.Pen;
         if (t is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
         toolbar.Refresh();
     }
@@ -158,7 +158,7 @@ public partial class InkWindow : Window
         }
         color = index;
         RecolorPicked(index);
-        if (tool is InkTool.Select or InkTool.Pick) SetTool(InkTool.Pen);
+        if (tool is InkTool.Select or InkTool.Pick or InkTool.Eraser) SetTool(InkTool.Pen);
         else SetTool(tool);
     }
 
@@ -281,6 +281,13 @@ public partial class InkWindow : Window
             e.Handled = true;
             return;
         }
+        if (tool == InkTool.Eraser)
+        {
+            BeginErase(e.GetPosition(Ink));
+            Ink.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
         if (IsShapeTool(tool))
         {
             BeginShape(e.GetPosition(Ink));
@@ -323,6 +330,11 @@ public partial class InkWindow : Window
         if (shape != null && e.LeftButton == MouseButtonState.Pressed)
         {
             ShapeTo(e.GetPosition(Ink), snap: ShiftHeld);
+            return;
+        }
+        if (sweep != null && e.LeftButton == MouseButtonState.Pressed)
+        {
+            EraseAt(e.GetPosition(Ink));
             return;
         }
         if (stamp != null && e.LeftButton == MouseButtonState.Pressed)
@@ -414,6 +426,7 @@ public partial class InkWindow : Window
         else if (pathArrow != null) PathArrowTo(e.GetPosition(Ink));
         else if (editing) DragArrowTo(e.GetPosition(Ink), snap: ArrowSnaps);
         else if (stroke != null) ExtendStroke(e.GetPosition(Ink));
+        else if (sweep != null) EraseAt(e.GetPosition(Ink));
         else return;
         Ink.ReleaseMouseCapture(); // ends the stroke or the placing through LostMouseCapture
         e.Handled = true;
@@ -424,6 +437,7 @@ public partial class InkWindow : Window
         StopHold();
         stroke = null;
         stamp = null;
+        EndErase();
         EndArrow();
         EndShape();
         EndPathArrow();
@@ -546,6 +560,10 @@ public partial class InkWindow : Window
             foreach (var s in pieces.Where(Ink.Strokes.Contains).ToList()) Ink.Strokes.Remove(s);
             UnpickIfGone();
         }
+        else if (undone.Erased is { } erased) // an eraser sweep: what it took comes back
+        {
+            foreach (var s in erased.SelectMany(p => p).Where(s => !Ink.Strokes.Contains(s))) Ink.Strokes.Add(s);
+        }
         else if (undone.Balloon is { } note)
         {
             if (undone.Restored) NoteLayer.Children.Insert(board.NumberOf(note) - 1, note);
@@ -567,6 +585,11 @@ public partial class InkWindow : Window
         if (redone.Stroke is { } pieces)
         {
             foreach (var s in pieces.Where(s => !Ink.Strokes.Contains(s))) Ink.Strokes.Add(s);
+        }
+        else if (redone.Erased is { } erased) // the sweep again
+        {
+            foreach (var s in erased.SelectMany(p => p).Where(Ink.Strokes.Contains).ToList()) Ink.Strokes.Remove(s);
+            UnpickIfGone();
         }
         else if (redone.Balloon is { } note)
         {
@@ -969,6 +992,7 @@ public partial class InkWindow : Window
             case InkAction.Arrow: SetTool(InkTool.Arrow); break;
             case InkAction.Note: SetTool(InkTool.Note); break;
             case InkAction.Text: SetTool(InkTool.Text); break;
+            case InkAction.Eraser: ToggleEraser(); break;
             case InkAction.Freeze: SetFrozen(!IsFrozen); break;
             case InkAction.UseApps: SetPassThrough(true); break;
             case InkAction.LineSize: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;

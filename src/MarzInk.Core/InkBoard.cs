@@ -3,8 +3,9 @@ namespace MarzInk.Core;
 /// <summary>
 /// What one Undo takes back, or one Redo brings again: a stroke (Undo: take it off the screen; Redo: put it back), or a
 /// balloon to put on the screen (<c>Restored</c>) or to take off it.
+/// <c>Erased</c>: strokes the eraser took in one sweep, to put back on the screen (<c>Restored</c>) or take off again.
 /// </summary>
-public readonly record struct InkUndone<TStroke, TBalloon>(TStroke? Stroke, TBalloon? Balloon, bool Restored)
+public readonly record struct InkUndone<TStroke, TBalloon>(TStroke? Stroke, TBalloon? Balloon, bool Restored, IReadOnlyList<TStroke>? Erased = null)
     where TStroke : class where TBalloon : class;
 
 /// <summary>
@@ -14,7 +15,7 @@ public readonly record struct InkUndone<TStroke, TBalloon>(TStroke? Stroke, TBal
 /// </summary>
 public sealed class InkBoard<TStroke, TBalloon> where TStroke : class where TBalloon : class
 {
-    private readonly record struct Step(TStroke? Stroke, TBalloon? Balloon, int RemovedAt);
+    private readonly record struct Step(TStroke? Stroke, TBalloon? Balloon, int RemovedAt, IReadOnlyList<TStroke>? Erased = null);
 
     private readonly List<TBalloon> balloons = new();
     private readonly List<Step> steps = new();
@@ -52,6 +53,17 @@ public sealed class InkBoard<TStroke, TBalloon> where TStroke : class where TBal
         steps.Add(new Step(null, balloon, at));
     }
 
+    /// <summary>Strokes the eraser took in one sweep (one press to release): one Undo puts all of them back.</summary>
+    public void Erased(IReadOnlyList<TStroke> strokes)
+    {
+        if (strokes.Count == 0) return;
+        undone.Clear();
+        steps.Add(new Step(null, null, -1, strokes.ToArray()));
+    }
+
+    /// <summary>The strokes drawn (and not undone) that are still here, oldest first: what the eraser can take.</summary>
+    public IEnumerable<TStroke> Strokes => steps.Where(s => s.Stroke != null).Select(s => s.Stroke!);
+
     /// <summary>Gone for good, as if never made (a balloon left empty).</summary>
     public void Discard(TBalloon balloon)
     {
@@ -65,6 +77,8 @@ public sealed class InkBoard<TStroke, TBalloon> where TStroke : class where TBal
     {
         steps.RemoveAll(s => s.Stroke == stroke);
         undone.RemoveAll(s => s.Stroke == stroke);
+        Unerase(steps, stroke);
+        Unerase(undone, stroke);
     }
 
     /// <summary>Takes back the newest step, or null when there is none. Strokes no longer on screen are skipped.</summary>
@@ -74,6 +88,11 @@ public sealed class InkBoard<TStroke, TBalloon> where TStroke : class where TBal
         {
             var step = steps[^1];
             steps.RemoveAt(steps.Count - 1);
+            if (step.Erased is { } erased)
+            {
+                undone.Add(step);
+                return new(null, null, true, erased); // the sweep: its strokes come back
+            }
             if (step.Stroke is { } stroke)
             {
                 if (!onScreen(stroke)) continue;
@@ -100,6 +119,11 @@ public sealed class InkBoard<TStroke, TBalloon> where TStroke : class where TBal
         if (undone.Count == 0) return null;
         var step = undone[^1];
         undone.RemoveAt(undone.Count - 1);
+        if (step.Erased is { } erased)
+        {
+            steps.Add(step);
+            return new(null, null, false, erased); // the sweep again: its strokes go
+        }
         if (step.Stroke is { } stroke)
         {
             steps.Add(step);
@@ -116,6 +140,18 @@ public sealed class InkBoard<TStroke, TBalloon> where TStroke : class where TBal
         balloons.Insert(Math.Min(-2 - step.RemovedAt, balloons.Count), balloon);
         steps.Add(new Step(null, balloon, -1));
         return new(null, balloon, true);
+    }
+
+    /// <summary>Drops <paramref name="stroke"/> from every sweep in <paramref name="list"/>, and sweeps left empty.</summary>
+    private static void Unerase(List<Step> list, TStroke stroke)
+    {
+        for (int i = list.Count - 1; i >= 0; i--)
+        {
+            if (list[i].Erased is not { } erased || !erased.Contains(stroke)) continue;
+            var left = erased.Where(s => s != stroke).ToArray();
+            if (left.Length == 0) list.RemoveAt(i);
+            else list[i] = list[i] with { Erased = left };
+        }
     }
 
     public void Clear()

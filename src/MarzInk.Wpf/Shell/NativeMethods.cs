@@ -14,6 +14,12 @@ internal static class NativeMethods
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
 
     /// <summary>Blocks until DWM has presented the next frame (so a just-hidden window is gone from the screen).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ICONINFO { public bool fIcon; public int xHotspot, yHotspot; public IntPtr hbmMask, hbmColor; }
+    /// <summary>For the eraser's round cursor: an icon's parts, made into a cursor with its hot spot in the middle.</summary>
+    [DllImport("user32.dll")] public static extern bool GetIconInfo(IntPtr icon, out ICONINFO info);
+    [DllImport("user32.dll")] public static extern IntPtr CreateIconIndirect(ref ICONINFO info);
+
     [DllImport("dwmapi.dll")] public static extern int DwmFlush();
     /// <summary>Leaves a window of this process out of screen captures (Windows 10 2004 and later), or puts it back.</summary>
     [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint affinity);

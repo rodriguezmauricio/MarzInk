@@ -137,5 +137,65 @@ public partial class InkWindow
         balloon.SetPath(Paths.Length(path) >= Paths.MinLength ? Paths.Simplify(path, 1.0) : null);
     }
 
+    // ---------- Hold to snap: a rough pen stroke held still becomes a clean line, circle or arrow ----------
+
+    private System.Windows.Threading.DispatcherTimer? holdTimer;
+    private Point holdAnchor;
+
+    /// <summary>The pen moved while drawing: the hold starts again from here once it moved past the still radius.</summary>
+    private void WatchHold(Point at)
+    {
+        if (tool != InkTool.Pen || !manager.Settings.InkHoldToSnap) return;
+        if (holdTimer == null)
+        {
+            holdTimer = new System.Windows.Threading.DispatcherTimer { Interval = Snap.Hold };
+            holdTimer.Tick += (_, _) => { holdTimer.Stop(); TrySnap(); };
+        }
+        if (holdTimer.IsEnabled && (at - holdAnchor).Length < Snap.StillRadius) return;
+        holdAnchor = at;
+        holdTimer.Stop();
+        holdTimer.Start();
+    }
+
+    private void StopHold() => holdTimer?.Stop();
+
+    /// <summary>The pen stayed still with the button down: the stroke becomes the shape it looks like, if any.</summary>
+    internal bool TrySnap()
+    {
+        if (stroke == null || current == null || tool != InkTool.Pen || Mouse.LeftButton != MouseButtonState.Pressed && !SnapTesting) return false;
+        var points = current.SelectMany((s, i) => s.StylusPoints.Skip(i == 0 ? 0 : 1)).Select(p => new BalloonPoint(p.X, p.Y)).ToList();
+        var found = Snap.Recognize(points);
+        if (found.Kind == SnapKind.None) return false;
+        var pieces = current;
+        foreach (var s in pieces) Ink.Strokes.Remove(s);
+        board.Forget(pieces);
+        stroke = null; // the rest of this drag draws nothing
+        Stroke clean;
+        var at = new Point(found.A.X, found.A.Y);
+        switch (found.Kind)
+        {
+            case SnapKind.Arrow:
+                var a = new ArrowStroke(at, ArrowAttributes());
+                a.PointTo(found.B);
+                clean = a;
+                break;
+            default:
+                var shapeStroke = new ShapeStroke(found.Kind == SnapKind.Circle ? ShapeKind.Circle : ShapeKind.Line, at, ArrowAttributes());
+                shapeStroke.SetEnd(found.B);
+                clean = shapeStroke;
+                break;
+        }
+        current = new List<Stroke> { clean };
+        board.Drew(current);
+        Ink.Strokes.Add(clean);
+        string name = found.Kind switch { SnapKind.Circle => "a circle", SnapKind.Arrow => "an arrow", _ => "a line" };
+        toolbar.SetStatus($"Snapped to {name} (Ctrl+Z takes it back)");
+        Log.Info($"Draw on screen: held stroke snapped to {name}");
+        return true;
+    }
+
+    /// <summary>For tests in code: snap without a real button held down.</summary>
+    internal bool SnapTesting { get; set; }
+
     internal int ShapeCount(ShapeKind kind) => Ink.Strokes.OfType<ShapeStroke>().Count(s => s.Kind == kind);
 }

@@ -293,6 +293,7 @@ public partial class InkWindow : Window
         }
         NoteInputWait(e);
         BeginStroke(e.GetPosition(Ink));
+        WatchHold(e.GetPosition(Ink));
         Ink.CaptureMouse();
         e.Handled = true;
     }
@@ -334,6 +335,7 @@ public partial class InkWindow : Window
         if (stroke == null || e.LeftButton != MouseButtonState.Pressed) return;
         NoteInputWait(e);
         ExtendStroke(e.GetPosition(Ink));
+        WatchHold(e.GetPosition(Ink));
     }
 
     // ---------- Lag diagnostics (summary in the log when the layer closes) ----------
@@ -415,6 +417,7 @@ public partial class InkWindow : Window
 
     private void Ink_LostMouseCapture(object sender, MouseEventArgs e)
     {
+        StopHold();
         stroke = null;
         stamp = null;
         EndArrow();

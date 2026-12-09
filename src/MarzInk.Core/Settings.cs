@@ -73,6 +73,9 @@ public sealed class InkSettings
     /// <summary>The user's letter keys (action name to letter, see <see cref="KeyMap"/>); missing ones are the usual keys.</summary>
     public Dictionary<string, string> InkKeys { get; set; } = KeyMap.ToSaved(KeyMap.Defaults);
 
+    /// <summary>A rough pen stroke held still for half a second becomes a clean line, circle or arrow (his pick, 9 Dec 2026).</summary>
+    public bool InkHoldToSnap { get; set; } = true;
+
     /// <summary>Every copy also goes into the save folder as a PNG, so none is lost after the last 10 (his choice, 7 Dec 2026).</summary>
     public bool InkSaveEveryCopy { get; set; } = true;
 

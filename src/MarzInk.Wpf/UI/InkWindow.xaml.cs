@@ -48,6 +48,7 @@ public partial class InkWindow : Window
         SourceInitialized += (_, _) => MakeSeeThrough();
         ScreenInk.UseColors(manager.Settings.InkColors); // the user's own five, before the bar draws its dots
         Candles.UseColors(manager.Settings.InkCandleUp, manager.Settings.InkCandleDown);
+        Averages.Use(manager.Settings.InkCandleAverages);
         toolbar = new InkToolbar(this);
         strip = new InkTextStrip((Style)toolbar.Resources["InkButton"], place => SetTextPlace(place, RememberChoices), tone => SetTextTone(tone, RememberChoices));
         StripLayer.Children.Add(strip);

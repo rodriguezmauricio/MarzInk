@@ -135,8 +135,10 @@ public partial class InkToolbar : Window
         CollapseGlyph.Icon = folded ? "Expand" : "Collapse";
         CollapseButton.ToolTip = folded ? "Open the bar" : "Fold the bar";
         foreach (var child in Tools.Children.OfType<FrameworkElement>())
-            if (child != Grip && child != CollapseButton && child != DrawWell && child != ShapeWell)
+            if (child != Grip && child != CollapseButton && child != DrawWell && child != ShapeWell && child != MoreWell)
                 child.Visibility = folded ? Visibility.Collapsed : Visibility.Visible;
+        // Folded on a tool from More, the lit More button stands for it.
+        MoreWell.Visibility = !folded || ink.ToolsInMore.Contains(ink.Tool) ? Visibility.Visible : Visibility.Collapsed;
         foreach (var (button, tool) in NumberedButtons())
             button.Visibility = !folded || tool == ink.Tool ? Visibility.Visible : Visibility.Collapsed;
         // A group with none of its tools showing (folded on a tool of the other group, or on a screen tool) goes too.
@@ -160,6 +162,10 @@ public partial class InkToolbar : Window
         On(CandlesButton, ink.Tool == InkTool.Candles);
         On(NoteButton, ink.Tool == InkTool.Note);
         On(TextButton, ink.Tool == InkTool.Text);
+        On(CircleButton, ink.Tool == InkTool.Circle);
+        On(LineButton, ink.Tool == InkTool.Line);
+        On(StepsButton, ink.Tool == InkTool.Steps);
+        On(MoreButton, ink.ToolsInMore.Contains(ink.Tool));
         // Frames and balloons have a color of their own (C); the ink tools share the pen's.
         bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon;
         int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
@@ -167,7 +173,8 @@ public partial class InkToolbar : Window
         // The highlighter's band shows the color it will paint, so it never reads as the pen.
         HighlighterGlyph.SolidBrush = swatches.Count > 0 ? swatches[ScreenInk.ClampColor(ink.ColorIndex)].Fill : null;
         // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
-        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Frame or InkTool.Balloon or InkTool.Text ? Visibility.Visible : Visibility.Collapsed;
+        PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Frame or InkTool.Balloon or InkTool.Text
+            or InkTool.Circle or InkTool.Line or InkTool.Steps ? Visibility.Visible : Visibility.Collapsed;
         SizeButton.Visibility = SizeDivider.Visibility = notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         PatternButton.Visibility = PatternDivider.Visibility = ink.Tool == InkTool.Candles ? Visibility.Visible : Visibility.Collapsed;
@@ -188,6 +195,7 @@ public partial class InkToolbar : Window
     {
         (PenButton, InkTool.Pen), (HighlighterButton, InkTool.Highlighter), (ArrowButton, InkTool.Arrow), (CandlesButton, InkTool.Candles), (TextButton, InkTool.Text),
         (FrameButton, InkTool.Frame), (BalloonButton, InkTool.Balloon), (NoteButton, InkTool.Note),
+        (LineButton, InkTool.Line), (CircleButton, InkTool.Circle), (StepsButton, InkTool.Steps),
     };
 
 
@@ -202,6 +210,7 @@ public partial class InkToolbar : Window
         foreach (var (button, tool) in NumberedButtons()) Dress(button, ToolOrder.Label(tool), numbered: true);
         Dress(SelectButton, ToolOrder.Label(InkTool.Select));
         Dress(PickButton, ToolOrder.Label(InkTool.Pick));
+        Dress(MoreButton, "More");
         Dress(ModeButton, "Freeze");
         Dress(AppsButton, "Apps");
         Dress(UndoButton, "Undo");
@@ -285,15 +294,19 @@ public partial class InkToolbar : Window
         for (int i = 0; i < order.Length; i++) (i < split ? DrawTools : ShapeTools).Children.Add(ButtonOf(order[i]));
         foreach (var (button, tool) in NumberedButtons())
         {
-            if (numbers.TryGetValue(button, out var badge)) badge.Text = $"{ToolOrder.NumberOf(order, tool)}";
+            var number = ToolOrder.NumberOf(order, tool);
+            if (numbers.TryGetValue(button, out var badge)) badge.Text = $"{number}";
             string letter = tool switch
             {
                 InkTool.Pen => $" or {ink.KeyOf(InkAction.Pen)}", InkTool.Highlighter => $" or {ink.KeyOf(InkAction.Highlighter)}",
                 InkTool.Balloon => $" or {ink.KeyOf(InkAction.Balloon)}", InkTool.Arrow => $" or {ink.KeyOf(InkAction.Arrow)}",
                 InkTool.Note => $" or {ink.KeyOf(InkAction.Note)}", InkTool.Text => $" or {ink.KeyOf(InkAction.Text)}", _ => "",
             };
-            button.ToolTip = $"{ToolOrder.Name(tool)} ({ToolOrder.NumberOf(order, tool)}{letter}) · drag to move it (also to the other group)";
+            button.ToolTip = number is { } n
+                ? $"{ToolOrder.Name(tool)} ({n}{letter}) · drag to move it (also to the other group) · right-click to take it off the bar"
+                : $"{ToolOrder.Name(tool)}{(letter.Length > 0 ? $" ({letter[4..]})" : "")} · drag to move it · right-click to take it off the bar";
         }
+        MoreButton.ToolTip = "More tools: every tool, star the ones you want on the bar";
         SelectButton.ToolTip = $"Copy an area ({ink.KeyOf(InkAction.Select)})";
         PickButton.ToolTip = $"Pick a color ({ink.KeyOf(InkAction.Pick)})";
         Grip.ToolTip = $"Move (drag) · Double-click: turn the bar ({ink.KeyOf(InkAction.Turn)})";
@@ -453,6 +466,13 @@ public partial class InkToolbar : Window
         void Line() => menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
 
         var order = ink.ToolOrder;
+        // Right-click on a tool of the bar: it can come off (it stays in More).
+        if (ToolUnder(e.OriginalSource as DependencyObject) is { } under && order.Contains(under))
+        {
+            Item($"Take {ToolOrder.Name(under)} off the bar", "", () => SetOnBar(under, false)).IsEnabled = order.Length > 1;
+            Item("More tools", "", OpenMore);
+            Line();
+        }
         foreach (var t in order.Where(t => t is not (InkTool.Pen or InkTool.Highlighter)))
             Item(ToolOrder.Name(t), $"{ToolOrder.NumberOf(order, t)}", () => ink.SetTool(t), ink.Tool == t);
         Line();
@@ -492,7 +512,7 @@ public partial class InkToolbar : Window
         Grip.Height = vertical ? 22 : double.NaN;
         Grip.LayoutTransform = vertical ? new RotateTransform(90) : Transform.Identity;
         // The groups' gaps turn with the bar: 6 between wells, 10 before the finish buttons.
-        foreach (var well in new[] { DrawWell, ShapeWell, ScreenWell, FixWell }) well.Margin = vertical ? new Thickness(0, 6, 0, 0) : new Thickness(6, 0, 0, 0);
+        foreach (var well in new[] { DrawWell, ShapeWell, MoreWell, ScreenWell, FixWell }) well.Margin = vertical ? new Thickness(0, 6, 0, 0) : new Thickness(6, 0, 0, 0);
         FinishTools.Margin = vertical ? new Thickness(0, 10, 0, 0) : new Thickness(10, 0, 0, 0);
         CopyAllButton.Margin = vertical ? new Thickness(0, 2, 0, 0) : new Thickness(2, 0, 0, 0);
         SettingsButton.Margin = vertical ? new Thickness(0, 8, 0, 0) : new Thickness(8, 0, 0, 0);
@@ -510,6 +530,104 @@ public partial class InkToolbar : Window
     private void Note_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Note);
     private void Text_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Text);
     private void Frame_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Frame);
+    private void Circle_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Circle);
+    private void Line_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Line);
+    private void Steps_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Steps);
+    private void More_Click(object sender, RoutedEventArgs e) => OpenMore();
+
+    // ---------- More: every tool, a star puts it on the bar or takes it off ----------
+
+    /// <summary>The numbered tool whose button holds <paramref name="d"/>, or null.</summary>
+    private InkTool? ToolUnder(DependencyObject? d)
+    {
+        for (; d != null; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            foreach (var (button, tool) in NumberedButtons())
+                if (d == button) return tool;
+        return null;
+    }
+
+    /// <summary>Puts a tool on the bar (at the end of its kind's group) or takes it off; the numbers follow.</summary>
+    private void SetOnBar(InkTool tool, bool on)
+    {
+        var order = ink.ToolOrder;
+        if (order.Contains(tool) == on) return;
+        var (next, first) = ToolOrder.Toggle(order, ink.ToolGroupFirst, tool);
+        if (next.Length == order.Length) return; // the last tool stays
+        ink.SetToolOrder(next, first);
+        ArrangeTools();
+        Refresh();
+        SetStatus(on ? $"{ToolOrder.Name(tool)} is on the bar{(ToolOrder.NumberOf(next, tool) is { } n ? $" as {n}" : "")}" : $"{ToolOrder.Name(tool)} is in More now");
+    }
+
+    private InkTool? starHit;
+
+    private void OpenMore()
+    {
+        var menu = new ContextMenu { Style = (Style)Resources["BarMenu"], PlacementTarget = MoreButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        FillMore(menu);
+        menu.IsOpen = true;
+    }
+
+    /// <summary>The More menu's rows: by group, each tool with its icon, name, number (on the bar) and star.</summary>
+    private void FillMore(ContextMenu menu)
+    {
+        menu.Items.Clear();
+        var order = ink.ToolOrder;
+        foreach (var (head, tools) in new[] { ("DRAW", ToolOrder.Catalog.Where(ToolOrder.Draws)), ("SHAPES", ToolOrder.Catalog.Where(t => !ToolOrder.Draws(t))) })
+        {
+            menu.Items.Add(new MenuItem { Style = (Style)Resources["MoreMenuHead"], Header = head });
+            foreach (var t in tools)
+            {
+                bool onBar = order.Contains(t);
+                var row = new Grid { MinWidth = 230 };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+                var item = new MenuItem { Style = (Style)Resources["MoreMenuItem"], Header = row, IsChecked = ink.Tool == t };
+                var glyph = new InkGlyph { Icon = IconOf(t), VerticalAlignment = VerticalAlignment.Center };
+                glyph.SetBinding(InkGlyph.ForegroundProperty, new Binding(nameof(MenuItem.Foreground)) { Source = item });
+                row.Children.Add(glyph);
+                var name = new TextBlock { Text = ToolOrder.Name(t), VerticalAlignment = VerticalAlignment.Center, FontSize = 13 };
+                Grid.SetColumn(name, 1);
+                row.Children.Add(name);
+                var number = new TextBlock { Text = $"{ToolOrder.NumberOf(order, t)}", Foreground = Theme.Number, FontSize = 10.5,
+                    FontFamily = new FontFamily("Cascadia Mono, Consolas"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+                Grid.SetColumn(number, 2);
+                row.Children.Add(number);
+                // The star: a wide, easy target on the right of the row.
+                var star = new Border { Background = Brushes.Transparent, Width = 34, Height = 32, ToolTip = onBar ? "On the bar: click to take it off" : "Click to put it on the bar" };
+                star.Child = new InkGlyph { Icon = onBar ? "StarOn" : "Star", Foreground = onBar ? Theme.Star : Theme.Faint, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                star.PreviewMouseLeftButtonDown += (_, _) => starHit = t;
+                Grid.SetColumn(star, 3);
+                row.Children.Add(star);
+                item.Click += (_, _) =>
+                {
+                    if (starHit == t)
+                    {
+                        starHit = null;
+                        SetOnBar(t, !ink.ToolOrder.Contains(t));
+                        FillMore(menu);
+                        return;
+                    }
+                    starHit = null;
+                    menu.IsOpen = false;
+                    ink.SetTool(t);
+                };
+                menu.Items.Add(item);
+            }
+        }
+        menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
+        menu.Items.Add(new MenuItem { Style = (Style)Resources["MoreMenuHead"], Header = "Star = on the bar, with a number key. Click a name to use it." });
+    }
+
+    /// <summary>The bar icon of a numbered tool.</summary>
+    private static string IconOf(InkTool tool) => tool switch
+    {
+        InkTool.Highlighter => "Highlighter",
+        InkTool.Balloon => "Balloon",
+        _ => tool.ToString(),
+    };
     private void Pick_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pick);
     private void CopyAll_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null);
     private void Undo_Click(object sender, RoutedEventArgs e) => ink.Undo();

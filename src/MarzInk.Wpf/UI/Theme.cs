@@ -23,6 +23,8 @@ internal static class Theme
     public static readonly Brush ToolOn = Freeze(new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0x5B, 0x1F)));
     /// <summary>A tool's number key in its corner: 5.4:1 on the bar's well (t4 was 3.5).</summary>
     public static readonly Brush Number = Freeze(new SolidColorBrush(Color.FromRgb(0xA3, 0x9B, 0x85)));
+    /// <summary>A filled star in the More menu: the tool is on the bar. His usual yellow.</summary>
+    public static readonly Brush Star = Freeze(new SolidColorBrush(Color.FromRgb(0xE2, 0xA9, 0x3B)));
     public static readonly Brush Quiet = Freeze(new SolidColorBrush(Color.FromArgb(0x29, 0xE9, 0xE1, 0xCF)));
     public static readonly Brush Line = Freeze(new SolidColorBrush(Color.FromArgb(0x1F, 0xE9, 0xE1, 0xCF)));
 

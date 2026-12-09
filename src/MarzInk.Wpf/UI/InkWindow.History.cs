@@ -43,13 +43,15 @@ public partial class InkWindow
     /// <summary>Every arrow and note as data, and the free-hand strokes, as they are now.</summary>
     private SessionData Snapshot(DateTime when, out StrokeCollection freehand)
     {
-        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke or PatternStroke)).Select(s => s.Clone()));
+        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke or PatternStroke or ShapeStroke)).Select(s => s.Clone()));
         var size = LayerSize;
         var session = new SessionData { When = when, Width = size.Width, Height = size.Height };
         foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
             session.Arrows.Add(new ArrowData(a.From.X, a.From.Y, a.To.X, a.To.Y, a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
         foreach (var p in Ink.Strokes.OfType<PatternStroke>())
             session.Patterns.Add(new PatternData(p.Pattern.Name, CandlePatterns.Save(p.Pattern).Values, p.X, p.Top, p.Height, p.DrawingAttributes.Width));
+        foreach (var h in Ink.Strokes.OfType<ShapeStroke>())
+            session.Shapes.Add(new ShapeData(h.Kind, h.From.X, h.From.Y, h.To.X, h.To.Y, h.DrawingAttributes.Color.ToString(), h.DrawingAttributes.Width, h.Number));
         foreach (var c in Ink.Strokes.OfType<CandleStroke>())
             session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width));
         foreach (var note in board.Balloons)
@@ -130,6 +132,13 @@ public partial class InkWindow
             var arrowStroke = new ArrowStroke(new Point(a.X1 * sx, a.Y1 * sy), new DrawingAttributes { Color = color, Width = a.Width, Height = a.Width, FitToCurve = false });
             arrowStroke.PointTo(new BalloonPoint(a.X2 * sx, a.Y2 * sy));
             restored.Add(arrowStroke);
+        }
+        foreach (var h in session.Shapes ?? new())
+        {
+            var color = ColorConverter.ConvertFromString(h.Color) is Color k ? k : Colors.Red;
+            var restoredShape = new ShapeStroke(h.Kind, new Point(h.X1 * sx, h.Y1 * sy), new DrawingAttributes { Color = color, Width = h.Width, Height = h.Width, FitToCurve = false }, h.Number);
+            restoredShape.SetEnds(new BalloonPoint(h.X1 * sx, h.Y1 * sy), new BalloonPoint(h.X2 * sx, h.Y2 * sy));
+            restored.Add(restoredShape);
         }
         foreach (var c in session.Candles ?? new())
         {

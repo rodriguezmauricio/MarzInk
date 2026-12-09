@@ -30,8 +30,22 @@ public sealed class InkSettings
     /// <summary>The toolbar as a column on the left instead of a row at the top (V, or double-click its grip).</summary>
     public bool InkToolbarVertical { get; set; }
 
-    /// <summary>The numbered tools in the order dragged on the bar (names of <see cref="InkTool"/>, with <see cref="ToolOrder.Break"/> between the two groups); keys 1 to 7 follow it.</summary>
+    /// <summary>The numbered tools in the order dragged on the bar (names of <see cref="InkTool"/>, with <see cref="ToolOrder.Break"/> between the two groups); keys 1 to 9 follow it. Only these sit on the bar; the rest are in <see cref="InkToolsInMore"/>.</summary>
     public List<string> InkToolOrder { get; set; } = ToolOrder.Names(ToolOrder.Default, ToolOrder.DefaultFirst);
+
+    /// <summary>
+    /// Tools kept off the bar, in the More menu (names of <see cref="InkTool"/>). Null: a settings file from before
+    /// favorites (9 Dec 2026); <see cref="Sanitize"/> then keeps every tool the bar had, adds the circle, and puts only
+    /// the newer tools in More.
+    /// </summary>
+    public List<string>? InkToolsInMore { get; set; }
+
+    /// <summary>The settings of someone who never ran MarzInk: a short bar of favorites, the rest in More.</summary>
+    public static InkSettings NewUser() => Sanitize(new InkSettings
+    {
+        InkToolOrder = ToolOrder.Names(ToolOrder.NewUserBar, ToolOrder.NewUserFirst),
+        InkToolsInMore = ToolOrder.Names(ToolOrder.Catalog.Except(ToolOrder.NewUserBar)),
+    });
 
     /// <summary>Open the bar where it was last left: true yes, false no, null not asked yet (asked the first time it is moved).</summary>
     public bool? InkBarRemember { get; set; }
@@ -81,8 +95,17 @@ public sealed class InkSettings
         s.InkTextTone = InkText.ClampTone(s.InkTextTone);
         s.InkPenSize = ScreenInk.ClampSize(s.InkPenSize);
         s.SaveFolder = (s.SaveFolder ?? "").Trim();
-        var (order, first) = ToolOrder.Layout(s.InkToolOrder);
+        if (s.InkToolsInMore == null)
+        {
+            // Once, the first time favorites run: the bar keeps all it had, the circle joins the shapes (he asked for
+            // it), and only the tools newer than favorites wait in More.
+            var (old, oldFirst) = ToolOrder.Layout(s.InkToolOrder);
+            s.InkToolOrder = ToolOrder.Names(old.Append(InkTool.Circle), oldFirst);
+            s.InkToolsInMore = ToolOrder.Names(ToolOrder.StartInMore);
+        }
+        var (order, first, more) = ToolOrder.Arrange(s.InkToolOrder, s.InkToolsInMore);
         s.InkToolOrder = ToolOrder.Names(order, first);
+        s.InkToolsInMore = ToolOrder.Names(more);
         s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
         s.InkCandleUp = ScreenInk.IsHex(s.InkCandleUp) ? s.InkCandleUp.Trim().ToUpperInvariant() : Candles.DefaultUp;
         s.InkCandlePatterns = (s.InkCandlePatterns ?? new()).Where(p => CandlePatterns.Load(p) != null).Take(50).ToList();
@@ -120,7 +143,7 @@ public sealed class SettingsStore
         {
             Log.Warn($"Settings unreadable, using defaults: {ex.Message}");
         }
-        return new InkSettings();
+        return InkSettings.NewUser();
     }
 
     public void Save(InkSettings settings)

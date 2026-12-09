@@ -6,6 +6,12 @@ namespace MarzInk.Core;
 /// <summary>One arrow, as drawn: where it starts, where its head points, its color and line width.</summary>
 public sealed record ArrowData(double X1, double Y1, double X2, double Y2, string Color, double Width);
 
+/// <summary>
+/// One circle, line or numbered step: for a circle the two corners of its box, for a line its ends, for a step its
+/// centre (X1, Y1) and its number.
+/// </summary>
+public sealed record ShapeData(ShapeKind Kind, double X1, double Y1, double X2, double Y2, string Color, double Width, int Number = 0);
+
 /// <summary>One line drawn with the candle pen: its points (x, y, x, y...) and the line width it was drawn at.</summary>
 public sealed record CandleData(List<double> Points, double Width);
 
@@ -30,6 +36,7 @@ public sealed class SessionData
     public List<NoteData> Notes { get; set; } = new();
     public List<CandleData> Candles { get; set; } = new();
     public List<PatternData> Patterns { get; set; } = new();
+    public List<ShapeData> Shapes { get; set; } = new();
 }
 
 /// <summary>One saved copy in the history folder.</summary>

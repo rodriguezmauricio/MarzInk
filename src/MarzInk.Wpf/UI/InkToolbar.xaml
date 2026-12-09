@@ -117,6 +117,41 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- A row of the More menu: its own content (icon, name, number, star), highlighted under the pointer. -->
+        <Style x:Key="MoreMenuItem" TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="Foreground" Value="#FFE9E1CF" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="StaysOpenOnClick" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Row" Height="36" Padding="10,0,6,0" CornerRadius="10" Background="Transparent">
+                            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#14E9E1CF" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="#FFFF8A5C" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="MoreMenuHead" TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="IsEnabled" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <TextBlock Text="{TemplateBinding Header}" Foreground="#FFA39B85" FontSize="10.5" Margin="10,10,0,4" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="BarMenuLine" TargetType="Separator">
             <Setter Property="OverridesDefaultStyle" Value="True" />
             <Setter Property="Template">
@@ -174,6 +209,9 @@
                         <Button x:Name="TextButton" Style="{StaticResource InkButton}" Click="Text_Click">
                             <ui:InkGlyph Icon="Text" />
                         </Button>
+                        <Button x:Name="LineButton" Style="{StaticResource InkButton}" Click="Line_Click">
+                            <ui:InkGlyph Icon="Line" />
+                        </Button>
                     </StackPanel>
                 </Border>
                 <Border x:Name="ShapeWell" Style="{StaticResource Well}">
@@ -187,7 +225,19 @@
                         <Button x:Name="NoteButton" Style="{StaticResource InkButton}" Click="Note_Click">
                             <ui:InkGlyph Icon="Note" />
                         </Button>
+                        <Button x:Name="CircleButton" Style="{StaticResource InkButton}" Click="Circle_Click">
+                            <ui:InkGlyph Icon="Circle" />
+                        </Button>
+                        <Button x:Name="StepsButton" Style="{StaticResource InkButton}" Click="Steps_Click">
+                            <ui:InkGlyph Icon="Steps" />
+                        </Button>
                     </StackPanel>
+                </Border>
+                <!-- More: every tool that is not on the bar (only favorites sit on it). Lit when the tool in use is one of them. -->
+                <Border x:Name="MoreWell" Style="{StaticResource QuietWell}">
+                    <Button x:Name="MoreButton" Style="{StaticResource InkButton}" Click="More_Click">
+                        <ui:InkGlyph Icon="More" />
+                    </Button>
                 </Border>
 
                 <!-- From the screen: quieter, an outline well and grey icons. -->

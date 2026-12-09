@@ -209,6 +209,9 @@
                         <Button x:Name="TextButton" Style="{StaticResource InkButton}" Click="Text_Click">
                             <ui:InkGlyph Icon="Text" />
                         </Button>
+                        <Button x:Name="PathArrowButton" Style="{StaticResource InkButton}" Click="PathArrow_Click">
+                            <ui:InkGlyph Icon="PathArrow" />
+                        </Button>
                         <Button x:Name="LineButton" Style="{StaticResource InkButton}" Click="Line_Click">
                             <ui:InkGlyph Icon="Line" />
                         </Button>
@@ -227,6 +230,9 @@
                         </Button>
                         <Button x:Name="CircleButton" Style="{StaticResource InkButton}" Click="Circle_Click">
                             <ui:InkGlyph Icon="Circle" />
+                        </Button>
+                        <Button x:Name="PathBubbleButton" Style="{StaticResource InkButton}" Click="PathBubble_Click">
+                            <ui:InkGlyph Icon="PathBubble" />
                         </Button>
                         <Button x:Name="StepsButton" Style="{StaticResource InkButton}" Click="Steps_Click">
                             <ui:InkGlyph Icon="Steps" />

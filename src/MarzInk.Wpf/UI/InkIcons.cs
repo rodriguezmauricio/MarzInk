@@ -34,6 +34,10 @@ internal static class InkIcons
         ["Circle"] = (G("M 3,10 A 7,6 0 1 1 17,10 A 7,6 0 1 1 3,10 Z"), null),
         // A straight line between two end dots: the line tool.
         ["Line"] = (G("M 4.5,15.5 L 15.5,4.5"), Dots(1.7, (4.5, 15.5), (15.5, 4.5))),
+        // A wavy line ending in a solid head: the path arrow follows the line you draw.
+        ["PathArrow"] = (G("M 2.5,16.5 C 3.5,10.5 8.5,14.5 9.5,9.5 C 10.3,5.8 12.2,5 13.6,5.4"), G("M 17.5,6 L 12.4,2.6 L 12.6,9 Z")),
+        // A small bubble with a long wavy tail down to the corner: the path bubble.
+        ["PathBubble"] = (G("M 10,2.5 H 16 C 17,2.5 17.5,3 17.5,4 V 8 C 17.5,9 17,9.5 16,9.5 H 10 C 9,9.5 8.5,9 8.5,8 V 4 C 8.5,3 9,2.5 10,2.5 Z M 10.5,9.5 C 9,13.5 6,11.5 3,17.5"), null),
         // A round badge with a 1 in it: numbered steps.
         ["Steps"] = (G("M 3,10 A 7,7 0 1 1 17,10 A 7,7 0 1 1 3,10 Z M 8.6,7.4 L 10.4,6.4 V 13.6"), null),
         // Nine dots: More, every tool that is not on the bar.

@@ -69,5 +69,73 @@ public partial class InkWindow
         if (Ink.IsMouseCaptured) Ink.ReleaseMouseCapture();
     }
 
+    // ---------- Path arrow: the line you draw, with a head where it ends ----------
+
+    private PathArrowStroke? pathArrow; // being drawn, the button still down
+
+    internal PathArrowStroke BeginPathArrow(Point at)
+    {
+        pathArrow = new PathArrowStroke(at, ArrowAttributes());
+        current = new List<Stroke> { pathArrow };
+        board.Drew(current);
+        Ink.Strokes.Add(pathArrow);
+        return pathArrow;
+    }
+
+    internal void PathArrowTo(Point to)
+    {
+        if (pathArrow == null) return;
+        var last = pathArrow.StylusPoints[^1];
+        if (Math.Abs(last.X - to.X) + Math.Abs(last.Y - to.Y) < 2) return;
+        pathArrow.StylusPoints.Add(new StylusPoint(to.X, to.Y));
+    }
+
+    /// <summary>The button went up: the arrow is smoothed and stays, or leaves nothing when it was too short.</summary>
+    internal void EndPathArrow()
+    {
+        if (pathArrow is not { } done) return;
+        pathArrow = null;
+        if (!done.IsNothing)
+        {
+            done.Simplify();
+            return;
+        }
+        Ink.Strokes.Remove(done);
+        if (current != null && current.Contains(done)) board.Forget(current);
+    }
+
+    private void CancelPathArrow()
+    {
+        if (pathArrow is not { } done) return;
+        pathArrow = null;
+        Ink.Strokes.Remove(done);
+        if (current != null) board.Forget(current);
+        if (Ink.IsMouseCaptured) Ink.ReleaseMouseCapture();
+    }
+
+    internal int PathArrowCount => Ink.Strokes.OfType<PathArrowStroke>().Count();
+
+    // ---------- Path bubble: a speech bubble whose tail follows the line you draw ----------
+
+    private List<BalloonPoint>? bubblePath; // the line so far, while a path bubble is dragged out
+
+    /// <summary>The pointer moved while a path bubble is dragged out: the line grows and the tail follows it.</summary>
+    private void BubblePathTo(InkBalloon balloon, Point to)
+    {
+        if (bubblePath == null) return;
+        var p = new BalloonPoint(to.X, to.Y);
+        if (Arrows.Length(bubblePath[^1], p) >= 2) bubblePath.Add(p);
+        balloon.SetPath(Paths.Length(bubblePath) >= Paths.MinLength ? bubblePath : null);
+    }
+
+    /// <summary>The button went up on a path bubble: its tail keeps the line (simplified); a click is a plain balloon.</summary>
+    private void EndBubblePath(InkBalloon balloon)
+    {
+        if (bubblePath == null) return;
+        var path = bubblePath;
+        bubblePath = null;
+        balloon.SetPath(Paths.Length(path) >= Paths.MinLength ? Paths.Simplify(path, 1.0) : null);
+    }
+
     internal int ShapeCount(ShapeKind kind) => Ink.Strokes.OfType<ShapeStroke>().Count(s => s.Kind == kind);
 }

@@ -119,7 +119,7 @@ public class ToolOrderTests
         Assert.Equal(ToolOrder.Break, s.InkToolOrder[5]);
         Assert.Equal("Frame", s.InkToolOrder[6]);
         Assert.Equal("Circle", s.InkToolOrder[^1]);
-        Assert.Equal(new List<string> { "Line", "Steps" }, s.InkToolsInMore);
+        Assert.Equal(new List<string> { "PathArrow", "Line", "PathBubble", "Steps" }, s.InkToolsInMore);
     }
 
     // ---------- Favorites: only some tools on the bar, the rest in More (9 Dec 2026) ----------
@@ -132,7 +132,7 @@ public class ToolOrderTests
         var (order, first, more) = ToolOrder.Arrange(s.InkToolOrder, s.InkToolsInMore);
         Assert.Equal(ToolOrder.Default.Append(InkTool.Circle), order);
         Assert.Equal(ToolOrder.DefaultFirst, first);
-        Assert.Equal(new[] { InkTool.Line, InkTool.Steps }, more);
+        Assert.Equal(new[] { InkTool.PathArrow, InkTool.Line, InkTool.PathBubble, InkTool.Steps }, more);
         Assert.Equal(9, ToolOrder.NumberOf(order, InkTool.Circle));
         // Sanitizing again changes nothing (the one-time move is done).
         var again = InkSettings.Sanitize(s);
@@ -146,7 +146,7 @@ public class ToolOrderTests
         var (order, first, more) = ToolOrder.Arrange(s.InkToolOrder, s.InkToolsInMore);
         Assert.Equal(ToolOrder.NewUserBar, order);
         Assert.Equal(4, first);
-        Assert.Equal(new[] { InkTool.Candles, InkTool.Line, InkTool.Steps, InkTool.Note }, more);
+        Assert.Equal(new[] { InkTool.PathArrow, InkTool.Candles, InkTool.Line, InkTool.PathBubble, InkTool.Steps, InkTool.Note }, more);
         Assert.Equal(ToolOrder.Catalog.Length, order.Length + more.Length);
     }
 

@@ -13,13 +13,13 @@ public static class ToolOrder
     public static readonly InkTool[] OldDefault = { InkTool.Frame, InkTool.Balloon, InkTool.Arrow, InkTool.Note, InkTool.Pen, InkTool.Highlighter, InkTool.Text };
 
     /// <summary>The bar's two groups of numbered tools: what draws (pen, highlighter, arrow, candles, text, line) and the shapes (frame, bubble, circle, steps, note).</summary>
-    public static bool Draws(InkTool tool) => tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Text or InkTool.Line;
+    public static bool Draws(InkTool tool) => tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.PathArrow or InkTool.Candles or InkTool.Text or InkTool.Line;
 
     /// <summary>Every tool that can sit on the bar, as the More menu lists them: the drawing tools, then the shapes.</summary>
     public static readonly InkTool[] Catalog =
     {
-        InkTool.Pen, InkTool.Highlighter, InkTool.Arrow, InkTool.Candles, InkTool.Text, InkTool.Line,
-        InkTool.Frame, InkTool.Balloon, InkTool.Circle, InkTool.Steps, InkTool.Note,
+        InkTool.Pen, InkTool.Highlighter, InkTool.Arrow, InkTool.PathArrow, InkTool.Candles, InkTool.Text, InkTool.Line,
+        InkTool.Frame, InkTool.Balloon, InkTool.PathBubble, InkTool.Circle, InkTool.Steps, InkTool.Note,
     };
 
     /// <summary>The bar of a new user: a short one (his rule, 9 Dec 2026: only favorites on the bar). The rest wait in More.</summary>
@@ -29,7 +29,7 @@ public static class ToolOrder
     public const int NewUserFirst = 4;
 
     /// <summary>Tools that came after favorites: a saved bar that has never seen them gets them in More, not on the bar.</summary>
-    public static readonly InkTool[] StartInMore = { InkTool.Line, InkTool.Steps };
+    public static readonly InkTool[] StartInMore = { InkTool.Line, InkTool.Steps, InkTool.PathArrow, InkTool.PathBubble };
 
     /// <summary>
     /// The bar with favorites: its tools in order, how many sit in the first group, and the tools kept in More.
@@ -198,6 +198,8 @@ public static class ToolOrder
         InkTool.Select => "Area",
         InkTool.Pick => "Color",
         InkTool.Steps => "Steps",
+        InkTool.PathArrow => "Path",
+        InkTool.PathBubble => "Tail",
         _ => Name(tool),
     };
 
@@ -216,6 +218,8 @@ public static class ToolOrder
         InkTool.Circle => "Circle",
         InkTool.Line => "Line",
         InkTool.Steps => "Numbered steps",
+        InkTool.PathArrow => "Path arrow",
+        InkTool.PathBubble => "Path bubble",
         _ => "Pick a color",
     };
 }

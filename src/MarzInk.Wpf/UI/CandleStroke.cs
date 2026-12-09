@@ -35,7 +35,41 @@ internal sealed class CandleStroke : Stroke
 
     public List<(double X, double Y)> Path => StylusPoints.Select(p => (p.X, p.Y)).ToList();
 
-    protected override void DrawCore(DrawingContext dc, DrawingAttributes attributes) => Paint(dc, Candles.Along(Path, attributes.Width), attributes.Width);
+    protected override void DrawCore(DrawingContext dc, DrawingAttributes attributes)
+    {
+        var candles = Candles.Along(Path, attributes.Width);
+        Paint(dc, candles, attributes.Width);
+        PaintAverages(dc, candles, attributes.Width);
+    }
+
+    /// <summary>The moving averages that are on, as smooth lines over the candles (see <see cref="Averages"/>).</summary>
+    internal static void PaintAverages(DrawingContext dc, IReadOnlyList<Candle> candles, double width)
+    {
+        if (candles.Count < 2) return;
+        double thickness = Math.Clamp(width * 0.45, 1.5, 3.5);
+        foreach (var spec in Averages.InUse.Where(a => a.On))
+        {
+            var points = Averages.Line(candles, spec.Period, spec.Exponential);
+            if (points.Count < 2) continue;
+            var line = new Pen(BrushOf(spec.Color), thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+            dc.DrawGeometry(null, line, PathArrowLike(points));
+        }
+    }
+
+    /// <summary>A soft curve through the points: each corner becomes a curve between the middles of its two sides.</summary>
+    private static Geometry PathArrowLike(List<(double X, double Y)> p)
+    {
+        var g = new StreamGeometry();
+        using (var c = g.Open())
+        {
+            c.BeginFigure(new Point(p[0].X, p[0].Y), false, false);
+            for (int i = 1; i < p.Count - 1; i++)
+                c.QuadraticBezierTo(new Point(p[i].X, p[i].Y), new Point((p[i].X + p[i + 1].X) / 2, (p[i].Y + p[i + 1].Y) / 2), true, true);
+            c.LineTo(new Point(p[^1].X, p[^1].Y), true, true);
+        }
+        g.Freeze();
+        return g;
+    }
 
     /// <summary>Draws candles: a wick and a body each, green up and red down (or his own colors).</summary>
     internal static void Paint(DrawingContext dc, IEnumerable<Candle> candles, double width)

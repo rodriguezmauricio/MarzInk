@@ -67,6 +67,9 @@ public sealed class InkSettings
     public string InkCandleUp { get; set; } = Candles.DefaultUp;
     public string InkCandleDown { get; set; } = Candles.DefaultDown;
 
+    /// <summary>Moving averages over candle lines (up to three; see <see cref="Averages"/>).</summary>
+    public List<AverageSpec> InkCandleAverages { get; set; } = Averages.Defaults();
+
     /// <summary>Candle patterns he saved from his own lines (Pattern menu > Save my last candle line).</summary>
     public List<SavedPattern> InkCandlePatterns { get; set; } = new();
 
@@ -111,6 +114,7 @@ public sealed class InkSettings
         s.InkCandlePatterns = (s.InkCandlePatterns ?? new()).Where(p => CandlePatterns.Load(p) != null).Take(50).ToList();
         s.InkCandleDown = ScreenInk.IsHex(s.InkCandleDown) ? s.InkCandleDown.Trim().ToUpperInvariant() : Candles.DefaultDown;
         s.InkKeys = KeyMap.ToSaved(KeyMap.Normalize(s.InkKeys));
+        s.InkCandleAverages = Averages.Sanitize(s.InkCandleAverages);
         return s;
     }
 }

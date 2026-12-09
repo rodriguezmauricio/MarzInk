@@ -658,6 +658,20 @@ public partial class InkToolbar : Window
             foreach (var p in mine) Item(p!.Name, () => ink.SetPattern(p.Name), ink.PatternName == p.Name);
         }
         Line();
+        // Moving averages over candle lines: each turns on or off here (periods and colors in Settings).
+        foreach (var spec in ink.Host.Settings.InkCandleAverages)
+        {
+            var avg = spec;
+            Item($"Show {avg.Name}", () =>
+            {
+                avg.On = !avg.On;
+                ink.Host.SaveSoon();
+                Averages.Use(ink.Host.Settings.InkCandleAverages);
+                ink.RedrawCandles();
+                SetStatus($"{avg.Name} {(avg.On ? "on" : "off")} (periods and colors in Settings)");
+            }, avg.On);
+        }
+        Line();
         Item("Save my last candle line as a pattern", () =>
         {
             var name = ink.SaveLastCandleLine();

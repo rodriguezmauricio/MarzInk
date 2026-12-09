@@ -150,12 +150,17 @@ public partial class InkWindow
     {
         if (e.Key is not (Key.LeftShift or Key.RightShift)) return;
         if (down && (IsTyping || tool is InkTool.Select or InkTool.Pick)) return;
-        NoteLayer.IsHitTestVisible = !down;
+        shiftOver = down;
+        UpdateNoteHits();
     }
 
     private void Window_PreviewKeyUp(object sender, KeyEventArgs e) => WatchShift(e, down: false);
 
-    private void Window_Deactivated(object? sender, EventArgs e) => NoteLayer.IsHitTestVisible = true;
+    private void Window_Deactivated(object? sender, EventArgs e)
+    {
+        shiftOver = false;
+        UpdateNoteHits();
+    }
 
     /// <summary>Shift keeps an arrow straight, except an arrow begun with Shift to draw over the notes.</summary>
     private bool ArrowSnaps => Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && !arrowOverNotes;

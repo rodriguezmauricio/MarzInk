@@ -32,6 +32,8 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
 - **Open recent as it opens**: on an empty screen the last five copies show under the bar; one click opens one again, editable, right there. The first press on the screen hides them (also right-click the bar > Open recent; Settings can turn the strip off).
 - **Eraser** (E, or the button beside Undo): sweep over a line and the whole line goes (pen, marker, arrow, candles, circle, line). One sweep is one Undo. Bubbles, frames and notes keep their own X.
+- **Lock drawings** (L, or the padlock on the bar): frames, bubbles, notes, texts and arrows stop taking the mouse, so every press draws something new, even right on a frame's edge or an arrow. L again to move and edit them. Holding Shift does the same for one press.
+- **Alt+drag to copy**: hold Alt and drag a frame, bubble, note, text or arrow (arrow tool on) to drag out a copy. Ctrl+Z takes the copy back; an Alt+click without moving makes none.
 - Undo, redo, clear all, and it remembers your last choices.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.
@@ -53,6 +55,8 @@ These are the usual keys. Every letter can be changed in Settings.
 | W | Line size: thin, medium, thick |
 | Shift+1 to Shift+5 | Red, yellow, green, blue, white (with a frame or balloon: its color) |
 | Hold Shift and press | Draw over a frame or balloon instead of moving it |
+| L | Lock drawings: every press draws, nothing gets grabbed (L again: edit them) |
+| Alt+drag | Copy a frame, bubble, note, text or arrow and drag the copy |
 | S | Copy an area |
 | I | Pick a color from the screen |
 | T | Where a frame's words go |

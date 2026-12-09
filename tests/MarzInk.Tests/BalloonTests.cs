@@ -180,6 +180,93 @@ public class BalloonTests
     }
 
     [Fact]
+    public void Redo_brings_back_what_Undo_took_newest_undo_first()
+    {
+        var board = Board();
+        object a = new();
+        board.Drew("first");
+        board.Add(a);
+        board.Drew("second");
+        board.Remove(a);
+        for (int i = 0; i < 4; i++) board.Undo(_ => true);
+        Assert.Empty(board.Balloons);
+        Assert.True(board.CanRedo);
+        Assert.Equal(new InkUndone<string, object>("first", null, false), board.Redo());
+        Assert.Equal(new InkUndone<string, object>(null, a, true), board.Redo());
+        Assert.Equal(1, board.NumberOf(a));
+        Assert.Equal(new InkUndone<string, object>("second", null, false), board.Redo());
+        Assert.Equal(new InkUndone<string, object>(null, a, false), board.Redo());
+        Assert.Equal(0, board.NumberOf(a));
+        Assert.Null(board.Redo());
+        Assert.False(board.CanRedo);
+        // Redone steps undo again, in the same order as before.
+        Assert.Equal(new InkUndone<string, object>(null, a, true), board.Undo(_ => true));
+        Assert.Equal(new InkUndone<string, object>("second", null, false), board.Undo(_ => true));
+    }
+
+    [Fact]
+    public void A_redone_balloon_takes_its_old_number_back()
+    {
+        var board = Board();
+        object a = new(), b = new(), c = new();
+        board.Add(a); board.Add(b); board.Add(c);
+        board.Remove(b);
+        board.Undo(_ => true); // b back as 2
+        board.Redo();          // b removed again
+        Assert.Equal((1, 0, 2), (board.NumberOf(a), board.NumberOf(b), board.NumberOf(c)));
+        board.Undo(_ => true);
+        Assert.Equal((1, 2, 3), (board.NumberOf(a), board.NumberOf(b), board.NumberOf(c)));
+    }
+
+    [Fact]
+    public void Anything_new_ends_the_redo_steps()
+    {
+        var board = Board();
+        object a = new(), b = new();
+        board.Drew("x");
+        board.Undo(_ => true);
+        board.Drew("y");
+        Assert.False(board.CanRedo);
+        Assert.Null(board.Redo());
+
+        board.Add(a);
+        board.Undo(_ => true);
+        board.Add(b);
+        Assert.Null(board.Redo());
+
+        board.Undo(_ => true);
+        board.Remove(new object()); // not on the board: nothing changes, redo stays
+        Assert.True(board.CanRedo);
+        board.Add(a);
+        board.Remove(a);
+        Assert.False(board.CanRedo);
+    }
+
+    [Fact]
+    public void Forgotten_and_discarded_things_never_come_back_with_Redo()
+    {
+        var board = Board();
+        object empty = new();
+        board.Drew("short arrow");
+        board.Add(empty);
+        board.Undo(_ => true);
+        board.Undo(_ => true);
+        board.Forget("short arrow");
+        board.Discard(empty);
+        Assert.Null(board.Redo());
+    }
+
+    [Fact]
+    public void Clear_leaves_nothing_to_redo()
+    {
+        var board = Board();
+        board.Drew("x");
+        board.Undo(_ => true);
+        board.Clear();
+        Assert.Null(board.Redo());
+    }
+
+    [Fact]
     public void A_discarded_balloon_leaves_no_step_and_gone_strokes_are_skipped()
     {
         var board = Board();

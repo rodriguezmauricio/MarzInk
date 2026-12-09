@@ -24,6 +24,7 @@ public partial class HelpWindow : Window
             ("Draw over", "Hold Shift and press on a frame or bubble: you draw over it instead of moving it."),
             ("Numbers", "Numbers follow the bar: drag a tool to a new place, even into the other group. Right-click the bar to swap the two groups."),
             ("Use apps", "Hold Ctrl to click the apps under the drawing. The wheel always scrolls them."),
+            ("Undo, redo", "Ctrl+Z takes back the last thing, Ctrl+Y or Ctrl+Shift+Z brings it again (or the arrows in the bar). Drawing something new ends the redo."),
             ("Closed by mistake?", "Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes)."),
             ("The bar", "Drag it by its dots; near an edge it snaps on. The arrow by the dots folds it. Settings: the slider icon."),
             ("Copy an area", "Drag a box: just that part is copied."),

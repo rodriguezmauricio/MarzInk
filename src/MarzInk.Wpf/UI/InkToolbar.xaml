@@ -214,6 +214,9 @@
                         <Button x:Name="UndoButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Undo (Ctrl+Z)" Click="Undo_Click">
                             <ui:InkGlyph Icon="Undo" />
                         </Button>
+                        <Button x:Name="RedoButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Redo (Ctrl+Y or Ctrl+Shift+Z)" Click="Redo_Click">
+                            <ui:InkGlyph Icon="Redo" />
+                        </Button>
                         <Button x:Name="ClearButton" Style="{StaticResource InkButton}" Foreground="#FFB5AD96" ToolTip="Clear all (Delete)" Click="Clear_Click">
                             <ui:InkGlyph Icon="Clear" />
                         </Button>

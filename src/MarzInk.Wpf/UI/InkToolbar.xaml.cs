@@ -205,6 +205,7 @@ public partial class InkToolbar : Window
         Dress(ModeButton, "Freeze");
         Dress(AppsButton, "Apps");
         Dress(UndoButton, "Undo");
+        Dress(RedoButton, "Redo");
         Dress(ClearButton, "Clear");
         Dress(SaveButton, "Save");
         Dress(CopyAllButton, "Copy");
@@ -512,6 +513,7 @@ public partial class InkToolbar : Window
     private void Pick_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pick);
     private void CopyAll_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null);
     private void Undo_Click(object sender, RoutedEventArgs e) => ink.Undo();
+    private void Redo_Click(object sender, RoutedEventArgs e) => ink.Redo();
     private void Clear_Click(object sender, RoutedEventArgs e) => ink.ClearInk();
     private void Mode_Click(object sender, RoutedEventArgs e) => ink.SetFrozen(!ink.IsFrozen);
     private void Apps_Click(object sender, RoutedEventArgs e) => ink.SetPassThrough(!ink.PassThrough);

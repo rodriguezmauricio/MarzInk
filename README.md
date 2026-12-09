@@ -26,7 +26,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Three line sizes** for the pen, highlighter and arrows.
 - **Color picker** with a loupe, to grab any color on the screen.
 - **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
-- Undo, clear all, and it remembers your last choices.
+- Undo, redo, clear all, and it remembers your last choices.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.
 - **Your bar**: drag it anywhere (it snaps to the screen's edges), fold it down to the tool in use, and have it open
@@ -57,6 +57,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Hold Ctrl | Use apps only while Ctrl is held (live only) |
 | Mouse wheel | Scrolls the app under the pointer (live only) |
 | Ctrl+Z | Undo (on a fresh layer: bring back the drawing closed by mistake) |
+| Ctrl+Y or Ctrl+Shift+Z | Redo what Undo took back (until you draw something new) |
 | Delete | Clear all |
 | Ctrl+C | Copy everything and close |
 | Ctrl+Enter | Same as Ctrl+C, also while typing in a text box |

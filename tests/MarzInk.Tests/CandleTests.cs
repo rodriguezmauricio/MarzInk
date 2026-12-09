@@ -81,4 +81,14 @@ public class CandleTests
         Assert.Equal(3, f2);
         Assert.Equal(InkTool.Candles, o2[4]); // right after the arrow, in the arrow's group
     }
+
+    [Fact]
+    public void Candles_stand_further_apart_with_the_same_bodies()
+    {
+        // 9 Dec 2026: bodies as wide as before (0.62 of the first spacing), the gap between them about two thirds wider.
+        double first = 10 + 4 * 2.5;
+        Assert.Equal(first * 0.62, Candles.BodyWidth(4), 6);
+        double gap = Candles.Spacing(4) - Candles.BodyWidth(4), oldGap = first - first * 0.62;
+        Assert.InRange(gap / oldGap, 1.6, 1.7);
+    }
 }

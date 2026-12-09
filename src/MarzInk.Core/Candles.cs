@@ -31,11 +31,17 @@ public static class Candles
     /// <summary>About how often a candle goes against the line (a pullback): one in four or so.</summary>
     public const double PullbackShare = 0.27;
 
-    /// <summary>Room between candle middles for line size <paramref name="lineWidth"/> (the pen's width).</summary>
-    public static double Spacing(double lineWidth) => Math.Clamp(10 + lineWidth * 2.5, 12, 40);
+    /// <summary>The spacing the candles had first (7 Dec 2026); bodies keep their width from it.</summary>
+    private static double FirstSpacing(double lineWidth) => Math.Clamp(10 + lineWidth * 2.5, 12, 40);
 
-    /// <summary>A candle body's width: a bit over half the spacing, so they stand apart.</summary>
-    public static double BodyWidth(double lineWidth) => Spacing(lineWidth) * 0.62;
+    /// <summary>
+    /// Room between candle middles for line size <paramref name="lineWidth"/> (the pen's width): a quarter more than at
+    /// first (his ask, 9 Dec 2026: a little more space between them), so the gap between bodies grows by about two thirds.
+    /// </summary>
+    public static double Spacing(double lineWidth) => FirstSpacing(lineWidth) * 1.25;
+
+    /// <summary>A candle body's width: as it was before the wider spacing, about half the spacing now.</summary>
+    public static double BodyWidth(double lineWidth) => FirstSpacing(lineWidth) * 0.62;
 
     /// <summary>
     /// The candles along <paramref name="path"/> (the dragged points, in order): one each <see cref="Spacing"/> of

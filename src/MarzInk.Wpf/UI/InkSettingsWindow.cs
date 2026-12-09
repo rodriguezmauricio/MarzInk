@@ -230,6 +230,11 @@ internal sealed class InkSettingsWindow : Window
             host.SaveSoon();
             ink.Toolbar.ApplyLabels();
         }));
+        stack.Children.Add(Check("Show recent drawings when it opens", host.Settings.InkShowRecent, on =>
+        {
+            host.Settings.InkShowRecent = on;
+            host.SaveSoon();
+        }));
         stack.Children.Add(Check("Save every copy as a PNG too", host.Settings.InkSaveEveryCopy, on =>
         {
             host.Settings.InkSaveEveryCopy = on;

@@ -73,6 +73,9 @@ public sealed class InkSettings
     /// <summary>The user's letter keys (action name to letter, see <see cref="KeyMap"/>); missing ones are the usual keys.</summary>
     public Dictionary<string, string> InkKeys { get; set; } = KeyMap.ToSaved(KeyMap.Defaults);
 
+    /// <summary>The last copies show under the bar when the pen opens on an empty screen, one click to open one again (his ask, 9 Dec 2026).</summary>
+    public bool InkShowRecent { get; set; } = true;
+
     /// <summary>Every copy also goes into the save folder as a PNG, so none is lost after the last 10 (his choice, 7 Dec 2026).</summary>
     public bool InkSaveEveryCopy { get; set; } = true;
 

@@ -23,6 +23,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Arrows stay editable**: with the arrow tool, press an arrow to move it or drag an end; a color or line size then goes to it, Backspace removes it.
 - **Text**: click and type on a see-through back that grows with the words, or drag a box first to set its size; the back is the pen color (yellow at first, black words), white or black. Title or plain text,
   bold, italic, underline, left, center or right.
+- **Win+Shift+S, if you want it** (off until you turn it on in Settings or the tray menu): Win+Shift+S opens MarzInk's snip instead of the Snipping Tool. The screen freezes and a bar at the top picks **Area** (drag), **Window** (click one) or **Screen** (the whole screen at once); Enter copies the whole screen, **Draw on it** (or D) turns the still into the pen layer to mark it up first. The copy goes to the clipboard, the history and Pictures\MarzInk like every copy. Hold S for a second and Windows' own Snipping Tool opens. If MarzInk quits, Win+Shift+S is Windows' again. An app running as administrator in front still gets the Snipping Tool (Windows doesn't let other apps see its keys).
 - **Live or frozen**: draw over moving apps, or freeze a still of the screen first.
 - **Use apps** without closing: clicks go through to the apps, your drawing stays. Hold Ctrl for a quick click, and
   the mouse wheel always scrolls the app under the pointer.
@@ -74,6 +75,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Ctrl+C | Copy everything and close |
 | Ctrl+Enter | Same as Ctrl+C, also while typing in a text box |
 | Ctrl+S | Save as PNG, copy, and close |
+| Win+Shift+S | The snip (when turned on in Settings): Area, Window or Screen. Hold S a second: the Snipping Tool |
 | Esc | Close |
 
 The shortcut and your colors can be changed in Settings (the slider icon on the bar), from the tray icon (right-click), or by editing `%AppData%\MarzInk\settings.json`.

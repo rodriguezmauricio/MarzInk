@@ -88,6 +88,15 @@ public sealed class InkSettings
     /// <summary>Every copy also goes into the save folder as a PNG, so none is lost after the last 10 (his choice, 7 Dec 2026).</summary>
     public bool InkSaveEveryCopy { get; set; } = true;
 
+    /// <summary>
+    /// Win+Shift+S opens MarzInk's snip instead of Windows' Snipping Tool (his pick, 10 Dec 2026). Off until turned on;
+    /// holding S for a second still opens the Snipping Tool.
+    /// </summary>
+    public bool SnipTakeover { get; set; }
+
+    /// <summary>The snip mode used last (<see cref="Core.SnipMode"/> name): the bar opens on it, as the Snipping Tool does.</summary>
+    public string SnipMode { get; set; } = nameof(Core.SnipMode.Area);
+
     /// <summary>Where Save puts pictures. Empty: Pictures\MarzInk.</summary>
     public string SaveFolder { get; set; } = "";
 
@@ -107,6 +116,7 @@ public sealed class InkSettings
         s.InkTextTone = InkText.ClampTone(s.InkTextTone);
         s.InkPenSize = ScreenInk.ClampSize(s.InkPenSize);
         s.SaveFolder = (s.SaveFolder ?? "").Trim();
+        s.SnipMode = Snip.ParseMode(s.SnipMode).ToString();
         if (s.InkToolsInMore == null)
         {
             // Once, the first time favorites run: the bar keeps all it had, the circle joins the shapes (he asked for

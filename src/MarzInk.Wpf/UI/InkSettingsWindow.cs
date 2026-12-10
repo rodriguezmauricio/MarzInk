@@ -295,6 +295,12 @@ internal sealed class InkSettingsWindow : Window
             host.Settings.InkShowRecent = on;
             host.SaveSoon();
         }));
+        stack.Children.Add(Check("Win+Shift+S opens MarzInk instead of the Snipping Tool (hold S a second for the Snipping Tool)", host.Settings.SnipTakeover, on =>
+        {
+            host.Settings.SnipTakeover = on;
+            host.SaveSoon();
+            if (host.SnipTakeoverChanged() is { } problem) ink.Toolbar.SetStatus($"Win+Shift+S: {problem}");
+        }));
         stack.Children.Add(Check("Save every copy as a PNG too", host.Settings.InkSaveEveryCopy, on =>
         {
             host.Settings.InkSaveEveryCopy = on;

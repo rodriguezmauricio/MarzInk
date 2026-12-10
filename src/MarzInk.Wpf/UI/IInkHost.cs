@@ -25,4 +25,10 @@ public interface IInkHost
     /// Hosts that keep the shortcut elsewhere say so.
     /// </summary>
     string? SetShortcut(string text) => "This app keeps the shortcut in its own settings.";
+
+    /// <summary>
+    /// The Win+Shift+S switch (<see cref="InkSettings.SnipTakeover"/>) changed in the pen's settings: take the keys or
+    /// give them back. Returns why it couldn't take them, or null.
+    /// </summary>
+    string? SnipTakeoverChanged() => null;
 }

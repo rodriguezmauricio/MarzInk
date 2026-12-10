@@ -30,6 +30,9 @@ internal sealed class TrayIcon : IDisposable
         var vertical = new WinForms.ToolStripMenuItem("Toolbar on the left (V)");
         vertical.Click += (_, _) => { host.Settings.InkToolbarVertical = !host.Settings.InkToolbarVertical; host.SaveSoon(); };
         menu.Items.Add(vertical);
+        var snip = new WinForms.ToolStripMenuItem("Win+Shift+S opens MarzInk");
+        snip.Click += (_, _) => host.SetSnipTakeover(!host.Settings.SnipTakeover);
+        menu.Items.Add(snip);
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Saved pictures", null, (_, _) => OpenFolder(host.SaveFolder));
         menu.Items.Add("Settings folder", null, (_, _) => OpenFolder(SettingsStore.DefaultDirectory));
@@ -38,6 +41,7 @@ internal sealed class TrayIcon : IDisposable
         menu.Opening += (_, _) =>
         {
             vertical.Checked = host.Settings.InkToolbarVertical;
+            snip.Checked = host.Settings.SnipTakeover;
             FillRecent(recent, host);
             var key = host.Settings.InkHotkey;
             draw.ShortcutKeyDisplayString = host.ActiveHotkey.Length > 0 ? host.ActiveHotkey : null;

@@ -91,9 +91,9 @@ public partial class InkWindow : Window
         toolbar.ShowOn(screen, scale);
         if (takeForeground) TakeForeground();
         StartStallWatch();
-        if (startWith == null && CanBringBack) toolbar.SetStatus("Closed by mistake? Ctrl+Z brings your last drawing back");
+        if (startWith == null && !snipping && CanBringBack) toolbar.SetStatus("Closed by mistake? Ctrl+Z brings your last drawing back");
         // Opened fresh: the last copies wait under the bar, one click away, until the first press on the layer.
-        if (startWith == null && interactive && manager.Settings.InkShowRecent) toolbar.ShowRecent(RecentCopies());
+        if (startWith == null && !snipping && interactive && manager.Settings.InkShowRecent) toolbar.ShowRecent(RecentCopies());
         Log.Info($"Draw on screen opened {(IsFrozen ? "frozen" : "live")} on a {screen.Width}x{screen.Height} screen");
     }
 
@@ -881,6 +881,13 @@ public partial class InkWindow : Window
 
     private void SelectLayer_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (snipping && snipMode == SnipMode.Window)
+        {
+            e.Handled = true;
+            SnipHover(e.GetPosition(SelectLayer));
+            if (snipHover is { } window) CopyAndClose(window);
+            return;
+        }
         dragStart = e.GetPosition(SelectLayer);
         SelectLayer.CaptureMouse();
         UpdateBox(dragStart.Value);
@@ -891,6 +898,7 @@ public partial class InkWindow : Window
     private void SelectLayer_MouseMove(object sender, MouseEventArgs e)
     {
         if (dragStart != null) UpdateBox(e.GetPosition(SelectLayer));
+        else if (snipping && snipMode == SnipMode.Window) SnipHover(e.GetPosition(SelectLayer));
     }
 
     private void SelectLayer_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -943,6 +951,7 @@ public partial class InkWindow : Window
         // (while an input method is composing, Windows reports Esc as ImeProcessed and it stays the input method's).
         // Ctrl+Enter copies everything and closes, like Ctrl+C, also from inside a text box: the words are kept.
         if (key == Key.Enter && modifiers.HasFlag(ModifierKeys.Control) && !isRepeat) { CopyAndClose(null); return true; }
+        if (snipping && (isRepeat || SnipKey(key, modifiers))) return true; // a held key does nothing on the snip
         if (typing != null)
         {
             if (typing is InkLabel && modifiers.HasFlag(ModifierKeys.Control) && key is Key.B or Key.I or Key.U)

@@ -15,6 +15,7 @@ public sealed class InkHost : IInkHost, IDisposable
     private readonly DispatcherTimer saveTimer;
     private readonly GlobalHotkey hotkey;
     private readonly TrayIcon? tray;
+    private readonly SnipShortcut snip;
     private InkWindow? ink;
 
     public InkHost(SettingsStore store, Action exit)
@@ -26,6 +27,8 @@ public sealed class InkHost : IInkHost, IDisposable
         hotkey = new GlobalHotkey();
         hotkey.Pressed += ShowInk;
         ApplyHotkey();
+        snip = new SnipShortcut(ShowSnip);
+        snip.Sync(Settings.SnipTakeover);
         tray = new TrayIcon(this, exit);
         if (pendingNotice is { } notice)
         {
@@ -137,6 +140,37 @@ public sealed class InkHost : IInkHost, IDisposable
         }
     }
 
+    /// <summary>Win+Shift+S is MarzInk's when this is on (Settings or the tray). Returns why it couldn't take it, or null.</summary>
+    public string? SnipTakeoverChanged()
+    {
+        snip.Sync(Settings.SnipTakeover);
+        return snip.Problem;
+    }
+
+    /// <summary>Turns Win+Shift+S on or off (the tray's switch).</summary>
+    public void SetSnipTakeover(bool on)
+    {
+        Settings.SnipTakeover = on;
+        SaveSoon();
+        if (SnipTakeoverChanged() is { } problem) Notify("Win+Shift+S stays with Windows", problem);
+    }
+
+    /// <summary>Win+Shift+S: the snip bar on a still of the screen. Ignored while the pen is already open.</summary>
+    public void ShowSnip()
+    {
+        if (ink != null) { Log.Info("Win+Shift+S: the pen is already open"); return; }
+        var w = new InkWindow(this);
+        ink = w;
+        w.Closed += (_, _) => { if (ink == w) ink = null; };
+        try { w.OpenSnip(); }
+        catch (Exception ex)
+        {
+            Log.Error("Snip failed to open", ex);
+            ink = null;
+            w.Close();
+        }
+    }
+
     /// <summary>Opens a copy from the history, editable. Whatever is open now closes first (nothing on it is lost: it was not copied).</summary>
     public void OpenRecent(HistoryEntry entry)
     {
@@ -161,6 +195,7 @@ public sealed class InkHost : IInkHost, IDisposable
         if (saveTimer.IsEnabled) { saveTimer.Stop(); SaveNow(); }
         ink?.Close();
         hotkey.Dispose();
+        snip.Dispose();
         tray?.Dispose();
     }
 }

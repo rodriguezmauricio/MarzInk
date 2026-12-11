@@ -215,8 +215,8 @@ public partial class InkWindow : Window
             manager.SaveSoon();
         }
         toolbar.ShowOn(screen, scale);
-        // V is one letter: said out loud, so a bar that jumped by accident is easy to bring back.
-        toolbar.SetStatus(vertical ? $"Bar on the left. {KeyOf(InkAction.Turn)} puts it back at the top" : "Bar back at the top");
+        // Said out loud, so a bar that turned by accident is easy to bring back.
+        toolbar.SetStatus(vertical ? "Bar on the left. Right-click it > Bar at the top puts it back" : "Bar back at the top");
     }
 
     /// <summary>
@@ -1041,7 +1041,6 @@ public partial class InkWindow : Window
             case InkAction.LineSize: SetPenSize(ScreenInk.NextSize(penSize), RememberChoices); break;
             case InkAction.TextPlace: SetTextPlace(InkText.NextPlace(textPlace), RememberChoices); break;
             case InkAction.Color: SetTextTone(InkText.NextTone(textTone), RememberChoices); break;
-            case InkAction.Turn: ToggleVertical(); break;
         }
     }
 

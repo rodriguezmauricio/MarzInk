@@ -76,4 +76,13 @@ public class KeyMapTests
         Assert.NotEqual('L', map[InkAction.Lock]);
         Assert.Equal(map.Count, map.Values.Distinct().Count());
     }
+
+    [Fact]
+    public void No_key_turns_the_bar_and_a_saved_turn_letter_is_dropped()
+    {
+        Assert.DoesNotContain('V', KeyMap.Defaults.Values);
+        var map = KeyMap.Normalize(new Dictionary<string, string> { ["Turn"] = "V", ["Pen"] = "P" });
+        Assert.Null(KeyMap.ActionOf(map, 'V'));
+        Assert.Equal('P', map[InkAction.Pen]);
+    }
 }

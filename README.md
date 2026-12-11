@@ -41,7 +41,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.
 - **Your bar**: drag it anywhere (it snaps to the screen's edges), fold it down to the tool in use, and have it open
   where you left it. **Settings** (slider icon): the shortcut, every letter key, your own six colors (typed or picked from the
-  screen with the eyedropper), how the bar opens. Changed it by accident (V turned it into a column, or it got folded)?
+  screen with the eyedropper), how the bar opens. Turning it into a column is only in its right-click menu (no key, no double-click). Changed it by accident (a column, or folded)?
   Right-click the bar > **Put the bar back to normal**. Only the bar and its open panels take clicks: the room around them
   (shadow, empty corners) lets a stroke start right beside the bar or at the screen's edge.
 
@@ -66,7 +66,6 @@ These are the usual keys. Every letter can be changed in Settings.
 | T | Where a frame's words go |
 | C | Color of frames and balloons (orange, or a pen color; the words go dark or light to read) |
 | F | Freeze or unfreeze the screen |
-| V | Toolbar as a row at the top or a column on the left |
 | U | Use apps: the drawing stays, clicks and typing go to the apps under it (the shortcut again: back to drawing) |
 | Hold Ctrl | Use apps only while Ctrl is held (live only) |
 | Mouse wheel | Scrolls the app under the pointer (live only) |

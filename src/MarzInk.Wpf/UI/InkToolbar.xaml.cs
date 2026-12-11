@@ -353,7 +353,7 @@ public partial class InkToolbar : Window
         MoreButton.ToolTip = "More tools: every tool, star the ones you want on the bar";
         SelectButton.ToolTip = $"Copy an area ({ink.KeyOf(InkAction.Select)})";
         PickButton.ToolTip = $"Pick a color ({ink.KeyOf(InkAction.Pick)})";
-        Grip.ToolTip = $"Move (drag) · Double-click: turn the bar ({ink.KeyOf(InkAction.Turn)})";
+        Grip.ToolTip = "Move (drag) · Right-click: turn the bar";
     }
 
     private Button? dragged;
@@ -485,8 +485,8 @@ public partial class InkToolbar : Window
 
     private void Grip_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2) ink.ToggleVertical();
-        else
+        // A double-click no longer turns the bar (his pick, 11 Dec 2026: only the right-click menu does).
+        if (e.ClickCount == 1)
         {
             GetWindowRect(new WindowInteropHelper(this).Handle, out var before);
             DragMove(); // returns when the button is let go
@@ -532,7 +532,7 @@ public partial class InkToolbar : Window
         Item("Next color", "Shift+1 to 6", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
         Item("Swap the two groups", "", SwapGroups);
         Line();
-        Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
+        Item(Vertical ? "Bar at the top" : "Bar on the left", "", ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
         Item("Copy all and close", "Ctrl+C / Ctrl+Enter", () => ink.CopyAndClose(null));
         var recent = InkWindow.RecentCopies();

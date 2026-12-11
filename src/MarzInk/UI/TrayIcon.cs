@@ -27,7 +27,7 @@ internal sealed class TrayIcon : IDisposable
         menu.Items.Add(shortcut);
         var recent = new WinForms.ToolStripMenuItem("Recent");
         menu.Items.Add(recent);
-        var vertical = new WinForms.ToolStripMenuItem("Toolbar on the left (V)");
+        var vertical = new WinForms.ToolStripMenuItem("Toolbar on the left");
         vertical.Click += (_, _) => { host.Settings.InkToolbarVertical = !host.Settings.InkToolbarVertical; host.SaveSoon(); };
         menu.Items.Add(vertical);
         var snip = new WinForms.ToolStripMenuItem("Win+Shift+S opens MarzInk");

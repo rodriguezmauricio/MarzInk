@@ -181,7 +181,7 @@
                 <Border CornerRadius="17" BorderThickness="0,1,0,0" BorderBrush="#14FFFFFF" IsHitTestVisible="False" />
                 <StackPanel x:Name="Tools" Orientation="Horizontal" Margin="6">
                 <Border x:Name="Grip" Width="22" Background="Transparent" Cursor="SizeAll"
-                        ToolTip="Move (drag) · Double-click: turn the bar (V)" MouseLeftButtonDown="Grip_MouseLeftButtonDown">
+                        ToolTip="Move (drag) · Right-click: turn the bar" MouseLeftButtonDown="Grip_MouseLeftButtonDown">
                     <ui:InkGlyph Icon="Grip" Foreground="#FF7A7360" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <!-- Folds the bar down to the tool in use (and the grip), and opens it again. -->

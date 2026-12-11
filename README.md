@@ -28,16 +28,16 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Use apps** without closing: clicks go through to the apps, your drawing stays. Hold Ctrl for a quick click, and
   the mouse wheel always scrolls the app under the pointer.
 - **Live means live**: videos and browsers keep playing under the drawing.
-- **Copy area** or **copy all** to the clipboard as an image, or **save** it as a PNG in Pictures\MarzInk. Every copy is saved there too (Settings can turn it off). Right-click the bar to open that folder or the last 10 copies (%AppData%\MarzInk\history). MarzInk's own toolbar never shows up in the picture.
+- **Copy area** or **copy all** to the clipboard as an image, or **save** it as a PNG in Pictures\MarzInk. Every copy is saved there too (Settings can turn it off). Right-click the bar to open that folder or the recent drawings (%AppData%\MarzInk\history). MarzInk's own toolbar never shows up in the picture.
 - **Three line sizes** for the pen, highlighter and arrows.
 - **Color picker** with a loupe, to grab any color on the screen.
-- **History of the last 10 copies**: right-click the tray icon, Recent, and any of them opens again with every frame, note and stroke still editable.
-- **Open recent as it opens**: on an empty screen the last five copies show under the bar; one click opens one again, editable, right there. The first press on the screen hides them (also right-click the bar > Open recent; Settings can turn the strip off).
+- **Recent drawings**: open Recent from the toolbar or tray to edit a saved drawing again. It keeps up to 10 entries, including up to three autosaved drafts marked **Not copied**.
+- **Open recent as it opens**: on an empty screen the last five entries show under the bar; one click opens one again, editable, right there. The first press on the screen hides them (also right-click the bar > Open recent; Settings can turn the strip off).
 - **Eraser** (E, or the button beside Undo): sweep over a line and the whole line goes (pen, marker, arrow, candles, circle, line). One sweep is one Undo. Bubbles, frames and notes keep their own X.
 - **Lock drawings** (L, or the padlock on the bar): frames, bubbles, notes, texts and arrows stop taking the mouse, so every press draws something new, even right on a frame's edge or an arrow. L again to move and edit them. Holding Shift does the same for one press.
 - **Alt+drag to copy**: hold Alt and drag a frame, bubble, note, text or arrow (arrow tool on) to drag out a copy. Ctrl+Z takes the copy back; an Alt+click without moving makes none.
 - Undo, redo, clear all, and it remembers your last choices.
-- **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
+- **Closed by mistake?** MarzInk saves drafts as you draw. On a fresh layer, Ctrl+Z brings back the last draft from the past 30 minutes, even after restarting.
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.
 - **Your bar**: drag it anywhere (it snaps to the screen's edges), fold it down to the tool in use, and have it open
   where you left it. **Settings** (slider icon): the shortcut, every letter key, your own six colors (typed or picked from the
@@ -89,6 +89,17 @@ Needs Windows 10 or 11. Nothing else to install.
 2. Run it. MarzInk lives in the tray. Windows may warn that the app is unknown (it is not code-signed yet):
    click **More info**, then **Run anyway**.
 3. To start it with Windows, put a shortcut to the exe in `shell:startup`.
+
+## Testing autosave on Windows
+
+1. Draw three strokes, add a note, and close with Esc. Open a fresh layer and press Ctrl+Z. Repeat after exiting and restarting MarzInk.
+2. Draw and wait for an autosave. End MarzInk in Task Manager, restart, and open the **Not copied** entry in Recent.
+3. Draw, wait for the draft, then copy with Ctrl+C. Recent should show a single entry for that drawing, without the **Not copied** label.
+4. Open and close an empty layer. Draw, erase everything, and close again. Neither should add a recent drawing.
+5. Draw continuously for 30 seconds. Watch for flashes or stutter and check the log for slow autosave warnings.
+6. Reopen a frozen draft and a live draft. The frozen backdrop should return with the first; the second should reopen over your current screen.
+7. Save five drafts in a row and check that Recent keeps the three newest drafts alongside recent copies.
+8. Type in a note and close with Esc. Reopen the draft and check that the text survived. Try a draft on a second monitor and reopen a copy created before autosave was added.
 
 ## Build from source
 

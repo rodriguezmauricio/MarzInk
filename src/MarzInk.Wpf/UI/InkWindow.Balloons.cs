@@ -40,12 +40,17 @@ public partial class InkWindow
         note.RemoveRequested += RemoveNote;
         note.DuplicateRequested += DuplicateNote;
         note.CopyNotMoved += DropUnmovedCopy;
-        note.Moved += moved => { if (moved == typing) UpdateStrip(); };
+        note.Moved += moved =>
+        {
+            if (moved == typing) UpdateStrip();
+            MarkChanged();
+        };
         note.SetTextColor(InkText.Tones[textTone]);
         note.PlaceAt(new BalloonPoint(pointer.X, pointer.Y));
         board.Add(note);
         NoteLayer.Children.Add(note);
         Renumber();
+        MarkChanged();
         return note;
     }
 
@@ -100,6 +105,7 @@ public partial class InkWindow
         if (interactive && IsVisible) Ink.Focus();
         note.EndEdit();
         if (note.IsNothing) Discard(note);
+        MarkChanged();
         RefreshTools();
         return true;
     }
@@ -126,6 +132,7 @@ public partial class InkWindow
             board.Remove(note); // Undo brings it back
             NoteLayer.Children.Remove(note);
             Renumber();
+            MarkChanged();
         }
         RefreshTools();
     }
@@ -135,6 +142,7 @@ public partial class InkWindow
         board.Discard(note);
         NoteLayer.Children.Remove(note);
         Renumber();
+        MarkChanged();
     }
 
     private void Renumber()
@@ -170,8 +178,10 @@ public partial class InkWindow
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         CancelPlacing();
-        KeepIfClosedByMistake();
         base.OnClosing(e);
+        if (e.Cancel) return;
+        autosaveTimer?.Stop();
+        FlushAutosave();
     }
 
     /// <summary>The balloons and frames as a still picture, for the click-through copy shown during Use apps.</summary>

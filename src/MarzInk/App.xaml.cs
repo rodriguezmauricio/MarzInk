@@ -19,6 +19,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        int autosaveTest = Array.IndexOf(e.Args, "--autosave-test");
+        if (autosaveTest >= 0 && autosaveTest + 1 < e.Args.Length)
+        {
+            RunAutosaveTest(e.Args[autosaveTest + 1]);
+            return;
+        }
         single = new Mutex(initiallyOwned: true, MutexName, out bool first);
         if (!first)
         {
@@ -59,5 +65,16 @@ public partial class App : Application
         host?.Dispose();
         single?.Dispose();
         base.OnExit(e);
+    }
+
+    private async void RunAutosaveTest(string folder)
+    {
+        Log.DirectoryOverride = folder;
+        try { Shutdown(await UI.InkWindow.CheckAutosave(folder) ? 0 : 1); }
+        catch (Exception ex)
+        {
+            Log.Error("Autosave self-test could not start", ex);
+            Shutdown(1);
+        }
     }
 }

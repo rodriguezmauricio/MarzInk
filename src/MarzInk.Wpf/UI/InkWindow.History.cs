@@ -20,18 +20,24 @@ public partial class InkWindow
     {
         try
         {
-            FinishNotes();
-            var store = new HistoryStore();
-            var entry = store.Create(DateTime.Now);
-            WritePng(shot, entry.Background);
-            WritePng(picture, entry.Picture);
+            FinishDraftWrite();
+            var now = DateTime.Now;
+            var session = Snapshot(now, out var freehand);
+            var ink = SerializeInk(freehand);
             double thumbScale = Math.Min(1, 240.0 / picture.PixelWidth);
-            WritePng(new TransformedBitmap(picture, new ScaleTransform(thumbScale, thumbScale)), entry.Thumbnail);
-
-            var session = Snapshot(entry.When, out var freehand);
-            using (var file = System.IO.File.Create(entry.Ink)) freehand.Save(file);
-            HistoryStore.WriteSession(entry, session); // last: an entry without it is not listed, and gets cleaned
-            store.Prune();
+            var thumbnail = new TransformedBitmap(picture, new ScaleTransform(thumbScale, thumbScale));
+            var entry = history.Access(() =>
+            {
+                var target = draftEntry != null && File.Exists(draftEntry.Session) &&
+                    HistoryStore.ReadSession(draftEntry) is { Draft: true } ? draftEntry : history.Create(now);
+                history.WriteCopy(target, session, ink, stream => WritePng(shot, stream), stream => WritePng(picture, stream),
+                    stream => WritePng(thumbnail, stream));
+                PruneHistory();
+                return target;
+            });
+            draftEntry = null;
+            savedDraftBackground = null;
+            autosaveClock.Saved(now);
             Log.Info($"Draw on screen: kept in the history ({entry.Folder})");
         }
         catch (Exception ex)
@@ -56,7 +62,7 @@ public partial class InkWindow
             session.PathArrows.Add(new PathData(a.Path.SelectMany(p => new[] { p.X, p.Y }).ToList(), a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
         foreach (var c in Ink.Strokes.OfType<CandleStroke>())
             session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width, c.Kind.ToString(), c.Seed));
-        foreach (var note in board.Balloons)
+        foreach (var note in board.Balloons.Where(n => !n.IsNothing))
             if (DataOf(note) is { } data) session.Notes.Add(data);
         return session;
     }
@@ -72,11 +78,10 @@ public partial class InkWindow
         _ => null,
     };
 
-    private static void WritePng(BitmapSource image, string path)
+    private static void WritePng(BitmapSource image, Stream file)
     {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(image));
-        using var file = System.IO.File.Create(path);
         encoder.Save(file);
     }
 
@@ -86,28 +91,11 @@ public partial class InkWindow
     /// </summary>
     public bool OpenFrom(HistoryEntry entry)
     {
-        if (HistoryStore.ReadSession(entry) is not { } session) return false;
-        BitmapSource background;
-        try { background = Load(entry.Background); }
-        catch (Exception ex)
-        {
-            Log.Error($"History: could not read {entry.Background}", ex);
-            return false;
-        }
+        if (ReadDrawing(entry) is not { } drawing) return false;
         GetCursorPos(out var c);
-        OpenOn(WinForms.Screen.FromPoint(new System.Drawing.Point(c.X, c.Y)).Bounds, startFrozen: false, takeForeground: true, startWith: background);
-
-        StrokeCollection? strokes = null;
-        try
-        {
-            if (System.IO.File.Exists(entry.Ink))
-            {
-                using var file = System.IO.File.OpenRead(entry.Ink);
-                strokes = new StrokeCollection(file);
-            }
-        }
-        catch (Exception ex) { Log.Warn($"History: ink not restored: {ex.Message}"); }
-        Restore(session, strokes);
+        OpenOn(WinForms.Screen.FromPoint(new System.Drawing.Point(c.X, c.Y)).Bounds, startFrozen: false, takeForeground: true,
+            startWith: drawing.Background, fromHistory: true);
+        RestoreDrawing(entry, drawing);
         toolbar.SetStatus($"Opened {HistoryStore.Label(entry.When, DateTime.Now)}");
         return true;
     }
@@ -119,36 +107,59 @@ public partial class InkWindow
     internal bool OpenHere(HistoryEntry entry)
     {
         if (HasDrawing) return false;
-        if (HistoryStore.ReadSession(entry) is not { } session) return false;
-        BitmapSource background;
-        try { background = Load(entry.Background); }
-        catch (Exception ex)
-        {
-            Log.Error($"History: could not read {entry.Background}", ex);
-            return false;
-        }
+        FinishDraftWrite();
+        if (ReadDrawing(entry) is not { } drawing) return false;
+        // A clear may still be waiting to remove a draft. Keep it when it is the one explicitly reopened.
+        if (draftEntry?.Folder != entry.Folder) FlushAutosave();
         if (PassThrough) SetPassThrough(false);
-        ShowFrozen(background);
-        StrokeCollection? strokes = null;
-        try
-        {
-            if (System.IO.File.Exists(entry.Ink))
-            {
-                using var file = System.IO.File.OpenRead(entry.Ink);
-                strokes = new StrokeCollection(file);
-            }
-        }
-        catch (Exception ex) { Log.Warn($"History: ink not restored: {ex.Message}"); }
-        Restore(session, strokes);
+        ShowFrozen(drawing.Background);
+        RestoreDrawing(entry, drawing);
         toolbar.HideRecent();
         toolbar.Refresh();
         toolbar.SetStatus($"Opened {HistoryStore.Label(entry.When, DateTime.Now)}");
-        Log.Info($"Draw on screen: opened {entry.Folder} from the recent strip or menu");
+        Log.Info($"Draw on screen: opened {entry.Folder} from recent drawings");
         return true;
     }
 
-    /// <summary>The last copies, newest first, for the recent strip and menu.</summary>
-    internal static IReadOnlyList<HistoryEntry> RecentCopies() => new HistoryStore().List();
+    private sealed record SavedDrawing(SessionData Session, StrokeCollection? Ink, BitmapSource? Background);
+
+    private SavedDrawing? ReadDrawing(HistoryEntry entry)
+    {
+        try
+        {
+            return history.Access<SavedDrawing?>(() =>
+            {
+                if (HistoryStore.ReadSession(entry) is not { } session) return null;
+                var background = session.Live ? null : Load(entry.BackgroundFor(session));
+                StrokeCollection? strokes = null;
+                var path = entry.InkFor(session);
+                if (session.InkSlot.HasValue || File.Exists(path))
+                {
+                    using var file = File.OpenRead(path);
+                    strokes = new StrokeCollection(file);
+                }
+                return new SavedDrawing(session, strokes, background);
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"History: could not read {entry.Folder}", ex);
+            return null;
+        }
+    }
+
+    private void RestoreDrawing(HistoryEntry entry, SavedDrawing drawing)
+    {
+        restoringHistory = true;
+        try { Restore(drawing.Session, drawing.Ink); }
+        finally { restoringHistory = false; }
+        draftEntry = drawing.Session.Draft ? entry with { When = drawing.Session.When, Draft = true } : null;
+        savedDraftBackground = drawing.Session.Draft ? drawing.Background : null;
+        autosaveClock.Saved(DateTime.Now);
+    }
+
+    /// <summary>The last drawings, newest first, for the recent strip and menu.</summary>
+    internal IReadOnlyList<HistoryEntry> RecentCopies() => history.List();
 
     /// <summary>Puts strokes, arrows and notes back on the layer, stretched when this monitor's size differs.</summary>
     private void Restore(SessionData session, StrokeCollection? strokes)
@@ -198,7 +209,7 @@ public partial class InkWindow
             foreach (var s in restored) Ink.Strokes.Add(s);
             board.Drew(restored);
         }
-        foreach (var n in session.Notes)
+        foreach (var n in session.Notes ?? new())
         {
             try { RestoreNote(n, sx, sy); }
             catch (Exception ex) { Log.Warn($"History: a {n.Kind} was not restored: {ex.Message}"); }
@@ -207,41 +218,20 @@ public partial class InkWindow
         toolbar.Refresh();
     }
 
-    // ---------- Closed by mistake: Ctrl+Z on a fresh layer brings the last drawing back ----------
-
-    /// <summary>What was on the layer when it last closed without a copy (Esc, the cross), for this run of the app.</summary>
-    private static (SessionData Session, StrokeCollection Strokes, BitmapSource? Still)? lastClosed;
-
     /// <summary>How long after closing the drawing can still come back.</summary>
     private static readonly TimeSpan KeepClosedFor = TimeSpan.FromMinutes(30);
 
     internal bool HasDrawing => Ink.Strokes.Count > 0 || board.Balloons.Any(n => !n.IsNothing);
 
-    /// <summary>Closing without a copy keeps the drawing in memory, so a mistaken Esc costs nothing.</summary>
-    private void KeepIfClosedByMistake()
-    {
-        if (done || !HasDrawing) return;
-        try
-        {
-            FinishNotes();
-            var session = Snapshot(DateTime.Now, out var strokes);
-            lastClosed = (session, strokes, frozen);
-            Log.Info($"Draw on screen: closed with {Ink.Strokes.Count} stroke(s) and {board.Balloons.Count} note(s), kept for Ctrl+Z");
-        }
-        catch (Exception ex) { Log.Warn($"Draw on screen: could not keep the closed drawing: {ex.Message}"); }
-    }
-
     /// <summary>A drawing closed by mistake a short while ago, waiting for Ctrl+Z on an empty layer.</summary>
-    private static bool CanBringBack => lastClosed is { } c && DateTime.Now - c.Session.When < KeepClosedFor;
+    private bool CanBringBack => history.NewestDraft(KeepClosedFor, DateTime.Now) != null;
 
     /// <summary>Ctrl+Z with nothing to undo on a fresh layer: the last closed drawing comes back (with its still, if it was frozen).</summary>
     private bool BringBackClosed()
     {
-        if (HasDrawing || !CanBringBack) return false;
-        var (session, strokes, still) = lastClosed!.Value;
-        lastClosed = null;
-        if (still != null && !IsFrozen) ShowFrozen(still);
-        Restore(session, strokes);
+        if (HasDrawing) return false;
+        FlushAutosave();
+        if (history.NewestDraft(KeepClosedFor, DateTime.Now) is not { } entry || !OpenHere(entry)) return false;
         toolbar.SetStatus("Your last drawing is back");
         Log.Info("Draw on screen: brought back the drawing closed by mistake");
         return true;
@@ -291,6 +281,7 @@ public partial class InkWindow
         var image = new BitmapImage();
         image.BeginInit();
         image.CacheOption = BitmapCacheOption.OnLoad;
+        image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
         image.UriSource = new Uri(path);
         image.EndInit();
         image.Freeze();

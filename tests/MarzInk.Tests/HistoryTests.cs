@@ -36,6 +36,10 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(Session(e.When).Arrows, back.Arrows);
         Assert.Equal(Session(e.When).Notes, back.Notes);
         Assert.Equal(TextPlace.Top, back.Notes[0].Place);
+        Assert.False(back.Draft);
+        Assert.False(back.Live);
+        Assert.Equal(e.Ink, e.InkFor(back));
+        Assert.Equal(e.Background, e.BackgroundFor(back));
     }
 
     [Fact]
@@ -64,6 +68,98 @@ public sealed class HistoryTests : IDisposable
         Assert.Empty(store.List());
         store.Prune();
         Assert.Empty(Directory.GetDirectories(dir));
+    }
+
+    [Fact]
+    public void Pruning_caps_drafts_and_preserves_unrelated_folders_and_files()
+    {
+        var store = new HistoryStore(dir);
+        var start = new DateTime(2026, 12, 2, 9, 0, 0);
+        Directory.CreateDirectory(Path.Combine(dir, "my-files"));
+        File.WriteAllText(Path.Combine(dir, "my-files", "notes.txt"), "keep");
+        for (int i = 0; i < 7; i++)
+        {
+            var copy = store.Create(start.AddMinutes(i));
+            HistoryStore.WriteSession(copy, Session(copy.When));
+        }
+        for (int i = 7; i < 12; i++)
+        {
+            var draft = store.Create(start.AddMinutes(i));
+            var session = Session(draft.When);
+            session.Draft = true;
+            HistoryStore.WriteSession(draft, session);
+            File.WriteAllText(Path.Combine(draft.Folder, "notes.txt"), "keep");
+        }
+
+        store.Prune();
+
+        Assert.Equal(7, store.List().Count(entry => !entry.Draft));
+        Assert.Equal(3, store.List().Count(entry => entry.Draft));
+        Assert.Equal(start.AddMinutes(11), store.NewestDraft(TimeSpan.FromMinutes(30), start.AddMinutes(41))!.When);
+        Assert.Null(store.NewestDraft(TimeSpan.FromMinutes(30), start.AddMinutes(42)));
+        Assert.Null(store.NewestDraft(TimeSpan.FromMinutes(30), start));
+        Assert.Equal(6, Directory.GetFiles(dir, "notes.txt", SearchOption.AllDirectories).Length);
+    }
+
+    [Fact]
+    public void Failed_replacement_never_changes_the_active_ink_or_background()
+    {
+        var store = new HistoryStore(dir);
+        var entry = store.Create(DateTime.Now);
+        var first = Session(entry.When);
+        store.WriteDraft(entry, first, [0x11], stream => stream.WriteByte(0x22), stream => stream.WriteByte(0x33));
+        Assert.Equal(new byte[] { 0x11 }, File.ReadAllBytes(entry.InkFor(first)));
+        var second = Session(entry.When.AddSeconds(3));
+
+        Assert.Throws<IOException>(() => store.WriteDraft(entry, second, [0x44],
+            stream => { stream.WriteByte(0x55); throw new IOException("interrupted"); }, _ => { }));
+
+        var saved = HistoryStore.ReadSession(entry)!;
+        Assert.Equal(first.When, saved.When);
+        Assert.Equal(first.InkSlot, saved.InkSlot);
+        Assert.Equal(new byte[] { 0x11 }, File.ReadAllBytes(entry.InkFor(saved)));
+        Assert.Equal(new byte[] { 0x22 }, File.ReadAllBytes(entry.BackgroundFor(saved)));
+        Assert.Empty(Directory.GetFiles(entry.Folder, "*.tmp"));
+    }
+
+    [Fact]
+    public void Later_frozen_drafts_reuse_the_background_and_require_it_to_exist()
+    {
+        var store = new HistoryStore(dir);
+        var entry = store.Create(DateTime.Now);
+        var first = Session(entry.When);
+        store.WriteDraft(entry, first, [1], stream => stream.WriteByte(2), _ => { });
+        var second = Session(entry.When.AddSeconds(2));
+        store.WriteDraft(entry, second, [3], background: null, _ => { });
+        Assert.Equal(first.BackgroundSlot, second.BackgroundSlot);
+        Assert.NotEqual(first.InkSlot, second.InkSlot);
+
+        File.Delete(entry.BackgroundFor(second));
+        var failing = Session(entry.When.AddSeconds(3));
+        Assert.Throws<IOException>(() => store.WriteDraft(entry, failing, [4], background: null, _ => { }));
+        Assert.Equal(second.When, HistoryStore.ReadSession(entry)!.When);
+        Assert.Equal(new byte[] { 3 }, File.ReadAllBytes(entry.InkFor(second)));
+    }
+
+    [Fact]
+    public void A_copy_promotes_the_draft_in_place_after_all_canonical_files_are_ready()
+    {
+        var store = new HistoryStore(dir);
+        var entry = store.Create(DateTime.Now);
+        var draft = Session(entry.When);
+        draft.Live = true;
+        store.WriteDraft(entry, draft, [1], background: null, _ => { });
+        var copy = Session(entry.When.AddSeconds(3));
+        Assert.Throws<IOException>(() => store.WriteCopy(entry, copy, [2], _ => { }, _ => throw new IOException("interrupted"), _ => { }));
+        Assert.True(Assert.Single(store.List()).Draft);
+        Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(entry.InkFor(HistoryStore.ReadSession(entry)!)));
+
+        store.WriteCopy(entry, copy, [2], stream => stream.WriteByte(9), _ => { }, _ => { });
+        Assert.False(Assert.Single(store.List()).Draft);
+        Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(entry.Ink));
+        Assert.Equal(new byte[] { 9 }, File.ReadAllBytes(entry.Background));
+        store.RemoveDraft(entry);
+        Assert.Single(store.List());
     }
 
     [Fact]

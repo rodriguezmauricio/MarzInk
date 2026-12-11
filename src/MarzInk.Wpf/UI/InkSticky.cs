@@ -142,6 +142,7 @@ internal sealed class InkSticky : InkNote
         }
         CenterOn(cross, CrossCenter.X, CrossCenter.Y);
         InvalidateVisual();
+        RaiseMoved();
     }
 
     /// <summary>Invisible, it still takes the mouse.</summary>

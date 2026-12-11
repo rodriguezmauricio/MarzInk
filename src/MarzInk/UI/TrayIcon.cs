@@ -80,7 +80,9 @@ internal sealed class TrayIcon : IDisposable
         var now = DateTime.Now;
         foreach (var entry in entries.Take(HistoryStore.Keep))
         {
-            var item = new WinForms.ToolStripMenuItem(HistoryStore.Label(entry.When, now)) { ImageScaling = WinForms.ToolStripItemImageScaling.None };
+            string label = HistoryStore.Label(entry.When, now);
+            if (entry.Draft) label += $" ({HistoryStore.DraftLabel})";
+            var item = new WinForms.ToolStripMenuItem(label) { ImageScaling = WinForms.ToolStripItemImageScaling.None };
             try
             {
                 if (File.Exists(entry.Thumbnail))

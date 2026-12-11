@@ -61,12 +61,33 @@ public partial class InkWindow
             Check("live history stores no background", saved != null && !File.Exists(saved.Background) &&
                 HistoryStore.ReadSession(saved) is { Live: true } && Load(saved.Thumbnail).PixelWidth == ThumbnailWidth && first.captures == 0);
 
+            reopened.Close();
+
+            var fromRecent = NewWindow();
+            bool openedDraft = OpenRecentDraft(fromRecent);
+            Check("the Recent strip labels and opens a live draft with its strokes and note", openedDraft &&
+                !fromRecent.IsFrozen && fromRecent.StrokeCount == 2 && fromRecent.NoteList is [var restoredNote] &&
+                restoredNote.Text == "Still editing until close");
+            if (openedDraft && fromRecent.NoteList is [var editableNote])
+            {
+                fromRecent.AddTestStrokes();
+                fromRecent.EditNote(editableNote);
+                editableNote.Children.OfType<TextBox>().Single().Text = "Edited after opening from Recent";
+            }
+            fromRecent.Close();
+
+            var editedRecent = NewWindow();
+            Check("edits to strokes and text from Recent persist in the same draft", OpenRecentDraft(editedRecent) &&
+                store.List() is [var editedEntry] && editedEntry.Folder == saved?.Folder &&
+                editedRecent.StrokeCount == 4 && editedRecent.NoteList is [var editedNote] &&
+                editedNote.Text == "Edited after opening from Recent");
+
             var pixels = BitmapSource.Create(800, 600, 96, 96, PixelFormats.Pbgra32, null, new byte[800 * 600 * 4], 800 * 4);
             pixels.Freeze();
-            reopened.RememberInHistory(pixels, pixels);
+            editedRecent.RememberInHistory(pixels, pixels);
             Check("copy promotes the same entry and writes canonical copy files", store.List() is [var copy] && saved != null &&
                 copy.Folder == saved.Folder && !copy.Draft && File.Exists(copy.Ink) && File.Exists(copy.Background));
-            reopened.Close();
+            editedRecent.Close();
 
             var empty = NewWindow();
             empty.AddTestStrokes();
@@ -109,6 +130,18 @@ public partial class InkWindow
             File.WriteAllLines(Path.Combine(testDirectory, "results.txt"), results);
         }
         return results.All(line => line.StartsWith("Autosave self-test: PASS", StringComparison.Ordinal));
+    }
+
+    private static bool OpenRecentDraft(InkWindow window)
+    {
+        window.toolbar.ShowRecent(window.RecentCopies());
+        if (window.toolbar.FindName("RecentItems") is not Panel items ||
+            items.Children.OfType<Button>().FirstOrDefault() is not { Content: StackPanel card } button ||
+            !card.Children.OfType<TextBlock>().Any(label => label.Text == HistoryStore.DraftLabel))
+            return false;
+
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        return window.HasDrawing;
     }
 
     private sealed class AutosaveTestHost(string directory) : IInkHost

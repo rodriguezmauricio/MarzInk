@@ -26,7 +26,7 @@ public static class InkText
     /// <summary>A text color's lowest contrast against its background (the WCAG level for body text).</summary>
     public const double MinContrast = 4.5;
 
-    /// <summary>The choices: cream first, then the five pen colors in their order.</summary>
+    /// <summary>The choices: cream first, then the pen colors in their order.</summary>
     public static string[] Tones => new[] { Cream }.Concat(ScreenInk.Colors).ToArray();
 
     public static TextPlace NextPlace(TextPlace place) => (TextPlace)(((int)place + 1) % Enum.GetValues<TextPlace>().Length);
@@ -153,7 +153,8 @@ public static class InkText
         2 => "Yellow",
         3 => "Green",
         4 => "Blue",
-        _ => "White",
+        5 => "White",
+        _ => "Black",
     };
 
     /// <summary>Room between a text box and the strip of choices that floats by it, and between the strip and the screen's edge.</summary>

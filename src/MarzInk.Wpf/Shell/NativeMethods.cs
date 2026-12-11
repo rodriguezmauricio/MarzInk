@@ -62,6 +62,9 @@ internal static class NativeMethods
 
     // The mouse wheel, handed to the app under the pointer
     public const int WM_MOUSEWHEEL = 0x020A, WM_MOUSEHWHEEL = 0x020E;
+
+    // The bar's window lets presses through where it shows nothing (shadow room, empty corners)
+    public const int WM_NCHITTEST = 0x0084, HTTRANSPARENT = -1;
     public const uint GW_HWNDNEXT = 2, CWP_SKIPINVISIBLE = 0x1, CWP_SKIPDISABLED = 0x2, CWP_SKIPTRANSPARENT = 0x4;
     public const int DWMWA_CLOAKED = 14;
     [DllImport("user32.dll", EntryPoint = "GetWindow")] public static extern IntPtr GetWindowRelative(IntPtr hwnd, uint cmd);

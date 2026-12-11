@@ -42,10 +42,39 @@ public partial class InkToolbar : Window
             var hwnd = new WindowInteropHelper(this).Handle;
             long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
             SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW));
+            HwndSource.FromHwnd(hwnd)?.AddHook(PassEmptyPoints);
         };
     }
 
-    /// <summary>The five color dots under the bar, in the colors in use (the user's own, from the settings).</summary>
+    /// <summary>
+    /// The window is bigger than what it shows: room for the shadow, and empty corners beside a wide panel under a
+    /// narrow bar or a column. A shadow's faint pixels still took the press, so drawing could not start near the bar or
+    /// at the screen's edge beside it (his report, 11 Dec 2026). Only the bar and its open panels take the mouse now;
+    /// anywhere else the press goes to the drawing layer under it (same thread, so HTTRANSPARENT reaches it).
+    /// </summary>
+    private IntPtr PassEmptyPoints(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg != WM_NCHITTEST || Mouse.Captured != null) return IntPtr.Zero; // a drag of the bar keeps the mouse
+        long l = lParam.ToInt64();
+        var at = PointFromScreen(new Point((short)(l & 0xFFFF), (short)((l >> 16) & 0xFFFF)));
+        if (HitArea.Takes(SolidBoxes(), at.X, at.Y)) return IntPtr.Zero;
+        handled = true;
+        return new IntPtr(HTTRANSPARENT);
+    }
+
+    /// <summary>What the window shows that can be clicked: the bar, and the panels under it while open. The status pill
+    /// only tells something, so a press on it draws.</summary>
+    private IEnumerable<RoundBox> SolidBoxes()
+    {
+        foreach (var box in new[] { Bar, PenPanel, RecentPanel, AskPanel })
+        {
+            if (box.Visibility != Visibility.Visible || box.ActualWidth <= 0) continue;
+            var r = box.TransformToAncestor(this).TransformBounds(new Rect(box.RenderSize));
+            yield return new RoundBox(r.X, r.Y, r.Width, r.Height, box.CornerRadius.TopLeft);
+        }
+    }
+
+    /// <summary>The color dots under the bar, in the colors in use (the user's own, from the settings).</summary>
     public void BuildSwatches()
     {
         swatches.Clear();
@@ -60,6 +89,9 @@ public partial class InkToolbar : Window
             Swatches.Children.Add(button);
         }
     }
+
+    /// <summary>The ring around a dark dot (black) that is not in use: light enough to see it on the graphite bar.</summary>
+    private static readonly Brush DarkRing = new SolidColorBrush(Color.FromArgb(0x73, 0xE9, 0xE1, 0xCF));
 
     private RectI screenRect;
 
@@ -127,6 +159,7 @@ public partial class InkToolbar : Window
         ink.Host.Settings.InkBarCollapsed = !ink.Host.Settings.InkBarCollapsed;
         ink.Host.SaveSoon();
         Refresh();
+        SetStatus(ink.Host.Settings.InkBarCollapsed ? "Bar folded. The arrow button opens it again" : "Bar open");
     }
 
     private void ApplyFold()
@@ -173,7 +206,8 @@ public partial class InkToolbar : Window
         // Frames and balloons have a color of their own (C); the ink tools share the pen's.
         bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon or InkTool.PathBubble;
         int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
-        for (int i = 0; i < swatches.Count; i++) swatches[i].Stroke = i == lit ? Theme.Cream : Theme.Quiet;
+        for (int i = 0; i < swatches.Count; i++)
+            swatches[i].Stroke = i == lit ? Theme.Cream : ScreenInk.IsDark(ScreenInk.Colors[i]) ? DarkRing : Theme.Quiet;
         // The highlighter's band shows the color it will paint, so it never reads as the pen.
         HighlighterGlyph.SolidBrush = swatches.Count > 0 ? swatches[ScreenInk.ClampColor(ink.ColorIndex)].Fill : null;
         // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
@@ -495,7 +529,7 @@ public partial class InkToolbar : Window
         Item("Highlighter", $"{ink.KeyOf(InkAction.Highlighter)} or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
         Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
         Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
-        Item("Next color", "Shift+1 to 5", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
+        Item("Next color", "Shift+1 to 6", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
         Item("Swap the two groups", "", SwapGroups);
         Line();
         Item(Vertical ? "Bar at the top" : "Bar on the left", ink.KeyOf(InkAction.Turn), ink.ToggleVertical);
@@ -514,6 +548,7 @@ public partial class InkToolbar : Window
         Item("Open recent copies", "", () => ink.OpenFolder(InkWindow.CopiesFolder)).ToolTip = "The last 10 copies, one folder each";
         Line();
         Item(ink.Host.Settings.InkBarCollapsed ? "Open the bar" : "Fold the bar", "", () => Collapse_Click(this, new RoutedEventArgs()));
+        Item("Put the bar back to normal", "", ink.ResetBar);
         Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));
         Item("How it works", "", () => HelpWindow.ShowOnce(this));
         Bar.ContextMenu = menu;

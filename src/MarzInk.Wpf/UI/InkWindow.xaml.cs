@@ -144,7 +144,7 @@ public partial class InkWindow : Window
     }
 
     /// <summary>
-    /// A color from the bar or Shift+1 to 5. With a frame or a balloon it paints those (line and box; see
+    /// A color from the bar or Shift+1 to 6. With a frame or a balloon it paints those (line and box; see
     /// <see cref="SetTextTone"/>); with the pen, highlighter, arrow and sticky notes it is their ink; from the other
     /// tools it goes to the pen.
     /// </summary>
@@ -167,7 +167,7 @@ public partial class InkWindow : Window
 
     internal IInkHost Host => manager;
 
-    /// <summary>The five colors changed in the settings: the bar, the pen and the strip take them at once.</summary>
+    /// <summary>The colors changed in the settings: the bar, the pen and the strip take them at once.</summary>
     internal void ColorsChanged()
     {
         ScreenInk.UseColors(manager.Settings.InkColors);
@@ -215,6 +215,27 @@ public partial class InkWindow : Window
             manager.SaveSoon();
         }
         toolbar.ShowOn(screen, scale);
+        // V is one letter: said out loud, so a bar that jumped by accident is easy to bring back.
+        toolbar.SetStatus(vertical ? $"Bar on the left. {KeyOf(InkAction.Turn)} puts it back at the top" : "Bar back at the top");
+    }
+
+    /// <summary>
+    /// Puts the bar back the way it starts: a row at the top middle, open (not folded), place asked about again.
+    /// For when a key or a click changed it by accident (his report, 11 Dec 2026: V and the fold, and no way back he knew).
+    /// </summary>
+    public void ResetBar()
+    {
+        Log.Info("Draw on screen: bar back to the start (row, open, top middle)");
+        manager.Settings.InkBarCollapsed = false;
+        manager.Settings.InkToolbarVertical = false;
+        manager.Settings.InkBarRemember = null;
+        manager.Settings.InkBarX = null;
+        manager.Settings.InkBarY = null;
+        manager.SaveSoon();
+        toolbar.SetVertical(false);
+        toolbar.Refresh();
+        toolbar.ShowOn(screen, scale);
+        toolbar.SetStatus("Bar back to the start: a row at the top, open");
     }
 
     /// <summary>Line size for the pen, highlighter and arrows; a size picked from the toolbar is kept for next time.</summary>
@@ -986,7 +1007,7 @@ public partial class InkWindow : Window
             // Letters: the user's own keys (Settings), the usual ones otherwise (see KeyMap).
             case >= Key.A and <= Key.Z when !ctrl && !shift && KeyMap.ActionOf(Keys, (char)('A' + (key - Key.A))) is { } action: Do(action); break;
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
-            case >= Key.D1 and <= Key.D5 when shift: SetColor(key - Key.D1); break;
+            case >= Key.D1 and <= Key.D6 when shift: SetColor(key - Key.D1); break;
             // The numbered tools, in the order dragged on the bar (see ToolOrder).
             case >= Key.D1 and <= Key.D9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
             case >= Key.NumPad1 and <= Key.NumPad9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;

@@ -60,7 +60,7 @@ public sealed class InkSettings
     /// <summary>The bar folded down to the tool in use.</summary>
     public bool InkBarCollapsed { get; set; }
 
-    /// <summary>The five colors (Shift+1 to 5), as "#RRGGBB". Empty or broken: the usual ones.</summary>
+    /// <summary>The six colors (Shift+1 to 6), as "#RRGGBB". Empty or broken: the usual ones.</summary>
     public List<string> InkColors { get; set; } = ScreenInk.DefaultColors.ToList();
 
     /// <summary>The candle pen's colors, "#RRGGBB": a candle that went up, one that went down. Broken: the usual green and red.</summary>

@@ -9,7 +9,7 @@ namespace MarzInk.UI;
 /// that size with the same see-through back. Back and edge are white (the usual) or black (the strip's
 /// last button); the words take the pen's hue, made to read on that back. Either can be a title or plain text, bold, italic,
 /// underlined, lined up left, center or right (the small strip by it while typing, or Ctrl+B, I, U). Its words take
-/// the pen's color (Shift+1 to 5 while typing). It takes no number and moves by dragging; a click types in it again.
+/// the pen's color (Shift+1 to 6 while typing). It takes no number and moves by dragging; a click types in it again.
 /// </summary>
 internal sealed class InkLabel : InkNote
 {

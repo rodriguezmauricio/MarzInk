@@ -157,9 +157,9 @@ public class InkAnnotationTests
     // ---------- Text colors ----------
 
     [Fact]
-    public void Cream_and_the_five_pen_colors_are_the_choices()
+    public void Cream_and_the_six_pen_colors_are_the_choices()
     {
-        Assert.Equal(6, InkText.Tones.Length);
+        Assert.Equal(7, InkText.Tones.Length);
         Assert.Equal(InkText.Cream, InkText.Tones[0]);
         Assert.Equal(ScreenInk.Colors, InkText.Tones.Skip(1));
     }

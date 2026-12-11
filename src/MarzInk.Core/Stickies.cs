@@ -11,8 +11,9 @@ public static class Stickies
 
     public const double FontSize = 16, Fold = 22;
 
-    /// <summary>Paper colors, one for each pen color (Shift+1 to Shift+5): salmon, yellow, mint, sky, white.</summary>
-    public static readonly string[] Papers = { "#F4A59E", "#FFE27A", "#B6E6A6", "#A8D5F2", "#F8F4EA" };
+    /// <summary>Paper colors, one for each pen color (Shift+1 to Shift+6): salmon, yellow, mint, sky, white, and a light
+    /// grey for black (a black paper would hide the dark words).</summary>
+    public static readonly string[] Papers = { "#F4A59E", "#FFE27A", "#B6E6A6", "#A8D5F2", "#F8F4EA", "#D9D6CE" };
 
     /// <summary>The ink on every card: dark enough for each paper above.</summary>
     public const string InkColor = "#2B2A26";

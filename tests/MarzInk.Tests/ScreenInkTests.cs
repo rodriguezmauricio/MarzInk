@@ -59,8 +59,27 @@ public class ScreenInkTests
     }
 
     [Fact]
-    public void There_are_five_valid_colors() =>
-        Assert.Equal(5, ScreenInk.Colors.Count(c => System.Text.RegularExpressions.Regex.IsMatch(c, "^#[0-9A-F]{6}$")));
+    public void There_are_six_valid_colors() =>
+        Assert.Equal(6, ScreenInk.Colors.Count(c => System.Text.RegularExpressions.Regex.IsMatch(c, "^#[0-9A-F]{6}$")));
+
+    [Fact]
+    public void Black_is_the_sixth_color_and_a_saved_list_of_five_gets_it()
+    {
+        Assert.True(ScreenInk.IsDark(ScreenInk.DefaultColors[5]));
+        var saved = new[] { "#111111", "#E2A93B", "#46C97E", "#4C8DF6", "#F5EFE1" };
+        var used = ScreenInk.ValidColors(saved);
+        Assert.Equal(6, used.Length);
+        Assert.Equal("#111111", used[0]);
+        Assert.Equal(ScreenInk.DefaultColors[5], used[5]);
+    }
+
+    [Theory]
+    [InlineData("#141414", true)]
+    [InlineData("#000000", true)]
+    [InlineData("#F5EFE1", false)]
+    [InlineData("#4C8DF6", false)]
+    [InlineData("nope", false)]
+    public void A_dark_dot_gets_a_ring(string hex, bool dark) => Assert.Equal(dark, ScreenInk.IsDark(hex));
 
     [Fact]
     public void Ink_shortcuts_parse()

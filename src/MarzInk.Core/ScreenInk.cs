@@ -6,17 +6,18 @@ public enum InkTool { Pen, Highlighter, Select, Balloon, Frame, Pick, Arrow, Not
 /// <summary>The pure parts of Draw on screen: colors, widths, and turning a drag into a pixel rectangle.</summary>
 public static class ScreenInk
 {
-    /// <summary>Pen colors on the toolbar, Shift+1 to Shift+5: red, amber, green, blue, cream. Bright enough to read on any app,
-    /// soft enough to sit with the graphite toolbar.</summary>
-    public static readonly string[] DefaultColors = { "#E5484D", "#E2A93B", "#46C97E", "#4C8DF6", "#F5EFE1" };
+    /// <summary>Pen colors on the toolbar, Shift+1 to Shift+6: red, amber, green, blue, cream, black. Bright enough to read on any app,
+    /// soft enough to sit with the graphite toolbar; black for light pages (his ask, 11 Dec 2026). A saved list of five
+    /// gets black as the sixth.</summary>
+    public static readonly string[] DefaultColors = { "#E5484D", "#E2A93B", "#46C97E", "#4C8DF6", "#F5EFE1", "#141414" };
 
     /// <summary>The colors in use: the usual ones, or the user's own (see <see cref="UseColors"/>).</summary>
     public static string[] Colors { get; private set; } = DefaultColors.ToArray();
 
-    /// <summary>Takes the user's five colors; anything not a "#RRGGBB" keeps the usual color in its place.</summary>
+    /// <summary>Takes the user's colors; anything not a "#RRGGBB" keeps the usual color in its place.</summary>
     public static void UseColors(IEnumerable<string>? colors) => Colors = ValidColors(colors);
 
-    /// <summary>Five "#RRGGBB" colors (upper case): each saved one that is valid, else the usual one in that place.</summary>
+    /// <summary>Six "#RRGGBB" colors (upper case): each saved one that is valid, else the usual one in that place.</summary>
     public static string[] ValidColors(IEnumerable<string>? colors)
     {
         var given = (colors ?? Array.Empty<string>()).ToList();
@@ -32,6 +33,15 @@ public static class ScreenInk
     public const double PenWidth = 3.5, HighlighterWidth = 18;
 
     public static int ClampColor(int index) => Math.Clamp(index, 0, Colors.Length - 1);
+
+    /// <summary>A color too dark to see on the graphite bar without a lighter ring around its dot.</summary>
+    public static bool IsDark(string hex)
+    {
+        if (!IsHex(hex)) return false;
+        var h = hex.Trim();
+        int r = Convert.ToInt32(h.Substring(1, 2), 16), g = Convert.ToInt32(h.Substring(3, 2), 16), b = Convert.ToInt32(h.Substring(5, 2), 16);
+        return 0.299 * r + 0.587 * g + 0.114 * b < 60;
+    }
 
     /// <summary>Line sizes on the toolbar (W cycles them): thin, medium (the old pen), thick.</summary>
     public static readonly string[] SizeNames = { "Thin", "Medium", "Thick" };

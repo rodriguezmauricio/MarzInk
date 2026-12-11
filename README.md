@@ -12,7 +12,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 ## What it does
 
 - **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
-- **Pen and highlighter** in five colors, smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
+- **Pen and highlighter** in six colors (black too), smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
 - **Candle pen** (key 4): drag a line and it turns into candlesticks that follow it, each opening where the last closed, with a pullback now and then; green up, red down (your own colors in Settings). Made-up candles to explain an idea, not prices. Moving averages ride over them (EMA 9 and EMA 21 at first; turn each on or off in the same menu, set up to three with length, EMA or SMA and color in Settings). The menu by the colors stamps a named pattern (hammer, doji, engulfing, stars...) with a click, or saves your last candle line as your own pattern (rename it in Settings).
 - **Chart options on the chart**: right-click any candle chart (with any tool) for its own menu: moving averages on or off, chart type (Candles, Bars (OHLC), Line, Area; each chart keeps its own, and new charts start as the last one picked), **Adjust line** (orange dots on the line it was drawn from: drag one to bend that stretch, the candles follow; Esc or a click away when done), Indicator settings, and Delete chart (Undo brings it back).
@@ -40,8 +40,10 @@ Made for screen sharing, teaching, bug reports and design reviews.
 - **Closed by mistake?** Open it again and press Ctrl+Z: the last drawing comes back (for 30 minutes).
 - **A bar you can read**: drawing tools (pen, highlighter, arrow, text) and shapes (frame, bubble, note) each sit in their own group, with a short word under every icon (Settings can turn the words off) and the number key on each tool. The highlighter's band shows the color it paints.
 - **Your bar**: drag it anywhere (it snaps to the screen's edges), fold it down to the tool in use, and have it open
-  where you left it. **Settings** (slider icon): the shortcut, every letter key, your own five colors (typed or picked from the
-  screen with the eyedropper), how the bar opens.
+  where you left it. **Settings** (slider icon): the shortcut, every letter key, your own six colors (typed or picked from the
+  screen with the eyedropper), how the bar opens. Changed it by accident (V turned it into a column, or it got folded)?
+  Right-click the bar > **Put the bar back to normal**. Only the bar and its open panels take clicks: the room around them
+  (shadow, empty corners) lets a stroke start right beside the bar or at the screen's edge.
 
 ## Keys
 
@@ -55,7 +57,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Ctrl+B / Ctrl+I / Ctrl+U | Bold, italic, underline (while typing a text) |
 | P / H | Pen / highlighter |
 | W | Line size: thin, medium, thick |
-| Shift+1 to Shift+5 | Red, yellow, green, blue, white (with a frame or balloon: its color) |
+| Shift+1 to Shift+6 | Red, yellow, green, blue, white, black (with a frame or balloon: its color) |
 | Hold Shift and press | Draw over a frame or balloon instead of moving it |
 | L | Lock drawings: every press draws, nothing gets grabbed (L again: edit them) |
 | Alt+drag | Copy a frame, bubble, note, text or arrow and drag the copy |

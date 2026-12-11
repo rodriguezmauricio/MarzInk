@@ -10,7 +10,7 @@ namespace MarzInk.UI;
 /// <summary>
 /// Arrows stay editable after they are drawn. With the arrow tool on, press on an arrow: its line moves the whole
 /// arrow, an end moves that end (Shift keeps it straight). The arrow pressed stays picked, with a dot on each end:
-/// a color (Shift+1 to 5 or a dot under the bar) or a line size then goes to it, Backspace removes it, Esc or another
+/// a color (Shift+1 to 6 or a dot under the bar) or a line size then goes to it, Backspace removes it, Esc or another
 /// tool lets go. Like moving a frame, an edit is not an undo step of its own. The dots are never in a copy.
 /// </summary>
 public partial class InkWindow

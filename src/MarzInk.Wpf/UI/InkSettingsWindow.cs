@@ -10,7 +10,7 @@ using MarzInk.Core;
 namespace MarzInk.UI;
 
 /// <summary>
-/// The pen's settings, from the bar's gear: the shortcut that opens it, your own five colors, and how the bar opens.
+/// The pen's settings, from the bar's gear: the shortcut that opens it, your own colors, and how the bar opens.
 /// Every change applies at once and is saved; there is no OK button. Built in code, in the help card's look.
 /// </summary>
 internal sealed class InkSettingsWindow : Window
@@ -66,8 +66,8 @@ internal sealed class InkSettingsWindow : Window
             : "Click it, then press the new keys with Ctrl or Alt. Esc cancels, Delete leaves no shortcut.");
         stack.Children.Add(shortcutNote);
 
-        // Your own colors: Shift+1 to 5, the dots under the bar, frames and balloons.
-        stack.Children.Add(Heading("Your colors (Shift+1 to 5)"));
+        // Your own colors: Shift+1 to 6, the dots under the bar, frames and balloons.
+        stack.Children.Add(Heading("Your colors (Shift+1 to 6)"));
         var colors = ScreenInk.ValidColors(host.Settings.InkColors);
         for (int i = 0; i < colors.Length; i++)
         {

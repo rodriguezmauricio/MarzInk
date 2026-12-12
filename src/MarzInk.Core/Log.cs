@@ -25,6 +25,7 @@ public static class Log
         return file;
     }
 
+    public static void Debug(string message) => Write("DEBUG", message);
     public static void Info(string message) => Write("INFO", message);
     public static void Warn(string message) => Write("WARN", message);
     public static void Error(string message, Exception? ex = null) => Write("ERROR", ex == null ? message : $"{message}: {ex}");

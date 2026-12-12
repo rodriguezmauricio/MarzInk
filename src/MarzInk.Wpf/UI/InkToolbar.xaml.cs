@@ -535,17 +535,17 @@ public partial class InkToolbar : Window
         Item(Vertical ? "Bar at the top" : "Bar on the left", "", ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
         Item("Copy all and close", "Ctrl+C / Ctrl+Enter", () => ink.CopyAndClose(null));
-        var recent = InkWindow.RecentCopies();
+        var recent = ink.RecentCopies();
         if (recent.Count > 0)
         {
             var open = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = "Open recent", IsEnabled = !ink.HasDrawing,
-                ToolTip = ink.HasDrawing ? "Clear or copy this drawing first" : "Your last copies, editable" };
+                ToolTip = ink.HasDrawing ? "Clear or copy this drawing first" : "Your last drawings, editable" };
             open.Click += (_, _) => ShowRecent(recent, force: true);
             ToolTipService.SetShowOnDisabled(open, true);
             menu.Items.Add(open);
         }
         Item("Open saved pictures", "", () => ink.OpenFolder(ink.SavedFolder)).ToolTip = ink.SavedFolder;
-        Item("Open recent copies", "", () => ink.OpenFolder(InkWindow.CopiesFolder)).ToolTip = "The last 10 copies, one folder each";
+        Item("Open recent drawings", "", () => ink.OpenFolder(InkWindow.CopiesFolder)).ToolTip = "The last 10 drawings, one folder each";
         Line();
         Item(ink.Host.Settings.InkBarCollapsed ? "Open the bar" : "Fold the bar", "", () => Collapse_Click(this, new RoutedEventArgs()));
         Item("Put the bar back to normal", "", ink.ResetBar);
@@ -756,6 +756,8 @@ public partial class InkToolbar : Window
                 face.Children.Add(new Border { CornerRadius = new CornerRadius(6), ClipToBounds = true, BorderBrush = Theme.Line, BorderThickness = new Thickness(1),
                     Child = new Image { Source = picture, Width = 112, Height = 63, Stretch = Stretch.UniformToFill } });
             face.Children.Add(new TextBlock { Text = HistoryStore.Label(entry.When, now), FontSize = 10.5, Foreground = Theme.Meta, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center });
+            if (entry.Draft)
+                face.Children.Add(new TextBlock { Text = HistoryStore.DraftLabel, FontSize = 9, Foreground = Theme.Meta, HorizontalAlignment = HorizontalAlignment.Center });
             var button = new Button { Style = (Style)Resources["InkButton"], Width = double.NaN, Height = double.NaN, Content = face, ToolTip = "Open it again, editable" };
             var chosen = entry;
             button.Click += (_, _) =>

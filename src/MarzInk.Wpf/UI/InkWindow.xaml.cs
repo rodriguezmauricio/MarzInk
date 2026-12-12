@@ -40,9 +40,12 @@ public partial class InkWindow : Window
     /// (<see cref="MakeSeeThrough"/>); on a 3440x1440 screen new ink showed up in about 11 ms instead of 19 (--ink-bench).
     /// It catches clicks everywhere, transparent or not.
     /// </summary>
-    public InkWindow(IInkHost manager)
+    public InkWindow(IInkHost manager) : this(manager, new HistoryStore()) { }
+
+    internal InkWindow(IInkHost manager, HistoryStore history)
     {
         this.manager = manager;
+        this.history = history;
         InitializeComponent();
         Background = Brushes.Transparent;
         SourceInitialized += (_, _) => MakeSeeThrough();
@@ -60,6 +63,7 @@ public partial class InkWindow : Window
         Closed += (_, _) => { toolbar.Close(); ghost?.Close(); };
         toolbar.SetVertical(manager.Settings.InkToolbarVertical);
         SetTool(InkTool.Frame); // opens ready to frame something, the tool used most
+        StartAutosave();
     }
 
     public bool IsFrozen => frozen != null;
@@ -75,7 +79,7 @@ public partial class InkWindow : Window
         OpenOn(WinForms.Screen.FromPoint(new System.Drawing.Point(c.X, c.Y)).Bounds, manager.Settings.InkFrozen, takeForeground: true);
     }
 
-    internal void OpenOn(System.Drawing.Rectangle bounds, bool startFrozen, bool takeForeground, BitmapSource? startWith = null)
+    internal void OpenOn(System.Drawing.Rectangle bounds, bool startFrozen, bool takeForeground, BitmapSource? startWith = null, bool fromHistory = false)
     {
         screen = bounds;
         interactive = takeForeground;
@@ -91,9 +95,9 @@ public partial class InkWindow : Window
         toolbar.ShowOn(screen, scale);
         if (takeForeground) TakeForeground();
         StartStallWatch();
-        if (startWith == null && !snipping && CanBringBack) toolbar.SetStatus("Closed by mistake? Ctrl+Z brings your last drawing back");
+        if (!fromHistory && !snipping && CanBringBack) toolbar.SetStatus("Closed by mistake? Ctrl+Z brings your last drawing back");
         // Opened fresh: the last copies wait under the bar, one click away, until the first press on the layer.
-        if (startWith == null && !snipping && interactive && manager.Settings.InkShowRecent) toolbar.ShowRecent(RecentCopies());
+        if (!fromHistory && !snipping && interactive && manager.Settings.InkShowRecent) toolbar.ShowRecent(history.List());
         Log.Info($"Draw on screen opened {(IsFrozen ? "frozen" : "live")} on a {screen.Width}x{screen.Height} screen");
     }
 
@@ -600,6 +604,7 @@ public partial class InkWindow : Window
             if (undone.Restored) NoteLayer.Children.Insert(board.NumberOf(note) - 1, note);
             else NoteLayer.Children.Remove(note);
             Renumber();
+            MarkChanged();
         }
     }
 
@@ -627,6 +632,7 @@ public partial class InkWindow : Window
             if (redone.Restored) NoteLayer.Children.Insert(Math.Min(board.NumberOf(note) - 1, NoteLayer.Children.Count), note);
             else NoteLayer.Children.Remove(note);
             Renumber();
+            MarkChanged();
         }
     }
 
@@ -641,6 +647,7 @@ public partial class InkWindow : Window
         EndAdjust();
         NoteLayer.Children.Clear();
         Renumber();
+        MarkChanged();
     }
 
     /// <summary>
@@ -721,6 +728,7 @@ public partial class InkWindow : Window
         FrozenImage.Source = shot;
         FrozenImage.Visibility = shot == null ? Visibility.Collapsed : Visibility.Visible;
         UpdatePicking();
+        if (HasDrawing) MarkChanged();
     }
 
     /// <summary>The monitor's pixels, whatever is on it (including this window if it's showing).</summary>

@@ -104,7 +104,12 @@ public partial class InkWindow
         autosaveClock.Saved(now);
         if (background)
         {
-            draftWrite = Task.Run(() => PersistDraft(now, entry, savedStill, snapshot));
+            try { draftWrite = PersistDraftInBackground(now, entry, savedStill, snapshot); }
+            catch (Exception ex)
+            {
+                autosaveClock.Changed(now);
+                Log.Warn($"Draw on screen: could not start saving the draft: {ex.Message}");
+            }
         }
         else
         {
@@ -116,6 +121,23 @@ public partial class InkWindow
             }
             else autosaveClock.Changed(now);
         }
+    }
+
+    private Task<DraftResult> PersistDraftInBackground(DateTime now, HistoryEntry? entry, BitmapSource? savedStill, DraftSnapshot? snapshot)
+    {
+        // WPF thumbnail rendering starts a dispatcher. Tear it down after each save so it cannot outlive
+        // the render job on a thread-pool thread and delay pen input.
+        var completed = new TaskCompletionSource<DraftResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var worker = new Thread(() =>
+        {
+            var result = PersistDraft(now, entry, savedStill, snapshot);
+            try { Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown(); }
+            catch (Exception ex) { Log.Warn($"Draw on screen: draft renderer cleanup failed: {ex.Message}"); }
+            finally { completed.SetResult(result); }
+        }) { IsBackground = true, Name = "MarzInk draft renderer" };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        return completed.Task;
     }
 
     private DraftResult PersistDraft(DateTime now, HistoryEntry? entry, BitmapSource? savedStill, DraftSnapshot? snapshot)

@@ -94,6 +94,8 @@ public partial class InkWindow : Window
         scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         toolbar.ShowOn(screen, scale);
         if (takeForeground) TakeForeground();
+        GuardEsc(true);
+        UpdateFrame();
         StartStallWatch();
         if (!fromHistory && !snipping && CanBringBack) toolbar.SetStatus("Closed by mistake? Ctrl+Z brings your last drawing back");
         // Opened fresh: the last copies wait under the bar, one click away, until the first press on the layer.
@@ -120,11 +122,15 @@ public partial class InkWindow : Window
         Ink.Focus();
     }
 
-    /// <summary>The shortcut pressed while open: back to drawing when clicks were going to the apps, otherwise close.</summary>
+    /// <summary>
+    /// The shortcut pressed while open: a put-away drawing comes back; back to drawing when clicks were going to the
+    /// apps; otherwise the drawing is put away (a snip closes).
+    /// </summary>
     public void ShortcutPressedAgain()
     {
-        if (PassThrough) SetPassThrough(false);
-        else if (!EndTyping()) Close(); // while typing, finish first: closing would lose the words
+        if (IsPutAway) BringBack();
+        else if (PassThrough) SetPassThrough(false);
+        else if (!EndTyping()) PutAway(); // while typing, finish first: the words go with the drawing
     }
 
     // ---------- Tools ----------
@@ -921,6 +927,7 @@ public partial class InkWindow : Window
         SelectLayer.CaptureMouse();
         UpdateBox(dragStart.Value);
         SelectBox.Visibility = Visibility.Visible;
+        UpdateFrame(); // the box being dragged is the frame now
         e.Handled = true;
     }
 
@@ -962,6 +969,7 @@ public partial class InkWindow : Window
         SelectBox.Visibility = Visibility.Collapsed;
         if (tool == InkTool.Select) ShadeAround(null);
         if (SelectLayer.IsMouseCaptured) SelectLayer.ReleaseMouseCapture();
+        UpdateFrame();
     }
 
     // ---------- Keys ----------
@@ -1005,7 +1013,8 @@ public partial class InkWindow : Window
             case Key.Escape when adjusting != null: EndAdjust(); break;
             case Key.Back when picked != null: RemovePicked(); break;
             case Key.Escape when dragStart != null: CancelDrag(); break;
-            case Key.Escape: Close(); break;
+            case Key.Escape when snipping || shift: Close(); break; // Shift+Esc closes for real (the draft stays in Recent)
+            case Key.Escape: PutAway(); break; // kept, the shortcut brings it back
             case Key.Z when ctrl && shift: Redo(); break;
             case Key.Y when ctrl: Redo(); break;
             case Key.Z when ctrl: Undo(); break;
@@ -1058,6 +1067,7 @@ public partial class InkWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
+        StopPutAway();
         stallWatch?.Dispose();
         StopCtrlWatch();
         CancelPickFor();

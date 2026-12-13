@@ -158,6 +158,7 @@ public sealed class InkHost : IInkHost, IDisposable
     /// <summary>Win+Shift+S: the snip bar on a still of the screen. Ignored while the pen is already open.</summary>
     public void ShowSnip()
     {
+        if (ink is { IsPutAway: true } away) away.Close(); // a put-away drawing goes to Recent; the snip opens
         if (ink != null) { Log.Info("Win+Shift+S: the pen is already open"); return; }
         var w = new InkWindow(this);
         ink = w;

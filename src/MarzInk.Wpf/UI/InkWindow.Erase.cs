@@ -96,6 +96,43 @@ public partial class InkWindow
         lastErase = null;
     }
 
+    /// <summary>
+    /// Delete over a drawing takes only that drawing (his pick A, 13 Dec 2026): the picked arrow first, else the frame,
+    /// balloon, note or text under the pointer, else the top stroke there (a pen line, arrow, shape, candle line), whole.
+    /// One Undo brings it back. Nothing under the pointer: nothing happens and the status says Shift+Delete clears all.
+    /// </summary>
+    internal void DeleteUnderPointer()
+    {
+        if (picked != null && RemovePicked()) return;
+        var at = Mouse.GetPosition(Ink);
+        if (NoteAt(at) is { } note)
+        {
+            RemoveNote(note);
+            Log.Info($"Draw on screen: Delete took a {note.GetType().Name}");
+            return;
+        }
+        sweep = new List<List<Stroke>>();
+        shapes = new Dictionary<Stroke, DrawingVisual>();
+        var hit = Ink.Strokes.LastOrDefault(s => Touches(s, at)); // the newest is drawn on top
+        if (hit != null) Erase(hit);
+        EndErase();
+        if (hit == null) toolbar.SetStatus("Point at a drawing and press Delete. Shift+Delete clears all");
+    }
+
+    /// <summary>The frame, balloon, note or text drawn at <paramref name="at"/> (Ink coordinates), the top one first.</summary>
+    private InkNote? NoteAt(Point at)
+    {
+        InkNote? found = null;
+        var p = Ink.TranslatePoint(at, NoteLayer);
+        VisualTreeHelper.HitTest(NoteLayer, null, r =>
+        {
+            for (DependencyObject? d = r.VisualHit; d != null && d != NoteLayer; d = VisualTreeHelper.GetParent(d))
+                if (d is InkNote n && !n.IsNothing) { found = n; return HitTestResultBehavior.Stop; }
+            return HitTestResultBehavior.Continue;
+        }, new PointHitTestParameters(p));
+        return found;
+    }
+
     /// <summary>For the self-test: one sweep from <paramref name="from"/> to <paramref name="to"/>, as a press, drag and release would.</summary>
     internal void SweepEraser(Point from, Point to)
     {

@@ -1027,7 +1027,8 @@ public partial class InkWindow : Window
             case Key.Z when ctrl: Undo(); break;
             case Key.C when ctrl: CopyAndClose(null); break;
             case Key.S when ctrl: CopyAndClose(null, save: true); break;
-            case Key.Delete: ClearInk(); break;
+            case Key.Delete when shift: ClearInk(); break; // everything at once (Undo brings it all back)
+            case Key.Delete: DeleteUnderPointer(); break;
             // Letters: the user's own keys (Settings), the usual ones otherwise (see KeyMap).
             case >= Key.A and <= Key.Z when !ctrl && !shift && KeyMap.ActionOf(Keys, (char)('A' + (key - Key.A))) is { } action: Do(action); break;
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)

@@ -102,6 +102,7 @@ public partial class InkToolbar : Window
     public void ShowOn(System.Drawing.Rectangle screen, double scale)
     {
         if (Owner == null && ink.IsVisible) Owner = ink;
+        FadeWhileDrawing(false, at: TimeSpan.Zero); // never shown again still faded out
         screenRect = new RectI(screen.X, screen.Y, screen.Width, screen.Height);
         Show();
         if (placed) return;
@@ -117,6 +118,23 @@ public partial class InkToolbar : Window
             (x, y) = (sx, sy);
         SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
+
+    /// <summary>
+    /// While a stroke, frame, arrow or shape is being dragged the bar fades out quickly, so it never sits in the way,
+    /// and comes back when the button goes up (his ask, 13 Dec 2026). The fade starts after a short wait, so a plain
+    /// click never makes the bar blink. Faded out it is fully clear, so it takes no clicks. Typing never fades it.
+    /// </summary>
+    public void FadeWhileDrawing(bool drawing, TimeSpan? at = null)
+    {
+        if (drawing == fadedForDrawing && at == null) return;
+        fadedForDrawing = drawing;
+        var fade = drawing
+            ? new System.Windows.Media.Animation.DoubleAnimation(0, TimeSpan.FromMilliseconds(110)) { BeginTime = TimeSpan.FromMilliseconds(140) }
+            : new System.Windows.Media.Animation.DoubleAnimation(1, at ?? TimeSpan.FromMilliseconds(150));
+        BeginAnimation(OpacityProperty, fade);
+    }
+
+    private bool fadedForDrawing;
 
     /// <summary>The bar was let go after a drag: onto the nearest edge when close, then kept (or asked about once).</summary>
     private void Dropped()
@@ -534,7 +552,8 @@ public partial class InkToolbar : Window
         Line();
         Item(Vertical ? "Bar at the top" : "Bar on the left", "", ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
-        Item("Copy all and close", "Ctrl+C / Ctrl+Enter", () => ink.CopyAndClose(null));
+        Item("Copy all and close", "Ctrl+C", () => ink.CopyAndClose(null));
+        Item("Save, copy and close", "Ctrl+Enter", () => ink.CopyAndClose(null, save: true, thenClose: true));
         var recent = ink.RecentCopies();
         if (recent.Count > 0)
         {

@@ -64,6 +64,9 @@ public partial class InkWindow : Window
         toolbar.SetVertical(manager.Settings.InkToolbarVertical);
         SetTool(InkTool.Frame); // opens ready to frame something, the tool used most
         StartAutosave();
+        // The bar steps aside while something is being drawn (a drag on the layer), back on the button going up.
+        Ink.GotMouseCapture += (_, _) => { if (typing == null) toolbar.FadeWhileDrawing(true); };
+        Ink.LostMouseCapture += (_, _) => toolbar.FadeWhileDrawing(false);
     }
 
     public bool IsFrozen => frozen != null;
@@ -283,7 +286,10 @@ public partial class InkWindow : Window
         toolbar.HideRecent(); // the first press on the layer: drawing starts, the recent strip goes
         if (AdjustPress(e.GetPosition(Ink))) { e.Handled = true; return; } // adjusting a chart's line: a dot or done
         if (tool == InkTool.Select) return;
-        if (EndTyping()) { e.Handled = true; return; } // a click away only finishes the typing: no stray dot, balloon or frame
+        // A click away only finishes the typing: no stray dot, balloon or note. With the frame tool a press away from
+        // the frame starts the next frame at once (his ask, 13 Dec 2026): a click that doesn't drag leaves nothing,
+        // as a frame too small to mean anything is dropped.
+        if (EndTyping() && tool != InkTool.Frame) { e.Handled = true; return; }
         if (tool is InkTool.Balloon or InkTool.PathBubble or InkTool.Frame or InkTool.Note or InkTool.Text)
         {
             BeginPlacing(e.GetPosition(Ink));
@@ -853,7 +859,7 @@ public partial class InkWindow : Window
     /// Copies the area (null: the whole screen) with the ink to the clipboard, says so, and closes. With
     /// <paramref name="save"/>, also saves it as a PNG in the save folder (Pictures\MarzInk by default) and stays open.
     /// </summary>
-    public void CopyAndClose(RectI? area, bool save = false)
+    public void CopyAndClose(RectI? area, bool save = false, bool thenClose = false)
     {
         if (done) return;
         FinishNotes();
@@ -889,7 +895,7 @@ public partial class InkWindow : Window
             int frames = board.Balloons.OfType<InkFrame>().Count(), stickies = board.Balloons.OfType<InkSticky>().Count();
             Log.Info($"Draw on screen: copied {r.Width}x{r.Height} px with {Ink.Strokes.Count} stroke(s), {board.Balloons.Count - frames - stickies} balloon(s), {frames} frame(s) and {stickies} sticky note(s)");
             string where = saved == null ? "" : ScreenInk.FriendlyFolder(System.IO.Path.GetDirectoryName(saved) ?? "", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
-            if (save && saved != null)
+            if (save && saved != null && !thenClose)
             {
                 // Saving is a checkpoint: the drawing stays open to keep working on.
                 done = false;
@@ -906,8 +912,8 @@ public partial class InkWindow : Window
             toolbar.ShowOn(screen, scale);
             toolbar.SetStatus("The clipboard is busy. Nothing was copied.");
         }
-        // Leave the confirmation up for a moment.
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1400) };
+        // Leave the confirmation up for a moment (short: closing must feel instant).
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
         timer.Tick += (_, _) => { timer.Stop(); Close(); };
         timer.Start();
     }
@@ -987,7 +993,8 @@ public partial class InkWindow : Window
         // While typing in a balloon or a caption every key belongs to the text box, so no shortcut fires. Esc leaves the box
         // (while an input method is composing, Windows reports Esc as ImeProcessed and it stays the input method's).
         // Ctrl+Enter copies everything and closes, like Ctrl+C, also from inside a text box: the words are kept.
-        if (key == Key.Enter && modifiers.HasFlag(ModifierKeys.Control) && !isRepeat) { CopyAndClose(null); return true; }
+        // Ctrl+Enter: the whole screen with the drawing is copied, saved as a PNG and the pen closes (his ask, 13 Dec 2026).
+        if (key == Key.Enter && modifiers.HasFlag(ModifierKeys.Control) && !isRepeat) { CopyAndClose(null, save: true, thenClose: true); return true; }
         if (snipping && (isRepeat || SnipKey(key, modifiers))) return true; // a held key does nothing on the snip
         if (typing != null)
         {
@@ -1020,7 +1027,8 @@ public partial class InkWindow : Window
             case Key.Z when ctrl: Undo(); break;
             case Key.C when ctrl: CopyAndClose(null); break;
             case Key.S when ctrl: CopyAndClose(null, save: true); break;
-            case Key.Delete: ClearInk(); break;
+            case Key.Delete when shift: ClearInk(); break; // everything at once (Undo brings it all back)
+            case Key.Delete: DeleteUnderPointer(); break;
             // Letters: the user's own keys (Settings), the usual ones otherwise (see KeyMap).
             case >= Key.A and <= Key.Z when !ctrl && !shift && KeyMap.ActionOf(Keys, (char)('A' + (key - Key.A))) is { } action: Do(action); break;
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)

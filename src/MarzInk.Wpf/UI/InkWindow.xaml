@@ -15,6 +15,13 @@
         <Canvas x:Name="NoteLayer" />
         <!-- The small strip of caption places and text colors by the words being typed (InkTextStrip). -->
         <Canvas x:Name="StripLayer" />
+        <!-- The frame around the whole screen while the pen is up, drawn like the area box: the screen reads as already
+             selected (his ask, 13 Dec 2026). Never in a copy: copies draw the ink and notes only, over a capture taken
+             with this window hidden. -->
+        <Grid x:Name="ScreenFrame" IsHitTestVisible="False">
+            <Rectangle Stroke="#73000000" StrokeThickness="4" />
+            <Rectangle Stroke="#FFF5EFE1" StrokeThickness="2" StrokeDashArray="4 2.5" Margin="1" />
+        </Grid>
         <Canvas x:Name="SelectLayer" Background="Transparent" Cursor="Cross" Visibility="Collapsed"
                 MouseLeftButtonDown="SelectLayer_MouseLeftButtonDown" MouseMove="SelectLayer_MouseMove"
                 MouseLeftButtonUp="SelectLayer_MouseLeftButtonUp">

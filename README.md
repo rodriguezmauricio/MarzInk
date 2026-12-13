@@ -77,7 +77,8 @@ These are the usual keys. Every letter can be changed in Settings.
 | Ctrl+Enter | Same as Ctrl+C, also while typing in a text box |
 | Ctrl+S | Save as PNG, copy, and close |
 | Win+Shift+S | The snip (when turned on in Settings): Area, Window or Screen. Hold S a second: the Snipping Tool |
-| Esc | Close |
+| Esc | Put the drawing away: nothing stays on screen, the shortcut brings it back as it was. Esc is the pen's while the drawing shows, even if an app behind has the keyboard |
+| Shift+Esc (or the bar's cross) | Close for real (the drawing stays in Recent) |
 
 The shortcut and your colors can be changed in Settings (the slider icon on the bar), from the tray icon (right-click), or by editing `%AppData%\MarzInk\settings.json`.
 
@@ -92,14 +93,27 @@ Needs Windows 10 or 11. Nothing else to install.
 
 ## Testing autosave on Windows
 
-1. Draw three strokes, add a note, and close with Esc. Open a fresh layer and press Ctrl+Z. Repeat after exiting and restarting MarzInk.
+1. Draw three strokes, add a note, and close with Shift+Esc. Open a fresh layer and press Ctrl+Z. Repeat after exiting and restarting MarzInk.
 2. Draw and wait for an autosave. End MarzInk in Task Manager, restart, and open the **Not copied** entry in Recent.
 3. Draw, wait for the draft, then copy with Ctrl+C. Recent should show a single entry for that drawing, without the **Not copied** label.
 4. Open and close an empty layer. Draw, erase everything, and close again. Neither should add a recent drawing.
 5. Draw continuously for 30 seconds. Watch for flashes or stutter and check the log for slow autosave warnings.
 6. Reopen a frozen draft and a live draft. The frozen backdrop should return with the first; the second should reopen over your current screen.
 7. Save five drafts in a row and check that Recent keeps the three newest drafts alongside recent copies.
-8. Type in a note and close with Esc. Reopen the draft and check that the text survived. Try a draft on a second monitor and reopen a copy created before autosave was added.
+8. Type in a note and close with Shift+Esc. Reopen the draft and check that the text survived. Try a draft on a second monitor and reopen a copy created before autosave was added.
+
+## Testing Esc, put away and the screen frame on Windows
+
+1. Open the pen: a dashed frame runs around the whole screen. Pick Select (S) and drag an area: the frame gives way to the area box and everything outside it goes dark.
+2. Draw something, press Esc: the drawing, the bar and the frame are gone, and clicks and keys reach the apps. Press the shortcut: the drawing is back exactly as it was, on the same screen.
+3. Draw, hold Ctrl and click a window behind the layer (or press U and click one), then press Esc: the pen puts the drawing away and the window behind does not react (a dialog or menu there stays open).
+4. Same as 3 with Shift+Esc: the pen closes, and the drawing is in Recent.
+5. Open the pen and press Esc without drawing: it closes, as before (nothing to keep).
+6. While the drawing is put away, press Esc in another app: it reaches that app normally.
+7. Put a drawing away and wait 30 minutes: it closes by itself; the drawing is in Recent.
+8. Win+Shift+S (snip on) while a drawing is put away: the snip opens (the put-away drawing closes into Recent). Esc on the snip closes it.
+9. Open the pen's Settings or Help from the bar and press Esc there: only that window closes.
+10. Copy (Ctrl+C) and paste: no frame in the picture.
 
 ## Build from source
 

@@ -181,6 +181,11 @@ public partial class InkWindow
         base.OnClosing(e);
         if (e.Cancel) return;
         autosaveTimer?.Stop();
+        // Off the screen first: the last draft (a picture of a frozen screen can take a moment to write) is saved with
+        // nothing left showing, so closing looks instant.
+        toolbar.Hide();
+        ghost?.Hide();
+        if (IsVisible) Hide();
         FlushAutosave();
     }
 

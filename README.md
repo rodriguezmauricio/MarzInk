@@ -74,7 +74,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Ctrl+Y or Ctrl+Shift+Z | Redo what Undo took back (until you draw something new) |
 | Delete | Clear all |
 | Ctrl+C | Copy everything and close |
-| Ctrl+Enter | Same as Ctrl+C, also while typing in a text box |
+| Ctrl+Enter | The whole screen with the drawing: copied, saved as a PNG (Pictures\MarzInk) and closed, also while typing in a text box |
 | Ctrl+S | Save as PNG, copy, and close |
 | Win+Shift+S | The snip (when turned on in Settings): Area, Window or Screen. Hold S a second: the Snipping Tool |
 | Esc | Put the drawing away: nothing stays on screen, the shortcut brings it back as it was. Esc is the pen's while the drawing shows, even if an app behind has the keyboard |
@@ -114,6 +114,14 @@ Needs Windows 10 or 11. Nothing else to install.
 8. Win+Shift+S (snip on) while a drawing is put away: the snip opens (the put-away drawing closes into Recent). Esc on the snip closes it.
 9. Open the pen's Settings or Help from the bar and press Esc there: only that window closes.
 10. Copy (Ctrl+C) and paste: no frame in the picture.
+
+## Testing the bar fade, frames in a row, Ctrl+Enter and closing on Windows
+
+1. Draw a long stroke that passes under the bar: shortly after the drag starts the bar fades out, and it fades back when the button goes up. A plain click (no drag) does not make it blink. Typing in a note never fades it.
+2. Frame tool: drag a frame, type a caption or not, then press and drag somewhere else: a second frame starts at once. A plain click away only ends the typing and leaves no frame.
+3. Ctrl+Enter: the pen closes, the whole screen with the drawing is on the clipboard, and a PNG is in Pictures\MarzInk (or the folder from Settings). Also while typing in a note.
+4. Freeze (F), draw, click the bar's cross: the pen is gone at once (the draft is written after it left the screen). The drawing is in Recent.
+5. Ctrl+C: the "Copied" note shows for well under a second, then the bar goes.
 
 ## Build from source
 

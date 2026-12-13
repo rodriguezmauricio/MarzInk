@@ -291,7 +291,7 @@
                         <ui:InkGlyph Icon="Save" />
                     </Button>
                     <Button x:Name="CopyAllButton" Style="{StaticResource InkButton}" Width="48" Background="#FFFF5B1F" Foreground="#FF0A0907"
-                            Margin="2,0,0,0" Click="CopyAll_Click" ToolTip="Copy all (Ctrl+C or Ctrl+Enter)">
+                            Margin="2,0,0,0" Click="CopyAll_Click" ToolTip="Copy all (Ctrl+C). Ctrl+Enter also saves a PNG">
                         <ui:InkGlyph Icon="Copy" />
                     </Button>
                     <Button x:Name="SettingsButton" Style="{StaticResource InkButton}" Width="30" ToolTip="Settings: shortcut, your colors, the bar" Margin="8,0,0,0" Click="Settings_Click">

@@ -74,6 +74,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Ctrl+Y or Ctrl+Shift+Z | Redo what Undo took back (until you draw something new) |
 | Delete | Delete the drawing under the pointer (frame, note, text, balloon, arrow, stroke) |
 | Shift+Delete | Clear all |
+| Drag the dot beside a drawing | Link it to another drawing (frame, balloon, note, text, step); the link follows both |
 | Ctrl+C | Copy everything and close |
 | Ctrl+Enter | The whole screen with the drawing: copied, saved as a PNG (Pictures\MarzInk) and closed, also while typing in a text box |
 | Ctrl+S | Save as PNG, copy, and close |
@@ -124,6 +125,17 @@ Needs Windows 10 or 11. Nothing else to install.
 4. Freeze (F), draw, click the bar's cross: the pen is gone at once (the draft is written after it left the screen). The drawing is in Recent.
 5. Ctrl+C: the "Copied" note shows for well under a second, then the bar goes.
 6. Point at a frame and press Delete: only that frame goes; Ctrl+Z brings it back. Same over a note, a text, an arrow and a pen line (only the top one under the pointer). Delete over empty space does nothing and the status says Shift+Delete clears all. Shift+Delete clears everything.
+
+## Testing links on Windows
+
+1. Pen tool: rest the pointer on a frame. A small cream dot with an orange ring shows just outside the nearest edge. Move toward it: it stays put.
+2. Drag the dot onto another frame (or a note, text, balloon or step): a dashed, curved arrow in the pen color links them. Dropping it on empty space or on the same drawing makes nothing.
+3. Move either frame: the link follows both ends. Resize a frame by its corner: the dot never covers the resize grip.
+4. Ctrl+Z takes the link back, Ctrl+Y brings it again. Point at the link and press Delete: only the link goes. The eraser takes it too.
+5. Delete a linked frame: its link disappears with it; Ctrl+Z brings both back.
+6. Two steps (numbered circles): link 1 to 2 and 2 to 3: a path of arrows.
+7. Copy (Ctrl+C), open it from Recent: the links are back, still following when you move things. Close with Shift+Esc and Ctrl+Z on a fresh layer: same.
+8. With Select (S), the eyedropper, the eraser, Lock (L) or while typing, no dot shows.
 
 ## Build from source
 

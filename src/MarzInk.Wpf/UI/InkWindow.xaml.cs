@@ -64,6 +64,7 @@ public partial class InkWindow : Window
         toolbar.SetVertical(manager.Settings.InkToolbarVertical);
         SetTool(InkTool.Frame); // opens ready to frame something, the tool used most
         StartAutosave();
+        SetUpLinks();
         // The bar steps aside while something is being drawn (a drag on the layer), back on the button going up.
         Ink.GotMouseCapture += (_, _) => { if (typing == null) toolbar.FadeWhileDrawing(true); };
         Ink.LostMouseCapture += (_, _) => toolbar.FadeWhileDrawing(false);
@@ -590,6 +591,12 @@ public partial class InkWindow : Window
     /// <summary>Takes back the newest stroke, balloon or frame, or brings back one removed with its cross.</summary>
     public void Undo()
     {
+        UndoCore();
+        RefreshLinks();
+    }
+
+    private void UndoCore()
+    {
         // An empty balloon that's open, or anything still being dragged out, is the newest thing: undoing it is all this
         // press does.
         bool onlyThat = placing != null || typing?.IsNothing == true;
@@ -623,6 +630,12 @@ public partial class InkWindow : Window
     /// <summary>Brings back the newest thing Undo took back (a stroke, a balloon or frame, or a removal). Drawing,
     /// making or removing anything new ends what is left to redo.</summary>
     public void Redo()
+    {
+        RedoCore();
+        RefreshLinks();
+    }
+
+    private void RedoCore()
     {
         FinishNotes();
         if (board.Redo() is not { } redone)

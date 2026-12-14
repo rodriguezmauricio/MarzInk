@@ -56,6 +56,7 @@ public sealed class SessionData
     public List<PatternData> Patterns { get; set; } = new();
     public List<ShapeData> Shapes { get; set; } = new();
     public List<PathData> PathArrows { get; set; } = new();
+    public List<LinkData> Links { get; set; } = new();
 }
 
 /// <summary>One saved copy in the history folder.</summary>

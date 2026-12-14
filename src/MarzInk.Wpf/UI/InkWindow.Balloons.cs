@@ -43,6 +43,7 @@ public partial class InkWindow
         note.Moved += moved =>
         {
             if (moved == typing) UpdateStrip();
+            RefreshLinks(moved);
             MarkChanged();
         };
         note.SetTextColor(InkText.Tones[textTone]);
@@ -134,6 +135,7 @@ public partial class InkWindow
             Renumber();
             MarkChanged();
         }
+        RefreshLinks(note);
         RefreshTools();
     }
 
@@ -141,6 +143,7 @@ public partial class InkWindow
     {
         board.Discard(note);
         NoteLayer.Children.Remove(note);
+        RefreshLinks(note);
         Renumber();
         MarkChanged();
     }

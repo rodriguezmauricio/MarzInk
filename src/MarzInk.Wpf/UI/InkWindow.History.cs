@@ -49,21 +49,30 @@ public partial class InkWindow
     /// <summary>Every arrow and note as data, and the free-hand strokes, as they are now.</summary>
     private SessionData Snapshot(DateTime when, out StrokeCollection freehand)
     {
-        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke or PatternStroke or ShapeStroke or PathArrowStroke)).Select(s => s.Clone()));
+        freehand = new StrokeCollection(Ink.Strokes.Where(s => s is not (ArrowStroke or CandleStroke or PatternStroke or ShapeStroke or PathArrowStroke or LinkStroke)).Select(s => s.Clone()));
         var size = LayerSize;
         var session = new SessionData { When = when, Width = size.Width, Height = size.Height };
         foreach (var a in Ink.Strokes.OfType<ArrowStroke>())
             session.Arrows.Add(new ArrowData(a.From.X, a.From.Y, a.To.X, a.To.Y, a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
         foreach (var p in Ink.Strokes.OfType<PatternStroke>())
             session.Patterns.Add(new PatternData(p.Pattern.Name, CandlePatterns.Save(p.Pattern).Values, p.X, p.Top, p.Height, p.DrawingAttributes.Width, p.Kind.ToString()));
+        var ends = new Dictionary<object, LinkEnd>();
         foreach (var h in Ink.Strokes.OfType<ShapeStroke>())
+        {
+            ends[h] = new LinkEnd(LinkEnd.Shape, session.Shapes.Count);
             session.Shapes.Add(new ShapeData(h.Kind, h.From.X, h.From.Y, h.To.X, h.To.Y, h.DrawingAttributes.Color.ToString(), h.DrawingAttributes.Width, h.Number));
+        }
         foreach (var a in Ink.Strokes.OfType<PathArrowStroke>())
             session.PathArrows.Add(new PathData(a.Path.SelectMany(p => new[] { p.X, p.Y }).ToList(), a.DrawingAttributes.Color.ToString(), a.DrawingAttributes.Width));
         foreach (var c in Ink.Strokes.OfType<CandleStroke>())
             session.Candles.Add(new CandleData(c.StylusPoints.SelectMany(p => new[] { p.X, p.Y }).ToList(), c.DrawingAttributes.Width, c.Kind.ToString(), c.Seed));
         foreach (var note in board.Balloons.Where(n => !n.IsNothing))
-            if (DataOf(note) is { } data) session.Notes.Add(data);
+            if (DataOf(note) is { } data)
+            {
+                ends[note] = new LinkEnd(LinkEnd.Note, session.Notes.Count);
+                session.Notes.Add(data);
+            }
+        SaveLinks(session, Ink.Strokes.OfType<LinkStroke>(), ends);
         return session;
     }
 
@@ -179,12 +188,14 @@ public partial class InkWindow
             arrowStroke.PointTo(new BalloonPoint(a.X2 * sx, a.Y2 * sy));
             restored.Add(arrowStroke);
         }
+        var restoredShapes = new List<ShapeStroke>();
         foreach (var h in session.Shapes ?? new())
         {
             var color = ColorConverter.ConvertFromString(h.Color) is Color k ? k : Colors.Red;
             var restoredShape = new ShapeStroke(h.Kind, new Point(h.X1 * sx, h.Y1 * sy), new DrawingAttributes { Color = color, Width = h.Width, Height = h.Width, FitToCurve = false }, h.Number);
             restoredShape.SetEnds(new BalloonPoint(h.X1 * sx, h.Y1 * sy), new BalloonPoint(h.X2 * sx, h.Y2 * sy));
             restored.Add(restoredShape);
+            restoredShapes.Add(restoredShape);
         }
         foreach (var a in session.PathArrows ?? new())
         {
@@ -209,11 +220,17 @@ public partial class InkWindow
             foreach (var s in restored) Ink.Strokes.Add(s);
             board.Drew(restored);
         }
+        var restoredNotes = new List<InkNote?>();
         foreach (var n in session.Notes ?? new())
         {
-            try { RestoreNote(n, sx, sy); }
+            InkNote? back = null;
+            try { back = RestoreNote(n, sx, sy); }
             catch (Exception ex) { Log.Warn($"History: a {n.Kind} was not restored: {ex.Message}"); }
+            restoredNotes.Add(back);
         }
+        var links = new List<Stroke>();
+        RestoreLinks(session, restoredNotes, restoredShapes, links);
+        if (links.Count > 0) board.Drew(links);
         Renumber();
         toolbar.Refresh();
     }

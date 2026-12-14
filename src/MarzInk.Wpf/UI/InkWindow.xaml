@@ -18,6 +18,8 @@
         <!-- The frame around the whole screen while the pen is up, drawn like the area box: the screen reads as already
              selected (his ask, 13 Dec 2026). Never in a copy: copies draw the ink and notes only, over a capture taken
              with this window hidden. -->
+        <!-- The link dot and the line shown while a link is dragged (InkWindow.Links), above the notes. -->
+        <Canvas x:Name="LinkHost" />
         <Grid x:Name="ScreenFrame" IsHitTestVisible="False">
             <Rectangle Stroke="#73000000" StrokeThickness="4" />
             <Rectangle Stroke="#FFF5EFE1" StrokeThickness="2" StrokeDashArray="4 2.5" Margin="1" />

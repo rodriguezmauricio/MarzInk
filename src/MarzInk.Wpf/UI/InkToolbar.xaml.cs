@@ -515,7 +515,16 @@ public partial class InkToolbar : Window
 
     // ---------- Right-click menu: every tool with its key, so the menu also teaches the keys ----------
 
-    private void Bar_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    private static MenuItem KeepOpen(MenuItem item)
+    {
+        item.StaysOpenOnClick = true;
+        return item;
+    }
+
+    private void Bar_ContextMenuOpening(object sender, ContextMenuEventArgs e) =>
+        Bar.ContextMenu = BuildBarMenu(e.OriginalSource as DependencyObject);
+
+    private ContextMenu BuildBarMenu(DependencyObject? source)
     {
         var menu = new ContextMenu { Style = (Style)Resources["BarMenu"], PlacementTarget = Bar };
         MenuItem Item(string header, string key, Action run, bool on = false)
@@ -529,7 +538,7 @@ public partial class InkToolbar : Window
 
         var order = ink.ToolOrder;
         // Right-click on a tool of the bar: it can come off (it stays in More).
-        if (ToolUnder(e.OriginalSource as DependencyObject) is { } under && order.Contains(under))
+        if (ToolUnder(source) is { } under && order.Contains(under))
         {
             Item($"Take {ToolOrder.Name(under)} off the bar", "", () => SetOnBar(under, false)).IsEnabled = order.Length > 1;
             Item("More tools", "", OpenMore);
@@ -540,9 +549,23 @@ public partial class InkToolbar : Window
         Line();
         Item("Copy an area", ink.KeyOf(InkAction.Select), () => ink.SetTool(InkTool.Select), ink.Tool == InkTool.Select);
         Item("Pick a color", ink.KeyOf(InkAction.Pick), () => ink.SetTool(InkTool.Pick), ink.Tool == InkTool.Pick);
-        Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", ink.KeyOf(InkAction.Freeze), () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
-        Item("Use apps", ink.KeyOf(InkAction.UseApps), () => ink.SetPassThrough(true)).IsEnabled = !ink.IsFrozen;
-        Item(ink.DrawingsLocked ? "Edit drawings again" : "Lock drawings (draw over them)", ink.KeyOf(InkAction.Lock), ink.ToggleLock, ink.DrawingsLocked);
+        string FreezeHeader() => ink.IsFrozen ? "Back to live" : "Freeze the screen";
+        string LockHeader() => ink.DrawingsLocked ? "Edit drawings again" : "Lock drawings (draw over them)";
+        var freeze = KeepOpen(Item(FreezeHeader(), ink.KeyOf(InkAction.Freeze), () => ToggleFreezeFromMenu(menu), ink.IsFrozen));
+        var useApps = Item("Use apps", ink.KeyOf(InkAction.UseApps), () => ink.SetPassThrough(true));
+        useApps.IsEnabled = !ink.IsFrozen;
+        freeze.Click += (_, _) =>
+        {
+            freeze.Header = FreezeHeader();
+            freeze.IsChecked = ink.IsFrozen;
+            useApps.IsEnabled = !ink.IsFrozen;
+        };
+        var drawingsLock = KeepOpen(Item(LockHeader(), ink.KeyOf(InkAction.Lock), ink.ToggleLock, ink.DrawingsLocked));
+        drawingsLock.Click += (_, _) =>
+        {
+            drawingsLock.Header = LockHeader();
+            drawingsLock.IsChecked = ink.DrawingsLocked;
+        };
         Line();
         Item("Highlighter", $"{ink.KeyOf(InkAction.Highlighter)} or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
         Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
@@ -570,7 +593,28 @@ public partial class InkToolbar : Window
         Item("Put the bar back to normal", "", ink.ResetBar);
         Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));
         Item("How it works", "", () => HelpWindow.ShowOnce(this));
-        Bar.ContextMenu = menu;
+        return menu;
+    }
+
+    private void ToggleFreezeFromMenu(ContextMenu menu)
+    {
+        if (ink.IsFrozen || !menu.IsOpen)
+        {
+            ink.SetFrozen(!ink.IsFrozen);
+            return;
+        }
+
+        // Hide the popup during the screen capture, then put it back where it was.
+        var position = Bar.PointFromScreen(menu.PointToScreen(new Point()));
+        menu.Visibility = Visibility.Hidden;
+        menu.IsOpen = false;
+        try { ink.SetFrozen(true); }
+        finally { menu.Visibility = Visibility.Visible; }
+
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.RelativePoint;
+        menu.HorizontalOffset = position.X;
+        menu.VerticalOffset = position.Y;
+        menu.IsOpen = true;
     }
 
     public bool Vertical { get; private set; }
@@ -717,38 +761,54 @@ public partial class InkToolbar : Window
     private void Size_Click(object sender, RoutedEventArgs e) => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize));
 
     /// <summary>The candle pen's menu: draw a line, stamp a known pattern or one of his, or save his last line as a pattern.</summary>
-    private void Pattern_Click(object sender, RoutedEventArgs e)
+    private void Pattern_Click(object sender, RoutedEventArgs e) => BuildPatternMenu().IsOpen = true;
+
+    private ContextMenu BuildPatternMenu()
     {
         var menu = new ContextMenu { Style = (Style)Resources["BarMenu"], PlacementTarget = PatternButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        void Item(string header, Action run, bool on = false, bool enabled = true)
+        MenuItem Item(string header, Action run, bool on = false, bool enabled = true)
         {
             var item = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = header, IsChecked = on, IsEnabled = enabled };
             item.Click += (_, _) => run();
             menu.Items.Add(item);
+            return item;
         }
         void Line() => menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
-        Item("Line (drag)", () => ink.SetPattern(null), ink.PatternName == null);
+        var patternItems = new List<(MenuItem Item, string? Name)>();
+        void Pattern(string header, string? name)
+        {
+            var item = KeepOpen(Item(header, () =>
+            {
+                ink.SetPattern(name);
+                foreach (var choice in patternItems)
+                    choice.Item.IsChecked = ink.PatternName == choice.Name;
+            }, ink.PatternName == name));
+            patternItems.Add((item, name));
+        }
+
+        Pattern("Line (drag)", null);
         Line();
-        foreach (var p in CandlePatterns.BuiltIn) Item(p.Name, () => ink.SetPattern(p.Name), ink.PatternName == p.Name);
+        foreach (var p in CandlePatterns.BuiltIn) Pattern(p.Name, p.Name);
         var mine = ink.Host.Settings.InkCandlePatterns.Select(CandlePatterns.Load).Where(p => p != null).ToList();
         if (mine.Count > 0)
         {
             Line();
-            foreach (var p in mine) Item(p!.Name, () => ink.SetPattern(p.Name), ink.PatternName == p.Name);
+            foreach (var p in mine) Pattern(p!.Name, p.Name);
         }
         Line();
         // Moving averages over candle lines: each turns on or off here (periods and colors in Settings).
         foreach (var spec in ink.Host.Settings.InkCandleAverages)
         {
             var avg = spec;
-            Item($"Show {avg.Name}", () =>
+            var item = KeepOpen(Item($"Show {avg.Name}", () =>
             {
                 avg.On = !avg.On;
                 ink.Host.SaveSoon();
                 Averages.Use(ink.Host.Settings.InkCandleAverages);
                 ink.RedrawCandles();
                 SetStatus($"{avg.Name} {(avg.On ? "on" : "off")} (periods and colors in Settings)");
-            }, avg.On);
+            }, avg.On));
+            item.Click += (_, _) => item.IsChecked = avg.On;
         }
         Line();
         Item("Save my last candle line as a pattern", () =>
@@ -759,7 +819,7 @@ public partial class InkToolbar : Window
         });
         Line();
         Item("Tip: right-click a chart for its type, indicators and Adjust line", () => { }, enabled: false);
-        menu.IsOpen = true;
+        return menu;
     }
     // ---------- Open recent: the last copies under the bar ----------
 

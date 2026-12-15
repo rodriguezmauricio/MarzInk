@@ -3,7 +3,7 @@ namespace MarzInk.Core;
 public enum FrameCorner { TopLeft, TopRight, BottomLeft, BottomRight }
 
 /// <summary>Where a frame's caption went. <see cref="Inside"/>: there was no free room, so it covers part of the marked area.</summary>
-public enum CaptionSide { Below, Above, Right, Left, Inside, Center }
+public enum CaptionSide { Below, Above, Right, Left, Inside, Center, Free }
 
 /// <summary>
 /// The pure geometry of Draw on screen's frames: a marked area with an orange line around it and a caption attached to
@@ -131,9 +131,29 @@ public static class Frames
         return (new BalloonRect(Across(widest), Math.Max(Margin, top), widest, tall), CaptionSide.Inside);
     }
 
+    /// <summary>The caption at an offset from the frame, kept inside the screen margins.</summary>
+    public static BalloonRect Free(BalloonRect area, double dx, double dy, double width, double height, double screenWidth, double screenHeight)
+    {
+        width = Math.Min(width, Math.Max(0, screenWidth - 2 * Margin));
+        height = Math.Min(height, Math.Max(0, screenHeight - 2 * Margin));
+        return new BalloonRect(
+            Math.Max(Margin, Math.Min(area.X + dx, screenWidth - Margin - width)),
+            Math.Max(Margin, Math.Min(area.Y + dy, screenHeight - Margin - height)), width, height);
+    }
+
+    /// <summary>A line from the outside edge of the frame to the caption. Touching boxes leave no line.</summary>
+    public static (BalloonPoint Start, BalloonPoint End)? Leader(BalloonRect area, BalloonRect caption)
+    {
+        var outline = new BalloonRect(area.X - Outline, area.Y - Outline, area.Width + 2 * Outline, area.Height + 2 * Outline);
+        if (outline.X <= caption.Right && caption.X <= outline.Right && outline.Y <= caption.Bottom && caption.Y <= outline.Bottom)
+            return null;
+        return Links.Ends(outline, caption, gap: 0);
+    }
+
     /// <summary>
     /// Centers of the number badge (near the left corner) and the cross (near the right one): on the top edge, or on the
-    /// bottom edge when the caption is above. Outside the marked area unless the screen's edge leaves no room.
+    /// bottom edge when the caption is attached above. A free caption does not move the marks. Outside the marked
+    /// area unless the screen's edge leaves no room.
     /// </summary>
     public static (BalloonPoint Badge, BalloonPoint Cross) Marks(BalloonRect area, CaptionSide? caption, double screenWidth, double screenHeight)
     {

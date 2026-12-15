@@ -30,7 +30,9 @@ public sealed record PatternData(string Name, List<double> Values, double X, dou
 /// (X1, Y1) and, when it has a box, the box's size (X2, Y2), with its <see cref="TextLook"/> and pen color (Paper).
 /// </summary>
 public sealed record NoteData(string Kind, double X1, double Y1, double X2, double Y2, string Text, string? TextColor = null,
-    TextPlace Place = TextPlace.Bottom, int Paper = 0, string? Look = null, bool Boxed = false, List<double>? Path = null);
+    TextPlace Place = TextPlace.Bottom, int Paper = 0, string? Look = null, bool Boxed = false, List<double>? Path = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? CapDX = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? CapDY = null);
 
 /// <summary>One path arrow: its points (x, y, x, y...) from the start to the head, its color and line width.</summary>
 public sealed record PathData(List<double> Points, string Color, double Width);

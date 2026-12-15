@@ -7,7 +7,7 @@ using MarzInk.Core;
 namespace MarzInk.UI;
 
 /// <summary>
-/// A frame in Draw on screen: an orange line (or one in the color picked for it) around the thing meant, a number, and a caption attached to one side while
+/// A frame in Draw on screen: an orange line (or one in the color picked for it) around the thing meant, a number, and a caption while
 /// there are words (or they're being typed). Nothing is drawn over the marked area, and presses inside it go to the
 /// pen layer. Only the line, the badge, the caption, the cross and the corner handles take the mouse.
 /// </summary>
@@ -30,6 +30,8 @@ internal sealed class InkFrame : InkNote
     private FormattedText? layout;
     private Point badge;
     private BalloonRect grabbedArea;
+    private BalloonRect? grabbedCaption;
+    private bool grabCaption;
     private FrameCorner? resizing;
     private TextPlace place = TextPlace.Bottom;
 
@@ -54,14 +56,18 @@ internal sealed class InkFrame : InkNote
 
     public CaptionSide? Side { get; private set; }
 
+    /// <summary>The free caption's position relative to the frame's top left.</summary>
+    public Vector? CaptionOffset { get; private set; }
+
     /// <summary>Where the caption is asked to go. Setting it moves the caption at once.</summary>
     public TextPlace Place
     {
         get => place;
         set
         {
-            if (place == value) return;
+            if (place == value && CaptionOffset == null) return;
             place = value;
+            CaptionOffset = null;
             Reposition();
         }
     }
@@ -94,6 +100,12 @@ internal sealed class InkFrame : InkNote
         Reposition();
     }
 
+    public void SetCaptionOffset(double dx, double dy)
+    {
+        CaptionOffset = new Vector(dx, dy);
+        Reposition();
+    }
+
     protected override void TextChanged() => Reposition();
 
     protected override void ToneChanged()
@@ -120,6 +132,14 @@ internal sealed class InkFrame : InkNote
         dc.DrawRectangle(null, Line, line);
         if (Caption is { } c && !(copy && IsEmpty))
         {
+            if (Side == CaptionSide.Free && Frames.Leader(Area, c) is { } leader)
+            {
+                var start = new Point(leader.Start.X, leader.Start.Y);
+                var end = new Point(leader.End.X, leader.End.Y);
+                dc.DrawLine(LineHalo, start, end);
+                dc.DrawLine(CaptionRim, start, end);
+                dc.DrawEllipse(Line.Brush, null, start, 2.5, 2.5);
+            }
             dc.DrawRoundedRectangle(BoxBrush, CaptionRim, new Rect(c.X, c.Y, c.Width, c.Height), 4, 4);
             if (withText && Text.Length > 0) dc.DrawText(layout!, TextOrigin(c));
         }
@@ -138,6 +158,11 @@ internal sealed class InkFrame : InkNote
         {
             var (caption, side) = Frames.Place(Area, size.Width, size.Height,
                 width => Frames.CaptionHeight(Format(Text, width - 2 * Frames.PadX).Height), place);
+            if (CaptionOffset is { } offset)
+            {
+                caption = Frames.Free(Area, offset.X, offset.Y, caption.Width, caption.Height, size.Width, size.Height);
+                side = CaptionSide.Free;
+            }
             Caption = caption;
             Side = side;
             layout = Format(Text, caption.Width - 2 * Frames.PadX);
@@ -196,17 +221,35 @@ internal sealed class InkFrame : InkNote
         return square;
     }
 
-    /// <summary>A press on the line, the badge or the caption moves the frame.</summary>
+    /// <summary>A press on the caption moves it. The line and badge take the whole frame.</summary>
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
-        resizing = null;
+        SelectDragTarget(e.GetPosition(this));
         base.OnMouseLeftButtonDown(e);
     }
 
-    protected override void Grabbed() => grabbedArea = Area;
+    private void SelectDragTarget(Point at)
+    {
+        resizing = null;
+        grabCaption = Caption is { } c && new Rect(c.X, c.Y, c.Width, c.Height).Contains(at);
+    }
+
+    protected override void Grabbed()
+    {
+        grabbedArea = Area;
+        grabbedCaption = resizing == null && grabCaption ? Caption : null;
+    }
 
     protected override void DraggedBy(Vector by)
     {
+        if (grabbedCaption is { } caption)
+        {
+            var bounds = screen();
+            var moved = Frames.Free(grabbedArea, caption.X - grabbedArea.X + by.X, caption.Y - grabbedArea.Y + by.Y,
+                caption.Width, caption.Height, bounds.Width, bounds.Height);
+            SetCaptionOffset(moved.X - grabbedArea.X, moved.Y - grabbedArea.Y);
+            return;
+        }
         if (resizing is not { } corner)
         {
             MoveTo(grabbedArea.X + by.X, grabbedArea.Y + by.Y);

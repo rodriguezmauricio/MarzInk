@@ -37,10 +37,12 @@ public static class Links
     }
 
     /// <summary>Both ends of a link from <paramref name="a"/> to <paramref name="b"/>; null when the boxes overlap (no room for a line).</summary>
-    public static (BalloonPoint Start, BalloonPoint End)? Ends(BalloonRect a, BalloonRect b)
+    public static (BalloonPoint Start, BalloonPoint End)? Ends(BalloonRect a, BalloonRect b) => Ends(a, b, Gap);
+
+    internal static (BalloonPoint Start, BalloonPoint End)? Ends(BalloonRect a, BalloonRect b, double gap)
     {
         if (a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom) return null;
-        return (Exit(a, Center(b)), Exit(b, Center(a)));
+        return (Exit(a, Center(b), gap), Exit(b, Center(a), gap));
     }
 
     /// <summary>

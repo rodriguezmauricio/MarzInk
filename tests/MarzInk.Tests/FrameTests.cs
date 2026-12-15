@@ -14,6 +14,42 @@ public class FrameTests
     private static (BalloonRect Caption, CaptionSide Side) Place(BalloonRect area, double ink = 100) => Frames.Place(area, W, H, Text(ink));
 
     [Theory]
+    [InlineData(120, 45, 620, 345)]
+    [InlineData(-900, 45, Frames.Margin, 345)]
+    [InlineData(2000, 45, W - Frames.Margin - 260, 345)]
+    [InlineData(120, -900, 620, Frames.Margin)]
+    [InlineData(120, 2000, 620, H - Frames.Margin - 80)]
+    public void A_free_caption_stays_inside_the_screen(double dx, double dy, double x, double y) =>
+        Assert.Equal(new BalloonRect(x, y, 260, 80), Frames.Free(Area, dx, dy, 260, 80, W, H));
+
+    [Fact]
+    public void A_free_caption_larger_than_the_screen_fits_inside_the_margins() =>
+        Assert.Equal(new BalloonRect(Frames.Margin, Frames.Margin, W - 2 * Frames.Margin, H - 2 * Frames.Margin),
+            Frames.Free(Area, 120, 45, W + 50, H + 50, W, H));
+
+    [Theory]
+    [InlineData(1000, 360, 904.5, 400, 1000, 400)]
+    [InlineData(140, 360, 495.5, 400, 400, 400)]
+    [InlineData(570, 120, 700, 295.5, 700, 200)]
+    [InlineData(570, 610, 700, 504.5, 700, 610)]
+    public void A_leader_connects_the_facing_edges(double x, double y, double startX, double startY, double endX, double endY)
+    {
+        var ends = Frames.Leader(Area, new BalloonRect(x, y, 260, 80));
+        Assert.Equal((new BalloonPoint(startX, startY), new BalloonPoint(endX, endY)), ends!.Value);
+    }
+
+    [Theory]
+    [InlineData(670, 350)]
+    [InlineData(902, 360)]
+    [InlineData(904.5, 360)]
+    public void A_caption_overlapping_or_touching_the_frame_has_no_leader(double x, double y) =>
+        Assert.Null(Frames.Leader(Area, new BalloonRect(x, y, 260, 80)));
+
+    [Fact]
+    public void A_free_caption_leaves_the_marks_on_the_frame() =>
+        Assert.Equal(Frames.Marks(Area, null, W, H), Frames.Marks(Area, CaptionSide.Free, W, H));
+
+    [Theory]
     [InlineData(100, 200, 400, 500)]
     [InlineData(400, 500, 100, 200)]
     [InlineData(400, 200, 100, 500)]

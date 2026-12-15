@@ -79,7 +79,8 @@ public partial class InkWindow
     /// <summary>One note as data: what history keeps of it, and what an Alt-drag copy is made from.</summary>
     private static NoteData? DataOf(InkNote note) => note switch
     {
-        InkFrame f => new NoteData("Frame", f.Area.X, f.Area.Y, f.Area.Right, f.Area.Bottom, f.Text, f.TextColorHex, f.Place),
+        InkFrame f => new NoteData("Frame", f.Area.X, f.Area.Y, f.Area.Right, f.Area.Bottom, f.Text, f.TextColorHex, f.Place,
+            CapDX: f.CaptionOffset?.X, CapDY: f.CaptionOffset?.Y),
         InkBalloon b => new NoteData("Balloon", b.Tip.X, b.Tip.Y, b.Body.X, b.Body.Y, b.Text, b.TextColorHex,
             Path: b.Path?.SelectMany(p => new[] { p.X, p.Y }).ToList()),
         InkSticky n => new NoteData("Sticky", n.Body.X, n.Body.Y, 0, 0, n.Text, Paper: n.Paper),
@@ -290,6 +291,8 @@ public partial class InkWindow
         }
         note.SetText(n.Text);
         if (n.TextColor != null) note.SetTextColor(n.TextColor);
+        if (note is InkFrame restoredFrame && n.CapDX is { } dx && n.CapDY is { } dy)
+            restoredFrame.SetCaptionOffset(dx * sx, dy * sy);
         return note;
     }
 

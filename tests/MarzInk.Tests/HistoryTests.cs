@@ -43,6 +43,27 @@ public sealed class HistoryTests : IDisposable
     }
 
     [Fact]
+    public void Free_caption_offsets_round_trip_and_old_history_has_no_offset()
+    {
+        var store = new HistoryStore(dir);
+        var e = store.Create(DateTime.Now);
+        var session = Session(e.When);
+        session.Notes.Add(session.Notes[0] with { CapDX = -40.5, CapDY = 150 });
+        HistoryStore.WriteSession(e, session);
+
+        var notes = HistoryStore.ReadSession(e)!.Notes;
+        Assert.Null(notes[0].CapDX);
+        Assert.Null(notes[0].CapDY);
+        Assert.Equal(-40.5, notes[3].CapDX);
+        Assert.Equal(150d, notes[3].CapDY);
+        using var saved = System.Text.Json.JsonDocument.Parse(File.ReadAllText(e.Session));
+        var storedNotes = saved.RootElement.GetProperty("Notes");
+        Assert.False(storedNotes[0].TryGetProperty("CapDX", out _));
+        Assert.False(storedNotes[0].TryGetProperty("CapDY", out _));
+        Assert.Equal(-40.5, storedNotes[3].GetProperty("CapDX").GetDouble());
+    }
+
+    [Fact]
     public void Only_the_newest_ten_stay_newest_first()
     {
         var store = new HistoryStore(dir);

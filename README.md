@@ -11,7 +11,7 @@ Made for screen sharing, teaching, bug reports and design reviews.
 
 ## What it does
 
-- **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready.
+- **Frames** around an area, with a caption placed under, above, beside or inside it. It opens with the frame ready. Drag the caption on its own and a line keeps it connected to the frame. The caption follows when you move the frame.
 - **Pen and highlighter** in six colors (black too), smooth even on a busy PC. Their colors and line size open in a small panel under the bar.
 - **Balloons** (speech bubbles with a tail), **arrows** and **sticky notes** with your words.
 - **Candle pen** (key 4): drag a line and it turns into candlesticks that follow it, each opening where the last closed, with a pullback now and then; green up, red down (your own colors in Settings). Made-up candles to explain an idea, not prices. Moving averages ride over them (EMA 9 and EMA 21 at first; turn each on or off in the same menu, set up to three with length, EMA or SMA and color in Settings). The menu by the colors stamps a named pattern (hammer, doji, engulfing, stars...) with a click, or saves your last candle line as your own pattern (rename it in Settings).
@@ -136,6 +136,17 @@ Needs Windows 10 or 11. Nothing else to install.
 6. Two steps (numbered circles): link 1 to 2 and 2 to 3: a path of arrows.
 7. Copy (Ctrl+C), open it from Recent: the links are back, still following when you move things. Close with Shift+Esc and Ctrl+Z on a fresh layer: same.
 8. With Select (S), the eyedropper, the eraser, Lock (L) or while typing, no dot shows.
+
+## Testing free frame captions on Windows
+
+1. FL1. Draw a frame, type a caption and finish typing. Drag the caption away. The frame stays still and a line connects its border to the caption.
+2. FL2. Drag the frame by its border or number. The caption moves with it. Resize the frame using a corner to check that the handles still work.
+3. FL3. Click the caption and select a caption position in the text strip or with the caption-position shortcut. The caption docks and the line disappears.
+4. FL4. Click the caption without dragging. You can edit its text.
+5. FL5. Drag the caption over the frame. The line disappears. Drag it clear of the frame and the line returns.
+6. FL6. Copy with Ctrl+C and paste the image. Check that the line, halo and frame dot are in the copy.
+7. FL7. Close with Shift+Esc. Open the pen and press Ctrl+Z, or open the draft from Recent. The caption is in the saved position and can still be edited.
+8. FL8. Drag the caption toward each screen edge. Its box stays inside the screen margins.
 
 ## Build from source
 

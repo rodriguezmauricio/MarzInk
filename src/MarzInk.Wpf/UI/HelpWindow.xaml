@@ -33,6 +33,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Text="Right-click the bar for every tool and its key." FontSize="13" Foreground="#FFB5AD96" Margin="0,8,0,0" />
+            <TextBlock Text="Esc goes one step back: out of a tool, then puts the drawing away. Shift+Esc closes." Width="420" HorizontalAlignment="Left" TextWrapping="Wrap" FontSize="13" Foreground="#FFB5AD96" Margin="0,8,0,0" />
         </StackPanel>
     </Border>
 </Window>

@@ -536,16 +536,16 @@ public partial class InkToolbar : Window
             Line();
         }
         foreach (var t in order.Where(t => t is not (InkTool.Pen or InkTool.Highlighter)))
-            Item(ToolOrder.Name(t), $"{ToolOrder.NumberOf(order, t)}", () => ink.SetTool(t), ink.Tool == t);
+            Item(ToolOrder.Name(t), $"{ToolOrder.NumberOf(order, t)}", () => Pick(t), ink.Tool == t);
         Line();
-        Item("Copy an area", ink.KeyOf(InkAction.Select), () => ink.SetTool(InkTool.Select), ink.Tool == InkTool.Select);
-        Item("Pick a color", ink.KeyOf(InkAction.Pick), () => ink.SetTool(InkTool.Pick), ink.Tool == InkTool.Pick);
+        Item("Copy an area", ink.KeyOf(InkAction.Select), () => Pick(InkTool.Select), ink.Tool == InkTool.Select);
+        Item("Pick a color", ink.KeyOf(InkAction.Pick), () => Pick(InkTool.Pick), ink.Tool == InkTool.Pick);
         Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", ink.KeyOf(InkAction.Freeze), () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
         Item("Use apps", ink.KeyOf(InkAction.UseApps), () => ink.SetPassThrough(true)).IsEnabled = !ink.IsFrozen;
         Item(ink.DrawingsLocked ? "Edit drawings again" : "Lock drawings (draw over them)", ink.KeyOf(InkAction.Lock), ink.ToggleLock, ink.DrawingsLocked);
         Line();
-        Item("Highlighter", $"{ink.KeyOf(InkAction.Highlighter)} or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => ink.SetTool(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
-        Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => ink.SetTool(InkTool.Pen), ink.Tool == InkTool.Pen);
+        Item("Highlighter", $"{ink.KeyOf(InkAction.Highlighter)} or {ToolOrder.NumberOf(order, InkTool.Highlighter)}", () => Pick(InkTool.Highlighter), ink.Tool == InkTool.Highlighter);
+        Item("Pen", $"{ink.KeyOf(InkAction.Pen)} or {ToolOrder.NumberOf(order, InkTool.Pen)}", () => Pick(InkTool.Pen), ink.Tool == InkTool.Pen);
         Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
         Item("Next color", "Shift+1 to 6", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
         Item("Swap the two groups", "", SwapGroups);
@@ -595,20 +595,26 @@ public partial class InkToolbar : Window
             button.HorizontalAlignment = vertical ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         placed = false; // place it again: top middle for a row, left middle for a column
     }
-    private void Pen_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pen);
-    private void Highlighter_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Highlighter);
-    private void Select_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Select);
-    private void Balloon_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Balloon);
-    private void Arrow_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Arrow);
-    private void Candles_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Candles);
-    private void Note_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Note);
-    private void Text_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Text);
-    private void Frame_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Frame);
-    private void Circle_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Circle);
-    private void Line_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Line);
-    private void Steps_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Steps);
-    private void PathArrow_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.PathArrow);
-    private void PathBubble_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.PathBubble);
+    private void Pick(InkTool t)
+    {
+        if (EscKey.SameToolBacksOut(ink.Tool, t)) ink.BackToPen();
+        else ink.SetTool(t);
+    }
+
+    private void Pen_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Pen);
+    private void Highlighter_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Highlighter);
+    private void Select_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Select);
+    private void Balloon_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Balloon);
+    private void Arrow_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Arrow);
+    private void Candles_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Candles);
+    private void Note_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Note);
+    private void Text_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Text);
+    private void Frame_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Frame);
+    private void Circle_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Circle);
+    private void Line_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Line);
+    private void Steps_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Steps);
+    private void PathArrow_Click(object sender, RoutedEventArgs e) => Pick(InkTool.PathArrow);
+    private void PathBubble_Click(object sender, RoutedEventArgs e) => Pick(InkTool.PathBubble);
     private void More_Click(object sender, RoutedEventArgs e) => OpenMore();
 
     // ---------- More: every tool, a star puts it on the bar or takes it off ----------
@@ -688,7 +694,7 @@ public partial class InkToolbar : Window
                     }
                     starHit = null;
                     menu.IsOpen = false;
-                    ink.SetTool(t);
+                    Pick(t);
                 };
                 menu.Items.Add(item);
             }
@@ -704,7 +710,7 @@ public partial class InkToolbar : Window
         InkTool.Balloon => "Balloon",
         _ => tool.ToString(),
     };
-    private void Pick_Click(object sender, RoutedEventArgs e) => ink.SetTool(InkTool.Pick);
+    private void Pick_Click(object sender, RoutedEventArgs e) => Pick(InkTool.Pick);
     private void CopyAll_Click(object sender, RoutedEventArgs e) => ink.CopyAndClose(null);
     private void Eraser_Click(object sender, RoutedEventArgs e) => ink.ToggleEraser();
 

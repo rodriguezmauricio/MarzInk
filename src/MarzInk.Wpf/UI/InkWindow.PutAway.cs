@@ -44,7 +44,7 @@ public partial class InkWindow
         if (PassThrough)
         {
             if (shift) Close();
-            else PutAway();
+            else SetPassThrough(false);
             return;
         }
         PressKey(Key.Escape, shift ? ModifierKeys.Shift : ModifierKeys.None);

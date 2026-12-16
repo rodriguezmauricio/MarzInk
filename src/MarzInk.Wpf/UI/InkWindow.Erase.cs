@@ -25,8 +25,8 @@ public partial class InkWindow
     /// <summary>The eraser on, or off again back to the tool in use before it (E or the button).</summary>
     public void ToggleEraser()
     {
-        if (tool == InkTool.Eraser) { SetTool(beforeEraser); return; }
-        beforeEraser = tool is InkTool.Select or InkTool.Pick ? InkTool.Pen : tool;
+        if (tool == InkTool.Eraser) { BackToPen(); return; }
+        beforeEraser = tool;
         SetTool(InkTool.Eraser);
     }
 

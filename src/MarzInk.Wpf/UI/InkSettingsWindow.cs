@@ -270,6 +270,27 @@ internal sealed class InkSettingsWindow : Window
 
         // How the bar and the layer open.
         stack.Children.Add(Heading("The bar"));
+        var presetRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var presetButton = Small(host.Settings.InkBarPreset ?? "Choose...", (_, _) => { });
+        presetButton.MinWidth = 110;
+        DockPanel.SetDock(presetButton, Dock.Right);
+        presetButton.Click += (_, _) =>
+        {
+            var menu = ink.Toolbar.PresetPicker(presetButton);
+            presetButton.ContextMenu = menu;
+            menu.IsOpen = true;
+        };
+        presetRow.Children.Add(presetButton);
+        presetRow.Children.Add(new TextBlock { Text = "Bar preset", FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
+        stack.Children.Add(presetRow);
+        CheckBox? snapCheck = null;
+        void PresetChanged()
+        {
+            presetButton.Content = host.Settings.InkBarPreset ?? "Choose...";
+            if (snapCheck != null) snapCheck.IsChecked = host.Settings.InkHoldToSnap;
+        }
+        ink.Toolbar.BarChanged += PresetChanged;
+        Closed += (_, _) => ink.Toolbar.BarChanged -= PresetChanged;
         stack.Children.Add(Check("Open the bar where I left it", host.Settings.InkBarRemember == true, on =>
         {
             host.Settings.InkBarRemember = on;
@@ -285,11 +306,12 @@ internal sealed class InkSettingsWindow : Window
             host.SaveSoon();
             ink.Toolbar.ApplyLabels();
         }));
-        stack.Children.Add(Check("Hold the pen still to snap a rough line, circle or arrow clean", host.Settings.InkHoldToSnap, on =>
+        snapCheck = Check("Hold the pen still to snap a rough line, circle or arrow clean", host.Settings.InkHoldToSnap, on =>
         {
             host.Settings.InkHoldToSnap = on;
             host.SaveSoon();
-        }));
+        });
+        stack.Children.Add(snapCheck);
         stack.Children.Add(Check("Show recent drawings when it opens", host.Settings.InkShowRecent, on =>
         {
             host.Settings.InkShowRecent = on;
@@ -316,7 +338,9 @@ internal sealed class InkSettingsWindow : Window
         var card = new Border
         {
             Margin = new Thickness(40, 24, 40, 64), CornerRadius = new CornerRadius(26), Background = new SolidColorBrush(Color.FromArgb(0xF5, 0x1C, 0x1E, 0x22)),
-            BorderBrush = Theme.Rim, BorderThickness = new Thickness(1), Child = stack,
+            BorderBrush = Theme.Rim, BorderThickness = new Thickness(1),
+            Child = new ScrollViewer { Content = stack, MaxHeight = Math.Max(240, SystemParameters.WorkArea.Height - 160),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
             Effect = new DropShadowEffect { BlurRadius = 80, ShadowDepth = 30, Direction = 270, Opacity = 0.65, Color = Colors.Black },
         };
         card.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource is Border or StackPanel or TextBlock) DragMove(); };

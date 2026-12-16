@@ -41,11 +41,23 @@ public sealed class InkSettings
     public List<string>? InkToolsInMore { get; set; }
 
     /// <summary>The settings of someone who never ran MarzInk: a short bar of favorites, the rest in More.</summary>
-    public static InkSettings NewUser() => Sanitize(new InkSettings
+    public static InkSettings NewUser()
     {
-        InkToolOrder = ToolOrder.Names(ToolOrder.NewUserBar, ToolOrder.NewUserFirst),
-        InkToolsInMore = ToolOrder.Names(ToolOrder.Catalog.Except(ToolOrder.NewUserBar)),
-    });
+        var s = new InkSettings();
+        BarPresets.Apply(BarPresets.Essential, s);
+        // Essential is the starting layout, but the first-open choice is still unanswered.
+        s.InkBarPreset = null;
+        return Sanitize(s);
+    }
+
+    /// <summary>Null until a bar is chosen; Custom after a chosen bar is edited by hand.</summary>
+    public string? InkBarPreset { get; set; }
+
+    /// <summary>Visible extras by name; null preserves every extra on an existing user's bar.</summary>
+    public List<string>? InkBarExtras { get; set; }
+
+    /// <summary>Visible color slots, not replacements for InkColors; null shows all six.</summary>
+    public List<int>? InkBarColors { get; set; }
 
     /// <summary>Open the bar where it was last left: true yes, false no, null not asked yet (asked the first time it is moved).</summary>
     public bool? InkBarRemember { get; set; }
@@ -129,6 +141,9 @@ public sealed class InkSettings
         s.InkToolOrder = ToolOrder.Names(order, first);
         s.InkToolsInMore = ToolOrder.Names(more);
         s.InkColors = ScreenInk.ValidColors(s.InkColors).ToList();
+        s.InkBarColors = s.InkBarColors?.Where(i => i >= 0 && i < ScreenInk.DefaultColors.Length).Distinct().ToList();
+        s.InkBarExtras = s.InkBarExtras?.Where(n => Enum.TryParse<BarExtra>(n, true, out var e) && Enum.IsDefined(e))
+            .Select(n => Enum.Parse<BarExtra>(n, true).ToString()).Distinct().ToList();
         s.InkCandleUp = ScreenInk.IsHex(s.InkCandleUp) ? s.InkCandleUp.Trim().ToUpperInvariant() : Candles.DefaultUp;
         s.InkCandlePatterns = (s.InkCandlePatterns ?? new()).Where(p => CandlePatterns.Load(p) != null).Take(50).ToList();
         s.InkCandleDown = ScreenInk.IsHex(s.InkCandleDown) ? s.InkCandleDown.Trim().ToUpperInvariant() : Candles.DefaultDown;

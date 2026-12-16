@@ -61,6 +61,7 @@
         </Style>
         <!-- The right-click menu: graphite glass like the bar, cream words, the key on the right in the t4 color. -->
         <Style x:Key="BarMenu" TargetType="ContextMenu">
+            <Setter Property="MaxHeight" Value="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}" />
             <Setter Property="OverridesDefaultStyle" Value="True" />
             <Setter Property="HasDropShadow" Value="False" />
             <Setter Property="FontFamily" Value="{x:Static ui:InkFonts.Menu}" />
@@ -78,7 +79,9 @@
                             <Border.Effect>
                                 <DropShadowEffect BlurRadius="30" ShadowDepth="10" Direction="270" Opacity="0.5" Color="#FF000000" />
                             </Border.Effect>
-                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            </ScrollViewer>
                         </Border>
                     </ControlTemplate>
                 </Setter.Value>
@@ -91,6 +94,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
+                        <Grid>
                         <Border x:Name="Row" Height="34" Padding="12,0" CornerRadius="10" Background="Transparent">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -102,6 +106,13 @@
                                            Margin="24,0,0,0" VerticalAlignment="Center" />
                             </Grid>
                         </Border>
+                        <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                               AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                            <Border Padding="6" CornerRadius="14" Background="#F51C1E22" BorderBrush="#33D2DCEB" BorderThickness="1">
+                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            </Border>
+                        </Popup>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
                                 <Setter TargetName="Row" Property="Background" Value="#14E9E1CF" />
@@ -240,6 +251,7 @@
                     </StackPanel>
                 </Border>
                 <!-- More: every tool that is not on the bar (only favorites sit on it). Lit when the tool in use is one of them. -->
+                <Border x:Name="ColorWell" Style="{StaticResource QuietWell}" Visibility="Collapsed" />
                 <Border x:Name="MoreWell" Style="{StaticResource QuietWell}">
                     <Button x:Name="MoreButton" Style="{StaticResource InkButton}" Click="More_Click">
                         <ui:InkGlyph Icon="More" />
@@ -352,6 +364,13 @@
             </StackPanel>
         </Border>
         <!-- Asked once, the first time the bar is moved: open it there next time? -->
+        <Border x:Name="PresetPanel" HorizontalAlignment="Center" Margin="0,8,0,0" CornerRadius="14" Background="#EB1C1E22"
+                BorderBrush="#33D2DCEB" BorderThickness="1" Padding="12,6" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Text="Pick a bar" Foreground="#FFD4CDB9" FontSize="12.5" Margin="4,0,0,4" />
+                <WrapPanel x:Name="PresetChoices" MaxWidth="480" />
+            </StackPanel>
+        </Border>
         <Border x:Name="AskPanel" HorizontalAlignment="Center" Margin="0,8,0,0" CornerRadius="14" Background="#EB1C1E22"
                 BorderBrush="#33D2DCEB" BorderThickness="1" Padding="14,6,6,6" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal">

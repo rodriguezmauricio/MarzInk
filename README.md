@@ -174,6 +174,16 @@ An isolated native WPF probe also checked the five visible button counts, both o
 Custom after starring, hidden actions, rendered submenus, the open preset picker in Settings and More, folding,
 legacy settings, and Keep mine across openings. Physical mouse and keyboard checks remain manual.
 
+## Testing Record the screen on Windows
+
+Record the screen opens the Windows Snipping Tool recorder (screen and microphone, no editing); MarzInk has no recorder of its own.
+
+- RS1 Right-click the bar > Record the screen: the Snipping Tool recorder opens; drag an area, turn the microphone on in its bar, record, stop. The video is saved by the Snipping Tool.
+- RS2 Same from More > Screen and fixes > Record the screen.
+- RS3 With a drawing on screen: the drawing stays visible (Use apps) and is in the video; the pen shortcut brings the pen back to draw while recording.
+- RS4 Frozen screen: Record the screen goes back to live first.
+- RS5 If the Snipping Tool is too old to record, the bar says to update it or press Win+Shift+R.
+
 ## Build from source
 
 ```

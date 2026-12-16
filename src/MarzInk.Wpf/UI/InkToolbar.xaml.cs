@@ -729,6 +729,7 @@ public partial class InkToolbar : Window
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
         Item("Copy all and close", "Ctrl+C", () => ink.CopyAndClose(null));
         Item("Save, copy and close", "Ctrl+Enter", () => ink.CopyAndClose(null, save: true, thenClose: true));
+        Item("Record the screen", "Win+Shift+R", ink.RecordScreen).ToolTip = "Opens the Windows screen recorder: screen and microphone";
         var recent = ink.RecentCopies();
         if (recent.Count > 0)
         {
@@ -906,6 +907,7 @@ public partial class InkToolbar : Window
         Item("Clear all", "Shift+Delete", ink.ClearInk);
         Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
+        Item("Record the screen", "Win+Shift+R", ink.RecordScreen);
         Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));
     }
 

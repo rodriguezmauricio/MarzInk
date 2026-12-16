@@ -144,9 +144,9 @@ public class ToolOrderTests
     {
         var s = InkSettings.NewUser();
         var (order, first, more) = ToolOrder.Arrange(s.InkToolOrder, s.InkToolsInMore);
-        Assert.Equal(ToolOrder.NewUserBar, order);
+        Assert.Equal(BarPresets.Essential.Tools, order);
         Assert.Equal(4, first);
-        Assert.Equal(new[] { InkTool.PathArrow, InkTool.Candles, InkTool.Line, InkTool.PathBubble, InkTool.Steps, InkTool.Note }, more);
+        Assert.Equal(ToolOrder.Catalog.Except(BarPresets.Essential.Tools), more);
         Assert.Equal(ToolOrder.Catalog.Length, order.Length + more.Length);
     }
 
@@ -157,7 +157,7 @@ public class ToolOrderTests
         try
         {
             var s = new SettingsStore(dir).Load();
-            Assert.Equal(ToolOrder.NewUserBar, ToolOrder.Arrange(s.InkToolOrder, s.InkToolsInMore).Order);
+            Assert.Equal(BarPresets.Essential.Tools, ToolOrder.Arrange(s.InkToolOrder, s.InkToolsInMore).Order);
             new SettingsStore(dir).Save(s);
             var back = new SettingsStore(dir).Load();
             Assert.Equal(s.InkToolOrder, back.InkToolOrder);

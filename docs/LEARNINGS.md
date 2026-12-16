@@ -1,1 +1,3 @@
 - [2026-12-16] [Codex] InkWindow.done tracks the copy/capture flow, not whether WPF has closed: Esc regression probes must observe the Closed event.
+- [2026-12-16] [Codex] A new user's Essential layout keeps InkBarPreset null until the first-open question is answered: this provides the short default bar without skipping Pick a bar, while old JSON keeps null extras and colors for its existing layout.
+- [2026-12-16] [Codex] The toolbar's custom MenuItem template needs PART_Popup for submenus, and the longer More menu and Settings card need scrolling: otherwise preset and hidden-action choices can exist in code while being unreachable on the laptop.

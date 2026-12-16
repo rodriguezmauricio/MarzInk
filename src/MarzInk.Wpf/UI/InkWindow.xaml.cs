@@ -218,7 +218,9 @@ public partial class InkWindow : Window
     private (InkTool[] Order, int First, InkTool[] More) Bar => MarzInk.Core.ToolOrder.Arrange(manager.Settings.InkToolOrder, manager.Settings.InkToolsInMore);
 
     /// <summary>A new order dragged on the bar (the first <paramref name="first"/> tools in the first group), kept for next time (not in the self-test).</summary>
-    public void SetToolOrder(IReadOnlyList<InkTool> order, int first)
+    public void SetToolOrder(IReadOnlyList<InkTool> order, int first) => SetToolOrder(order, first, fromPreset: false);
+
+    internal void SetToolOrder(IReadOnlyList<InkTool> order, int first, bool fromPreset)
     {
         var more = MarzInk.Core.ToolOrder.Names(MarzInk.Core.ToolOrder.Catalog.Where(t => !order.Contains(t)));
         var (safe, split, inMore) = MarzInk.Core.ToolOrder.Arrange(MarzInk.Core.ToolOrder.Names(order, first), more);
@@ -228,9 +230,12 @@ public partial class InkWindow : Window
         {
             manager.Settings.InkToolOrder = names;
             manager.Settings.InkToolsInMore = MarzInk.Core.ToolOrder.Names(inMore);
+            if (!fromPreset && manager.Settings.InkBarPreset != null) manager.Settings.InkBarPreset = BarPresets.Custom;
             manager.SaveSoon();
         }
         toolbar.ArrangeTools();
+        toolbar.Refresh();
+        toolbar.NotifyBarChanged();
     }
 
     /// <summary>Turns the toolbar between a row and a column, keeps the choice, and puts it back at its home spot.</summary>

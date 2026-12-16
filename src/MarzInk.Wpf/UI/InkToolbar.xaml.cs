@@ -21,6 +21,21 @@ public partial class InkToolbar : Window
     private readonly List<Ellipse> swatches = new();
     private readonly DispatcherTimer statusTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private bool placed;
+    private bool askedPresetThisTime;
+    internal event Action? BarChanged;
+    internal void NotifyBarChanged() => BarChanged?.Invoke();
+    private bool CompactBar => ink.Host.Settings.InkBarExtras != null || ink.Host.Settings.InkBarColors != null;
+
+    private bool Shows(BarExtra extra) => ink.Host.Settings.InkBarExtras == null ||
+        ink.Host.Settings.InkBarExtras.Contains(extra.ToString(), StringComparer.OrdinalIgnoreCase);
+
+    private IEnumerable<(Button Button, BarExtra Extra)> ExtraButtons() => new[]
+    {
+        (SelectButton, BarExtra.Select), (PickButton, BarExtra.Pick), (ModeButton, BarExtra.Freeze),
+        (AppsButton, BarExtra.UseApps), (LockButton, BarExtra.Lock), (EraserButton, BarExtra.Eraser),
+        (RedoButton, BarExtra.Redo), (ClearButton, BarExtra.Clear), (SizeButton, BarExtra.Size),
+        (SaveButton, BarExtra.Save), (SettingsButton, BarExtra.Settings),
+    };
 
     public InkToolbar(InkWindow ink)
     {
@@ -66,7 +81,7 @@ public partial class InkToolbar : Window
     /// only tells something, so a press on it draws.</summary>
     private IEnumerable<RoundBox> SolidBoxes()
     {
-        foreach (var box in new[] { Bar, PenPanel, RecentPanel, AskPanel })
+        foreach (var box in new[] { Bar, PenPanel, RecentPanel, AskPanel, PresetPanel })
         {
             if (box.Visibility != Visibility.Visible || box.ActualWidth <= 0) continue;
             var r = box.TransformToAncestor(this).TransformBounds(new Rect(box.RenderSize));
@@ -85,6 +100,13 @@ public partial class InkToolbar : Window
             var dot = new Ellipse { Width = 16, Height = 16, StrokeThickness = 2, Fill = (Brush)new BrushConverter().ConvertFromString(ScreenInk.Colors[i])! };
             var button = new Button { Style = (Style)Resources["InkButton"], Content = dot, Width = 28, ToolTip = $"Color {i + 1} (Shift+{i + 1})" };
             button.Click += (_, _) => ink.SetColor(index);
+            button.ContextMenuOpening += (_, _) =>
+            {
+                var menu = new ContextMenu { Style = (Style)Resources["BarMenu"] };
+                AddColors(menu.Items);
+                button.ContextMenu = menu;
+            };
+            button.ContextMenu = new ContextMenu();
             swatches.Add(dot);
             Swatches.Children.Add(button);
         }
@@ -105,6 +127,11 @@ public partial class InkToolbar : Window
         FadeWhileDrawing(false, at: TimeSpan.Zero); // never shown again still faded out
         screenRect = new RectI(screen.X, screen.Y, screen.Width, screen.Height);
         Show();
+        if (!askedPresetThisTime && ink.Host.Settings.InkBarPreset == null)
+        {
+            askedPresetThisTime = true;
+            ShowPresetChoice();
+        }
         if (placed) return;
         placed = true;
         UpdateLayout();
@@ -170,6 +197,134 @@ public partial class InkToolbar : Window
     private void AskLater_Click(object sender, RoutedEventArgs e) => Answer(null);
     private void AskNever_Click(object sender, RoutedEventArgs e) => Answer(false);
 
+    private void ShowPresetChoice()
+    {
+        PresetChoices.Children.Clear();
+        void Choice(string name, Action run)
+        {
+            var button = new Button { Style = (Style)Resources["InkButton"], Width = double.NaN, Height = 30,
+                Content = new TextBlock { Text = name, Margin = new Thickness(8, 0, 8, 0) } };
+            button.Click += (_, _) => { PresetPanel.Visibility = Visibility.Collapsed; run(); };
+            PresetChoices.Children.Add(button);
+        }
+        foreach (var preset in BarPresets.All) Choice(preset.Name, () => ApplyPreset(preset));
+        Choice("Keep mine", () =>
+        {
+            ink.Host.Settings.InkBarPreset = BarPresets.Custom;
+            ink.Host.SaveSoon();
+            NotifyBarChanged();
+        });
+        Choice("Later", () => { });
+        PresetPanel.Visibility = Visibility.Visible;
+    }
+
+    internal void ApplyPreset(BarPreset preset)
+    {
+        BarPresets.Apply(preset, ink.Host.Settings);
+        ink.SetToolOrder(preset.Tools, preset.First, fromPreset: true);
+        ApplyLabels();
+        if (preset.PenSize is { } size) ink.SetPenSize(size);
+        ink.ColorsChanged();
+        PresetPanel.Visibility = Visibility.Collapsed;
+        ink.Host.SaveSoon();
+        Refresh();
+        NotifyBarChanged();
+    }
+
+    /// <summary>A shared submenu for the bar and Settings; changing it keeps the menu open for comparison.</summary>
+    internal MenuItem PresetMenu()
+    {
+        var root = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = "Bar preset", InputGestureText = "\u25B8" };
+        FillPresetChoices(root.Items);
+        return root;
+    }
+
+    internal ContextMenu PresetPicker(UIElement target)
+    {
+        var menu = new ContextMenu { Style = (Style)Resources["BarMenu"], PlacementTarget = target,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        FillPresetChoices(menu.Items);
+        return menu;
+    }
+
+    private void FillPresetChoices(ItemCollection items)
+    {
+        void Mark()
+        {
+            foreach (MenuItem item in items)
+                item.IsChecked = string.Equals(item.Header as string, ink.Host.Settings.InkBarPreset, StringComparison.OrdinalIgnoreCase);
+        }
+        foreach (var preset in BarPresets.All)
+        {
+            var item = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = preset.Name, StaysOpenOnClick = true };
+            item.Click += (_, e) => { e.Handled = true; ApplyPreset(preset); Mark(); };
+            items.Add(item);
+        }
+        items.Add(new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = BarPresets.Custom, IsEnabled = false });
+        Mark();
+    }
+
+    private void AddColors(ItemCollection items)
+    {
+        for (int i = 0; i < ScreenInk.Colors.Length; i++)
+        {
+            int index = i;
+            var item = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = $"Color {i + 1}",
+                InputGestureText = $"Shift+{i + 1}", IsChecked = i == ActiveColor,
+                Icon = new Ellipse { Width = 14, Height = 14, Fill = (Brush)new BrushConverter().ConvertFromString(ScreenInk.Colors[i])! } };
+            // The custom menu face shows text, so retain the color name even without an icon.
+            item.Header = $"Color {i + 1}  {ScreenInk.Colors[i]}";
+            item.Click += (_, _) => ink.SetColor(index);
+            items.Add(item);
+        }
+    }
+
+    private int ActiveColor => ink.Tool is InkTool.Frame or InkTool.Balloon or InkTool.PathBubble ? ink.TextTone - 1 : ink.ColorIndex;
+
+    private void ApplyBarLayout()
+    {
+        bool compact = CompactBar;
+        if (compact && Swatches.Parent == PenOptions)
+        {
+            PenOptions.Children.Remove(Swatches);
+            ColorWell.Child = Swatches;
+        }
+        else if (!compact && Swatches.Parent == ColorWell)
+        {
+            ColorWell.Child = null;
+            PenOptions.Children.Insert(0, Swatches);
+        }
+        // Presets place More beside Close, as in the approved reference; a folded bar still needs More in its row.
+        var target = compact && !ink.Host.Settings.InkBarCollapsed ? FinishTools : Tools;
+        if (MoreWell.Parent != target)
+        {
+            ((Panel)MoreWell.Parent).Children.Remove(MoreWell);
+            target.Children.Insert(target == FinishTools ? FinishTools.Children.IndexOf(CloseButton) : Tools.Children.IndexOf(ScreenWell), MoreWell);
+        }
+        int saveAt = FinishTools.Children.IndexOf(SaveButton), copyAt = FinishTools.Children.IndexOf(CopyAllButton);
+        if (compact ? saveAt < copyAt : saveAt > copyAt)
+        {
+            FinishTools.Children.Remove(SaveButton);
+            copyAt = FinishTools.Children.IndexOf(CopyAllButton);
+            FinishTools.Children.Insert(compact ? copyAt + 1 : copyAt, SaveButton);
+        }
+        var slots = ink.Host.Settings.InkBarColors ?? Enumerable.Range(0, swatches.Count).ToList();
+        var visible = slots.Where(i => i >= 0 && i < swatches.Count).Distinct().ToList();
+        if (ActiveColor >= 0 && ActiveColor < swatches.Count && !visible.Contains(ActiveColor)) visible.Add(ActiveColor);
+        var buttons = swatches.Select(d => (Button)d.Parent).ToArray();
+        var ordered = visible.Concat(Enumerable.Range(0, swatches.Count).Except(visible)).Select(i => buttons[i]).ToArray();
+        if (!Swatches.Children.OfType<Button>().SequenceEqual(ordered))
+        {
+            Swatches.Children.Clear();
+            foreach (var button in ordered) Swatches.Children.Add(button);
+        }
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            buttons[i].Visibility = visible.Contains(i) ? Visibility.Visible : Visibility.Collapsed;
+            buttons[i].Height = compact && ink.Host.Settings.InkBarLabels ? 48 : 36;
+        }
+    }
+
     // ---------- Folded: only the grip, the fold button and the tool in use ----------
 
     private void Collapse_Click(object sender, RoutedEventArgs e)
@@ -195,6 +350,12 @@ public partial class InkToolbar : Window
         // A group with none of its tools showing (folded on a tool of the other group, or on a screen tool) goes too.
         DrawWell.Visibility = DrawTools.Children.OfType<UIElement>().Any(b => b.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
         ShapeWell.Visibility = ShapeTools.Children.OfType<UIElement>().Any(b => b.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var (button, extra) in ExtraButtons())
+            if (extra != BarExtra.Size) button.Visibility = !folded && Shows(extra) ? Visibility.Visible : Visibility.Collapsed;
+        ScreenWell.Visibility = !folded && ScreenTools.Children.OfType<UIElement>().Any(b => b.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+        FixWell.Visibility = !folded && FixTools.Children.OfType<UIElement>().Any(b => b.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+        ColorWell.Visibility = !folded && CompactBar ? Visibility.Visible : Visibility.Collapsed;
+        CollapseButton.Visibility = !CompactBar || folded ? Visibility.Visible : Visibility.Collapsed;
         if (folded) PenPanel.Visibility = Visibility.Collapsed;
     }
 
@@ -203,6 +364,7 @@ public partial class InkToolbar : Window
     /// <summary>Redraws which tool, color, size and mode are on: an orange tint behind, the icon in ember.</summary>
     public void Refresh()
     {
+        ApplyBarLayout();
         On(PenButton, ink.Tool == InkTool.Pen);
         On(HighlighterButton, ink.Tool == InkTool.Highlighter);
         On(SelectButton, ink.Tool == InkTool.Select);
@@ -223,7 +385,7 @@ public partial class InkToolbar : Window
         EraserButton.ToolTip = $"Eraser ({ink.KeyOf(InkAction.Eraser)}): sweep over a line to take it, Undo brings it back";
         // Frames and balloons have a color of their own (C); the ink tools share the pen's.
         bool notes = ink.Tool is InkTool.Frame or InkTool.Balloon or InkTool.PathBubble;
-        int lit = notes ? ink.TextTone - 1 : ink.ColorIndex;
+        int lit = ActiveColor;
         for (int i = 0; i < swatches.Count; i++)
             swatches[i].Stroke = i == lit ? Theme.Cream : ScreenInk.IsDark(ScreenInk.Colors[i]) ? DarkRing : Theme.Quiet;
         // The highlighter's band shows the color it will paint, so it never reads as the pen.
@@ -231,10 +393,13 @@ public partial class InkToolbar : Window
         // Colors (and the line size, for what draws a line) open in the panel under the bar, so the bar never changes length.
         PenPanel.Visibility = ink.Tool is InkTool.Pen or InkTool.Highlighter or InkTool.Arrow or InkTool.Candles or InkTool.Frame or InkTool.Balloon or InkTool.Text
             or InkTool.Circle or InkTool.Line or InkTool.Steps or InkTool.PathArrow or InkTool.PathBubble ? Visibility.Visible : Visibility.Collapsed;
-        SizeButton.Visibility = SizeDivider.Visibility = notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
+        SizeButton.Visibility = SizeDivider.Visibility = !Shows(BarExtra.Size) || notes || ink.Tool == InkTool.Text ? Visibility.Collapsed : Visibility.Visible;
+        if (CompactBar) SizeDivider.Visibility = Visibility.Collapsed;
         SizeGlyph.Icon = $"Size{ink.PenSize}";
         PatternButton.Visibility = PatternDivider.Visibility = ink.Tool == InkTool.Candles ? Visibility.Visible : Visibility.Collapsed;
         PatternText.Text = ink.PatternName == null ? "Line  \u25BE" : $"{ink.PatternName}  \u25BE";
+        if (CompactBar && SizeButton.Visibility != Visibility.Visible && PatternButton.Visibility != Visibility.Visible)
+            PenPanel.Visibility = Visibility.Collapsed;
         SizeButton.ToolTip = $"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()} ({ink.KeyOf(InkAction.LineSize)})";
         On(ModeButton, ink.IsFrozen);
         ModeButton.ToolTip = ink.IsFrozen ? $"Back to live ({ink.KeyOf(InkAction.Freeze)})" : $"Freeze ({ink.KeyOf(InkAction.Freeze)})";
@@ -276,6 +441,7 @@ public partial class InkToolbar : Window
         Dress(AppsButton, "Apps");
         Dress(LockButton, "Lock");
         Dress(UndoButton, "Undo");
+        Dress(EraserButton, "Eraser");
         Dress(RedoButton, "Redo");
         Dress(ClearButton, "Clear");
         Dress(SaveButton, "Save");
@@ -318,9 +484,11 @@ public partial class InkToolbar : Window
         bool words = ink.Host.Settings.InkBarLabels;
         foreach (var (button, glyph, word, number) in faces)
         {
+            // The old bar's eraser had no word and kept the small square button.
+            bool buttonWords = words && (button != EraserButton || CompactBar);
             bool small = button == SettingsButton || button == CloseButton;
-            button.Width = button == CopyAllButton ? (words ? 56 : 48) : small ? 30 : words ? 46 : 36;
-            button.Height = words ? 48 : 36;
+            button.Width = button == CopyAllButton ? (words ? 56 : 48) : small ? 30 : buttonWords ? 46 : 36;
+            button.Height = buttonWords ? 48 : 36;
             // The button's template centres its content at its own size, so the face must be as big as the button:
             // otherwise the icon, the word and the number all pile up in the middle.
             if (glyph.Parent is Grid face)
@@ -329,9 +497,9 @@ public partial class InkToolbar : Window
                 face.Height = button.Height;
             }
             glyph.HorizontalAlignment = HorizontalAlignment.Center;
-            glyph.VerticalAlignment = words && word != null ? VerticalAlignment.Top : VerticalAlignment.Center;
-            glyph.Margin = words && word != null ? new Thickness(0, 8, 0, 0) : new Thickness(0);
-            if (word != null) word.Visibility = words ? Visibility.Visible : Visibility.Collapsed;
+            glyph.VerticalAlignment = buttonWords && word != null ? VerticalAlignment.Top : VerticalAlignment.Center;
+            glyph.Margin = buttonWords && word != null ? new Thickness(0, 8, 0, 0) : new Thickness(0);
+            if (word != null) word.Visibility = buttonWords ? Visibility.Visible : Visibility.Collapsed;
             if (number != null)
             {
                 number.HorizontalAlignment = HorizontalAlignment.Right;
@@ -549,6 +717,13 @@ public partial class InkToolbar : Window
         Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
         Item("Next color", "Shift+1 to 6", () => ink.SetColor((ink.ColorIndex + 1) % ScreenInk.Colors.Length));
         Item("Swap the two groups", "", SwapGroups);
+        var colors = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = "Colors", InputGestureText = "\u25B8" };
+        AddColors(colors.Items);
+        menu.Items.Add(colors);
+        Item("Eraser", ink.KeyOf(InkAction.Eraser), ink.ToggleEraser, ink.Tool == InkTool.Eraser);
+        Item("Undo", "Ctrl+Z", ink.Undo);
+        Item("Redo", "Ctrl+Y / Ctrl+Shift+Z", ink.Redo);
+        Item("Clear all", "Shift+Delete", ink.ClearInk);
         Line();
         Item(Vertical ? "Bar at the top" : "Bar on the left", "", ink.ToggleVertical);
         Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
@@ -568,6 +743,7 @@ public partial class InkToolbar : Window
         Line();
         Item(ink.Host.Settings.InkBarCollapsed ? "Open the bar" : "Fold the bar", "", () => Collapse_Click(this, new RoutedEventArgs()));
         Item("Put the bar back to normal", "", ink.ResetBar);
+        menu.Items.Add(PresetMenu());
         Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));
         Item("How it works", "", () => HelpWindow.ShowOnce(this));
         Bar.ContextMenu = menu;
@@ -586,7 +762,7 @@ public partial class InkToolbar : Window
         Grip.Height = vertical ? 22 : double.NaN;
         Grip.LayoutTransform = vertical ? new RotateTransform(90) : Transform.Identity;
         // The groups' gaps turn with the bar: 6 between wells, 10 before the finish buttons.
-        foreach (var well in new[] { DrawWell, ShapeWell, MoreWell, ScreenWell, FixWell }) well.Margin = vertical ? new Thickness(0, 6, 0, 0) : new Thickness(6, 0, 0, 0);
+        foreach (var well in new[] { DrawWell, ShapeWell, MoreWell, ColorWell, ScreenWell, FixWell }) well.Margin = vertical ? new Thickness(0, 6, 0, 0) : new Thickness(6, 0, 0, 0);
         FinishTools.Margin = vertical ? new Thickness(0, 10, 0, 0) : new Thickness(10, 0, 0, 0);
         CopyAllButton.Margin = vertical ? new Thickness(0, 2, 0, 0) : new Thickness(2, 0, 0, 0);
         SettingsButton.Margin = vertical ? new Thickness(0, 8, 0, 0) : new Thickness(8, 0, 0, 0);
@@ -701,6 +877,36 @@ public partial class InkToolbar : Window
         }
         menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
         menu.Items.Add(new MenuItem { Style = (Style)Resources["MoreMenuHead"], Header = "Star = on the bar, with a number key. Click a name to use it." });
+        AddScreenAndFixes(menu);
+        var colors = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = "Colors", InputGestureText = "\u25B8" };
+        AddColors(colors.Items);
+        menu.Items.Add(colors);
+        menu.Items.Add(PresetMenu());
+    }
+
+    private void AddScreenAndFixes(ContextMenu menu)
+    {
+        menu.Items.Add(new Separator { Style = (Style)Resources["BarMenuLine"] });
+        menu.Items.Add(new MenuItem { Style = (Style)Resources["MoreMenuHead"], Header = "Screen and fixes" });
+        void Item(string name, string key, Action run, bool on = false, bool enabled = true)
+        {
+            var item = new MenuItem { Style = (Style)Resources["BarMenuItem"], Header = name, InputGestureText = key, IsChecked = on, IsEnabled = enabled };
+            item.Click += (_, _) => run();
+            menu.Items.Add(item);
+        }
+        // All extras remain reachable here, including when their well is hidden or the bar is folded.
+        Item("Copy an area", ink.KeyOf(InkAction.Select), () => Pick(InkTool.Select), ink.Tool == InkTool.Select);
+        Item("Pick a color", ink.KeyOf(InkAction.Pick), () => Pick(InkTool.Pick), ink.Tool == InkTool.Pick);
+        Item(ink.IsFrozen ? "Back to live" : "Freeze the screen", ink.KeyOf(InkAction.Freeze), () => ink.SetFrozen(!ink.IsFrozen), ink.IsFrozen);
+        Item("Use apps", ink.KeyOf(InkAction.UseApps), () => ink.SetPassThrough(true), enabled: !ink.IsFrozen);
+        Item("Lock drawings", ink.KeyOf(InkAction.Lock), ink.ToggleLock, ink.DrawingsLocked);
+        Item("Eraser", ink.KeyOf(InkAction.Eraser), ink.ToggleEraser, ink.Tool == InkTool.Eraser);
+        Item("Undo", "Ctrl+Z", ink.Undo);
+        Item("Redo", "Ctrl+Y / Ctrl+Shift+Z", ink.Redo);
+        Item("Clear all", "Shift+Delete", ink.ClearInk);
+        Item($"Line: {ScreenInk.SizeNames[ink.PenSize].ToLowerInvariant()}", ink.KeyOf(InkAction.LineSize), () => ink.SetPenSize(ScreenInk.NextSize(ink.PenSize)));
+        Item("Save as PNG", "Ctrl+S", () => ink.CopyAndClose(null, save: true));
+        Item("Settings", "", () => InkSettingsWindow.ShowOnce(ink, ink.Host));
     }
 
     /// <summary>The bar icon of a numbered tool.</summary>

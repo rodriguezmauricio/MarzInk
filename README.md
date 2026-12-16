@@ -154,6 +154,26 @@ Extra regression checks: from Marker, select Eraser and press Esc or E again; Ma
 7. Copy (Ctrl+C), open it from Recent: the links are back, still following when you move things. Close with Shift+Esc and Ctrl+Z on a fresh layer: same.
 8. With Select (S), the eyedropper, the eraser, Lock (L) or while typing, no dot shows.
 
+## Testing bar presets on Windows
+
+New settings start with Essential, with the first-open choice still unanswered. Existing settings keep their tools,
+extras and six colors until a preset is chosen. Keep mine saves Custom; Later leaves the question for the next opening.
+Presets select color slots without replacing your six custom colors or changing letter shortcuts.
+
+1. BP1: Settings > The bar > Bar preset > Essential: the main bar has 12 buttons, as in ABC.png option A: Pen, Marker, Arrow, Text, three colors, Eraser, Undo, Copy, More, Close. The grip still moves it; folding is available on right-click.
+2. BP2: Compare all five presets with PRESETS.png: Essential 12, Teacher 16, Trader 15, Designer 17, Venuz 11. Teacher uses the next size above the default; Trader enables hold to snap. Select a preset color when counting: an active color outside the preset adds a temporary fourth dot.
+3. BP3: With Essential, More > Screen and fixes still has Freeze, the other screen controls, Eraser, Undo, Redo, Clear, Size, Save and Settings. F still freezes. Right-click the bar also has these actions.
+4. BP4: With the pen active in Venuz, press Shift+4: blue appears as the fourth dot. Press Shift+2: yellow is selected among the three preset dots and the fourth disappears. In Essential, green (Shift+3) is the outside color. Shift+1 through Shift+6 and the Colors menu still reach all six. Frame and bubble colors get the same temporary dot behavior.
+5. BP5: Star a tool in More, take a tool off the bar, drag a tool, or swap groups: the preset becomes Custom and the current extras and colors stay. The Custom entry in the preset picker is read-only.
+6. BP6: Back up settings.json, then load existing settings without the new preset fields: the bar stays as before until you choose a preset. The existing tool order migrations still apply.
+7. BP7: Switch presets from Settings and from right-click > Bar preset. The choice menu stays open and marks the new choice so you can compare. Also check the submenu in More, both toolbar orientations, and folding on a tool from More.
+8. BP8: With an isolated settings folder containing no settings.json, the Essential bar and Pick a bar panel appear. Keep mine saves Custom and does not ask on the next opening. Later changes nothing and asks on the next opening, once only. Existing users also get the question until they choose or keep their bar.
+
+Automated checks for this change: `dotnet test MarzInk.slnx` and `dotnet build src/MarzInk/MarzInk.csproj`.
+An isolated native WPF probe also checked the five visible button counts, both orientations, temporary color dots,
+Custom after starring, hidden actions, rendered submenus, the open preset picker in Settings and More, folding,
+legacy settings, and Keep mine across openings. Physical mouse and keyboard checks remain manual.
+
 ## Build from source
 
 ```

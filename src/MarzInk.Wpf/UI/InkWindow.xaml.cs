@@ -28,6 +28,7 @@ public partial class InkWindow : Window
     private double scale = 1;
     private BitmapSource? frozen;
     private InkTool tool = InkTool.Frame;
+    private InkTool lastPen = InkTool.Pen;
     private int color = InkSettings.YellowColor; // pen, marker, arrow and notes start yellow (his ask, 7 Dec 2026)
     private int penSize;
     private Point? dragStart;
@@ -148,6 +149,7 @@ public partial class InkWindow : Window
         if (t != InkTool.Arrow) Unpick();
         EndAdjust();
         tool = t;
+        if (t is InkTool.Pen or InkTool.Highlighter) lastPen = t;
         SelectLayer.Visibility = t == InkTool.Select ? Visibility.Visible : Visibility.Collapsed;
         if (t == InkTool.Select) ShadeAround(null);
         PickLayer.Visibility = t == InkTool.Pick ? Visibility.Visible : Visibility.Collapsed;
@@ -155,6 +157,20 @@ public partial class InkWindow : Window
         Ink.Cursor = t == InkTool.Eraser ? EraserCursor : t == InkTool.Text ? Cursors.IBeam : t is InkTool.Balloon or InkTool.PathBubble or InkTool.Frame or InkTool.Arrow or InkTool.PathArrow or InkTool.Note or InkTool.Circle or InkTool.Line or InkTool.Steps ? Cursors.Cross : Cursors.Pen;
         if (t is InkTool.Pen or InkTool.Highlighter) Ink.DefaultDrawingAttributes = Attributes();
         toolbar.Refresh();
+        if (t == InkTool.Select) toolbar.SetStatus($"Drag to copy an area. Esc or {KeyOf(InkAction.Select)} again: back to the pen");
+        if (t == InkTool.Pick) toolbar.SetStatus($"Click to copy a color. Esc or {KeyOf(InkAction.Pick)} again: back to the pen");
+    }
+
+    internal void BackToPen()
+    {
+        SetTool(tool == InkTool.Eraser && beforeEraser is InkTool.Pen or InkTool.Highlighter ? beforeEraser : lastPen);
+        toolbar.SetStatus("Back to the " + (lastPen == InkTool.Pen ? "pen" : "marker"));
+    }
+
+    private void PickTool(InkTool asked)
+    {
+        if (EscKey.SameToolBacksOut(tool, asked)) BackToPen();
+        else SetTool(asked);
     }
 
     /// <summary>
@@ -1017,24 +1033,36 @@ public partial class InkWindow : Window
                 SetTextLook(key switch { Key.B => look with { Bold = !look.Bold }, Key.I => look with { Italic = !look.Italic }, _ => look with { Underline = !look.Underline } });
                 return true;
             }
-            if (key == Key.Escape) EndTyping();
+            // Esc uses the same one-step decision below; the other keys still belong to the editor.
             // Tab would move the keyboard off the box with the typing still open.
-            return key is Key.Escape or Key.Tab;
+            if (key != Key.Escape) return key == Key.Tab;
         }
         bool ctrl = modifiers.HasFlag(ModifierKeys.Control), shift = modifiers.HasFlag(ModifierKeys.Shift);
         switch (key)
         {
             case Key.Escape when isRepeat: break; // a held Esc that left a text box mustn't go on to close
-            case Key.Escape when placing != null: CancelPlacing(); break;
-            case Key.Escape when arrow != null: CancelArrow(); break;
-            case Key.Escape when shape != null: CancelShape(); break;
-            case Key.Escape when pathArrow != null: CancelPathArrow(); break;
-            case Key.Escape when picked != null: Unpick(); break;
-            case Key.Escape when adjusting != null: EndAdjust(); break;
+            case Key.Escape:
+                switch (EscKey.Step(typing != null,
+                    placing != null || arrow != null || shape != null || pathArrow != null || picked != null || adjusting != null || dragStart != null,
+                    PassThrough, tool, snipping, shift))
+                {
+                    case EscStep.EndTyping: EndTyping(); break;
+                    case EscStep.CancelAction:
+                        if (placing != null) CancelPlacing();
+                        else if (arrow != null) CancelArrow();
+                        else if (shape != null) CancelShape();
+                        else if (pathArrow != null) CancelPathArrow();
+                        else if (picked != null) Unpick();
+                        else if (adjusting != null) EndAdjust();
+                        else if (dragStart != null) CancelDrag();
+                        break;
+                    case EscStep.LeaveUseApps: SetPassThrough(false); break;
+                    case EscStep.BackToPen: BackToPen(); break;
+                    case EscStep.Close: Close(); break;
+                    case EscStep.PutAway: PutAway(); break;
+                }
+                break;
             case Key.Back when picked != null: RemovePicked(); break;
-            case Key.Escape when dragStart != null: CancelDrag(); break;
-            case Key.Escape when snipping || shift: Close(); break; // Shift+Esc closes for real (the draft stays in Recent)
-            case Key.Escape: PutAway(); break; // kept, the shortcut brings it back
             case Key.Z when ctrl && shift: Redo(); break;
             case Key.Y when ctrl: Redo(); break;
             case Key.Z when ctrl: Undo(); break;
@@ -1047,8 +1075,8 @@ public partial class InkWindow : Window
             // Colors are Shift with the number row. (With Shift, the number pad sends arrow and paging keys instead.)
             case >= Key.D1 and <= Key.D6 when shift: SetColor(key - Key.D1); break;
             // The numbered tools, in the order dragged on the bar (see ToolOrder).
-            case >= Key.D1 and <= Key.D9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: SetTool(numbered); break;
-            case >= Key.NumPad1 and <= Key.NumPad9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: SetTool(numbered); break;
+            case >= Key.D1 and <= Key.D9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.D1 + 1) is { } numbered: PickTool(numbered); break;
+            case >= Key.NumPad1 and <= Key.NumPad9 when !ctrl && MarzInk.Core.ToolOrder.At(ToolOrder, key - Key.NumPad1 + 1) is { } numbered: PickTool(numbered); break;
             default: return false;
         }
         return true;
@@ -1066,12 +1094,12 @@ public partial class InkWindow : Window
         {
             case InkAction.Pen: SetTool(InkTool.Pen); break;
             case InkAction.Highlighter: SetTool(InkTool.Highlighter); break;
-            case InkAction.Select: SetTool(InkTool.Select); break;
-            case InkAction.Pick: SetTool(InkTool.Pick); break;
-            case InkAction.Balloon: SetTool(InkTool.Balloon); break;
-            case InkAction.Arrow: SetTool(InkTool.Arrow); break;
-            case InkAction.Note: SetTool(InkTool.Note); break;
-            case InkAction.Text: SetTool(InkTool.Text); break;
+            case InkAction.Select: PickTool(InkTool.Select); break;
+            case InkAction.Pick: PickTool(InkTool.Pick); break;
+            case InkAction.Balloon: PickTool(InkTool.Balloon); break;
+            case InkAction.Arrow: PickTool(InkTool.Arrow); break;
+            case InkAction.Note: PickTool(InkTool.Note); break;
+            case InkAction.Text: PickTool(InkTool.Text); break;
             case InkAction.Eraser: ToggleEraser(); break;
             case InkAction.Lock: ToggleLock(); break;
             case InkAction.Freeze: SetFrozen(!IsFrozen); break;

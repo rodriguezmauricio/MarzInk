@@ -79,7 +79,7 @@ These are the usual keys. Every letter can be changed in Settings.
 | Ctrl+Enter | The whole screen with the drawing: copied, saved as a PNG (Pictures\MarzInk) and closed, also while typing in a text box |
 | Ctrl+S | Save as PNG, copy, and close |
 | Win+Shift+S | The snip (when turned on in Settings): Area, Window or Screen. Hold S a second: the Snipping Tool |
-| Esc | Put the drawing away: nothing stays on screen, the shortcut brings it back as it was. Esc is the pen's while the drawing shows, even if an app behind has the keyboard |
+| Esc | One step back: finish typing, cancel the current action, leave Use apps, return from a tool to the last pen or marker, then put the drawing away. Esc is the pen's while the drawing shows, even if an app behind has the keyboard |
 | Shift+Esc (or the bar's cross) | Close for real (the drawing stays in Recent) |
 
 The shortcut and your colors can be changed in Settings (the slider icon on the bar), from the tray icon (right-click), or by editing `%AppData%\MarzInk\settings.json`.
@@ -107,15 +107,32 @@ Needs Windows 10 or 11. Nothing else to install.
 ## Testing Esc, put away and the screen frame on Windows
 
 1. Open the pen: a dashed frame runs around the whole screen. Pick Select (S) and drag an area: the frame gives way to the area box and everything outside it goes dark.
-2. Draw something, press Esc: the drawing, the bar and the frame are gone, and clicks and keys reach the apps. Press the shortcut: the drawing is back exactly as it was, on the same screen.
-3. Draw, hold Ctrl and click a window behind the layer (or press U and click one), then press Esc: the pen puts the drawing away and the window behind does not react (a dialog or menu there stays open).
+2. With Pen or Marker selected, draw something, press Esc: the drawing, the bar and the frame are gone, and clicks and keys reach the apps. Press the shortcut: the drawing is back exactly as it was, on the same screen.
+3. Draw, press U and click a window behind the layer, then press Esc: drawing and keyboard control return to the pen; the window behind does not react (a dialog or menu there stays open).
 4. Same as 3 with Shift+Esc: the pen closes, and the drawing is in Recent.
-5. Open the pen and press Esc without drawing: it closes, as before (nothing to keep).
+5. With Pen or Marker selected and nothing drawn, press Esc: it closes (nothing to keep). From another tool, the first Esc returns to Pen or Marker.
 6. While the drawing is put away, press Esc in another app: it reaches that app normally.
 7. Put a drawing away and wait 30 minutes: it closes by itself; the drawing is in Recent.
 8. Win+Shift+S (snip on) while a drawing is put away: the snip opens (the put-away drawing closes into Recent). Esc on the snip closes it.
 9. Open the pen's Settings or Help from the bar and press Esc there: only that window closes.
 10. Copy (Ctrl+C) and paste: no frame in the picture.
+
+## Testing the Esc ladder and same-tool toggle on the laptop
+
+Run `dotnet test tests/MarzInk.Tests/MarzInk.Tests.csproj` and `dotnet build src/MarzInk.Wpf/MarzInk.Wpf.csproj -p:EnableWindowsTargeting=true` for the automated checks. The Core tests are also runnable on Linux. Physical keyboard, focus and toolbar behavior still need these laptop checks:
+
+1. MI1: On an empty layer, press S, then Esc. The pen returns; the layer stays open.
+2. MI2: With a drawing, press S, then Esc. The pen returns. Press Esc again: the drawing is put away.
+3. MI3: Press S twice. The second press returns to the pen.
+4. MI4: Press I, then Esc. Repeat with I twice. Both return to the pen.
+5. MI5: Select Marker, then Text without starting to type, then Esc. Marker returns, rather than Pen.
+6. MI6: Press U, click an app, then Esc. Drawing and keyboard control return; the app does not receive Esc.
+7. MI7: Start dragging a Frame and press Esc before releasing. The frame is cancelled. Esc again returns to the pen. With an existing drawing, one more Esc puts it away.
+8. MI8: In each idle mode, Shift+Esc closes. While typing or performing an action, the first Shift+Esc only ends typing or cancels that action, preserving the existing priority.
+9. MI9: Open a snip with Win+Shift+S and press Esc. The snip closes as before.
+10. MI10: Click the lit Area button on the bar. The pen returns. Also repeat a shape's number key on the number row and number pad, and select the active tool again from More.
+
+Extra regression checks: from Marker, select Eraser and press Esc or E again; Marker returns. Reassign Area and Pick color in Settings: their status hints use the new letters. Hold Esc: it performs only one step until released.
 
 ## Testing the bar fade, frames in a row, Ctrl+Enter, Delete and closing on Windows
 

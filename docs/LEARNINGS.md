@@ -1,0 +1,1 @@
+- [2026-12-16] [Codex] InkWindow.done tracks the copy/capture flow, not whether WPF has closed: Esc regression probes must observe the Closed event.
